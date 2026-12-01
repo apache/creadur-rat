@@ -49,7 +49,7 @@ agnostic home for software distribution comprehension and audit tools.
     <project.build.outputTimestamp>2026-03-11T23:25:45Z</project.build.outputTimestamp>
     <ant.version>1.10.18</ant.version>
     <assertj.version>4.0.0-M1</assertj.version>
-    <groovy.version>6.0.0</groovy.version>
+    <groovy.version>6.0.1</groovy.version>
     <!-- this is the target Java version that this project supports at runtime -->
     <javaVersion>17</javaVersion>
     <tika.version>4.2.0</tika.version>
