@@ -51,10 +51,10 @@ public class CVSIgnoreBuilder extends AbstractFileProcessorBuilder {
         Iterator<String> iter = ExclusionUtils.asIterator(dir, StringUtils::isNotBlank);
         while (iter.hasNext()) {
             String line = iter.next();
-            String[] parts = line.split("\\s+");
+            String[] parts = line.split("\\s+"); // csvignore has multiple patterns on a line separated by spaces
             for (String part : parts) {
                 if (!part.isEmpty()) {
-                    result.add(ExclusionUtils.qualifyPattern(documentName, part));
+                    result.add(ExclusionUtils.qualifyPattern(documentName.getBaseDocumentName(), part));
                 }
             }
         }

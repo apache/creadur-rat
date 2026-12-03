@@ -309,7 +309,7 @@ public class ExclusionProcessor {
      * @return the prepared pattern.
      */
     private String preparePattern(final DocumentName documentName, final String pattern) {
-        return ExclusionUtils.qualifyPattern(documentName,
+        return ExclusionUtils.qualifyPattern(documentName.getBaseDocumentName(),
                         ExclusionUtils.convertSeparator(pattern, "/", documentName.getDirectorySeparator()));
     }
 
