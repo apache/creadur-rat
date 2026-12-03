@@ -26,7 +26,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
-@SuppressWarnings({"checkstyle:RegexpSingleLine", "checkstyle:JavadocVariable"})
+@SuppressWarnings({"checkstyle:RegexpSingleLine", "checkstyle:JavadocVariable", "checkstyle:FinalParameters"})
 /**
  * A list of patterns to be matched
  * <p>Based on code from plexus-utils.</p>
@@ -46,11 +46,23 @@ public final class MatchPatterns {
     }
 
     public String source() {
-        return Arrays.stream(patterns).map(MatchPattern::source).collect(Collectors.toList()).toString();
+        return Arrays.stream(patterns).map(MatchPattern::getSource).collect(Collectors.toList()).toString();
     }
 
     public Iterable<MatchPattern> patterns() {
         return Arrays.asList(patterns);
+    }
+
+    /**
+     * Gets a list of enclosed MatchPattern sources.
+     * @return A list of enclosed MatchPattern sources.
+     */
+    public List<String> getSources() {
+        List<String> sources = new ArrayList<>();
+        for (MatchPattern pattern : patterns) {
+            sources.add(pattern.getSource());
+        }
+        return sources;
     }
 
     /**
@@ -59,7 +71,7 @@ public final class MatchPatterns {
      * <p>Uses far less string tokenization than any of the alternatives.</p>
      *
      * @param name The name to look for
-     * @param isCaseSensitive If the comparison is case-sensitive
+     * @param isCaseSensitive If the comparison is case sensitive
      * @return true if any of the supplied patterns match
      */
     public boolean matches(final String name, final boolean isCaseSensitive) {
@@ -78,6 +90,15 @@ public final class MatchPatterns {
     public boolean matches(final String name, final char[][] tokenizedNameChar, final boolean isCaseSensitive) {
         for (MatchPattern pattern : patterns) {
             if (pattern.matchPath(name, tokenizedNameChar, isCaseSensitive)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean matchesPatternStart(String name, boolean isCaseSensitive) {
+        for (MatchPattern includesPattern : patterns) {
+            if (includesPattern.matchPatternStart(name, isCaseSensitive)) {
                 return true;
             }
         }

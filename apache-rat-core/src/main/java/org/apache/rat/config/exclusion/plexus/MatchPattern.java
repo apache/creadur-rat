@@ -27,7 +27,7 @@ import org.apache.rat.utils.DefaultLog;
 import org.apache.rat.utils.Log;
 
 import static java.lang.String.format;
-@SuppressWarnings({"checkstyle:RegexpSingleLine", "checkstyle:JavadocVariable"})
+@SuppressWarnings({"checkstyle:RegexpSingleLine", "checkstyle:JavadocVariable", "checkstyle:FinalParameters"})
 /**
  * <p>Describes a match target for SelectorUtils.</p>
  *
@@ -69,7 +69,15 @@ public final class MatchPattern {
         }
     }
 
-    public boolean matchPath(final String str, final boolean isCaseSensitive) {
+    /**
+     * Gets the source pattern for this match pattern.
+     * @return the source string without Ant or Regex pattern markers.
+     */
+    public String getSource() {
+        return regexPattern == null ? source : regexPattern;
+    }
+
+    public boolean matchPath(String str, boolean isCaseSensitive) {
         if (regexPattern != null) {
             return str.matches(regexPattern);
         } else {
@@ -117,11 +125,7 @@ public final class MatchPattern {
 
     @Override
     public String toString() {
-        return Arrays.asList(tokenized).toString();
-    }
-
-    public String source() {
-        return source;
+        return regexPattern == null ? Arrays.asList(tokenized).toString() : "%regex[" + regexPattern + "]";
     }
 
     public static String[] tokenizePathToString(final String path, final String separator) {
@@ -140,5 +144,9 @@ public final class MatchPattern {
             tokenizedNameChar[i] = tokenizedName[i].toCharArray();
         }
         return tokenizedNameChar;
+    }
+
+    public static MatchPattern fromString(String source) {
+        return new MatchPattern(source, File.separator);
     }
 }

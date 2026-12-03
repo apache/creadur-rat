@@ -674,8 +674,9 @@ public class DocumentName implements Comparable<DocumentName> {
         }
 
         /**
-         * Create based on the file provided.
+         * Create based on the file provided. 
          * @param file the file to base the builder on.
+         * @see #setName(File) 
          */
         private Builder(final File file) {
             this(FSInfo.getDefault());
@@ -791,7 +792,12 @@ public class DocumentName implements Comparable<DocumentName> {
         }
 
         /**
-         * Sets the properties from the file. Will reset the baseName appropriately.
+         * Sets the properties from the file.
+         * <ul>
+         *     <li>If the file is a directory it is its own basename</li>
+         * <li>If the file has no parent file then the file will be its own the basename.</li>
+         * <li>Otherwise the parent directory will be the basename.</li>
+         * </ul>
          * @param file the file to set the properties from.
          * @return this.
          */

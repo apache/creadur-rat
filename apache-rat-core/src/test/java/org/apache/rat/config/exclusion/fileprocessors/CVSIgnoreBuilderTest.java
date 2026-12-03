@@ -37,10 +37,6 @@ public class CVSIgnoreBuilderTest extends AbstractIgnoreBuilderTest {
         List<String> notMatching = Arrays.asList("thing", "two", "fish_red", "subdir/two_fish", "subdir/red_fish", "subdir/blue_fish");
 
         writeFile(".cvsignore", Arrays.asList(lines));
-
-        CVSIgnoreBuilder processor = new CVSIgnoreBuilder();
-        DocumentNameMatcher matcher = MatcherSet.merge(processor.build(baseName)).createMatcher();
-
         assertCorrect(new CVSIgnoreBuilder(), matching, notMatching);
     }
 }
