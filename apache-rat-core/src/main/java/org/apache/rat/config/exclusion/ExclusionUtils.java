@@ -214,7 +214,6 @@ public final class ExclusionUtils {
         StringBuilder sb = new StringBuilder(prefix ? NEGATION_PREFIX : "");
         if (SelectorUtils.isRegexPrefixedPattern(workingPattern)) {
             MatchPattern matchPattern = new MatchPattern(normalizedPattern, "/");
-            File f = directoryName.asFile();
             String joinStr = "\\Q" + directoryName.getDirectorySeparator() + "\\E";
             sb.append(SelectorUtils.REGEX_HANDLER_PREFIX)
                     .append("\\Q")
@@ -223,7 +222,7 @@ public final class ExclusionUtils {
             for (String s : matchPattern.getTokenizedPathString()) {
                 sb.append(joinStr).append(s);
             }
-                    sb.append(SelectorUtils.PATTERN_HANDLER_SUFFIX);
+            sb.append(SelectorUtils.PATTERN_HANDLER_SUFFIX);
         } else {
             sb.append(directoryName.resolve(normalizedPattern).getName());
         }
