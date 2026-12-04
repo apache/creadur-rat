@@ -18,8 +18,6 @@
  */
 package org.apache.rat.config.exclusion.fileprocessors;
 
-import org.apache.rat.config.exclusion.MatcherSet;
-import org.apache.rat.document.DocumentNameMatcher;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
