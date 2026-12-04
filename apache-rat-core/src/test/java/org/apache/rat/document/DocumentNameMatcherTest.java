@@ -120,16 +120,22 @@ public class DocumentNameMatcherTest {
     @ParameterizedTest
     @MethodSource("testDocuments")
     void antPatternsUseDocumentFileSystem(DocumentName testName) {
-        /* notes not testing:
-        The pattern should be in the form of the file system that testName is in.
-        This is done in the ExclusionUtils.qualifyPattern method.
-        THe match pattern is the parsed with the directory separator.  The result is
-        text chunks for each directory from the root to the directory where the pattern is defined.
-        At this point the DocumentNameMatcher cna use the patterns to match the test name.
-
-        The candidate that we are looking for has to be specified against the base of the testName and use the
-        directory separator for the file system that  testName is in.
-         */
+//        notes on testing:
+//
+//        Matching patterns always use the "/" form. (e.g. 'foo/bar' not 'foo\bar')
+//
+//        The constructed Matcher must combine a file system specified directory with the matching pattern.
+//        Matchers are constructed by breaking the pattern or file system directory on the "/" or "\" symbol.
+//        A matcher for "/foo/**/bar" is the String array {"", "foo", "**", "bar" }.
+//
+//        The pattern is constructed by the ExclusinUtils.qualifyPattern() which will construct either a regular
+//        expression or an Ant style pattern.
+//
+//        This is done in the ExclusionUtils.qualifyPattern method.
+//
+//        Document names should be built using the directory separator of the file system that is being tested.  The
+//        testName parameter will provide the correct separator.
+//
         // make sure tha pattern includes the testName root and directory.
         String pattern = ExclusionUtils.qualifyPattern(testName, "**/*.txt");
         MatchPatterns patterns = MatchPatterns.from(testName.getDirectorySeparator(), pattern);
