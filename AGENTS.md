@@ -36,6 +36,25 @@ consult before producing output.
 - Provide examples when helpful
 - Ask clarifying questions when requirements are unclear
 
+# PULL REQUESTS
+- Start the commit message and pull request title with the RAT Jira key,
+  for example `RAT-123: Skip the scan for pull requests from forks`.
+- Keep each pull request focused on one Jira issue.
+- Add an entry for each change to `src/changes/changes.xml`, at the top
+  of the current SNAPSHOT `<release>`:
+  - List `issue` first, then `type`. The types are `add`, `fix`, `update`
+    and `remove`, as defined in
+    https://maven.apache.org/xsd/changes-2.0.0.xsd.
+  - `dev` must be a developer `<id>` from the root `pom.xml`: the changes
+    report links it to `team.html#<id>`. Credit an author who is not
+    listed there with `due-to`, and use the committer who handles the
+    change as `dev`.
+- Run `./mvnw -e -B -V -ntp clean install` before pushing; CI runs the
+  same build on Linux, macOS and Windows, each with several JDKs.
+- Pull requests from forks get no repository secrets, so the SonarQube
+  `Build and analyze` check cannot pass for them. That is expected and
+  not something to fix in the pull request.
+
 # RESTRICTIONS
 - Always ask before making breaking changes
 - Don't add unnecessary dependencies
