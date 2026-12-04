@@ -32,6 +32,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import javax.xml.xpath.XPath;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.xml.secure.SecureXPathFactory;
@@ -40,6 +41,7 @@ import org.apache.rat.ReportConfigurationTest;
 import org.apache.rat.ReporterTestUtils;
 import org.apache.rat.api.Document;
 import org.apache.rat.commandline.Arg;
+import org.apache.rat.config.exclusion.fileprocessors.GitIgnoreBuilder;
 import org.apache.rat.license.ILicenseFamily;
 import org.apache.rat.license.LicenseSetFactory;
 import org.apache.rat.license.LicenseSetFactory.LicenseFilter;
@@ -435,6 +437,10 @@ public class RatCheckMojoTest {
         final File ratTxtFile = mojo.getRatTxtFile();
         try {
             mojo.execute();
+            Optional<File> coreExcludes =  new GitIgnoreBuilder.GitConfig().coreExcludesFile();
+            if (coreExcludes.isPresent()) {
+                fail(String.format("Expected RatCheckException. GitConfig core excludes file (%s) is present. It may be excluding bar.md", coreExcludes.get()));
+            }
             fail("Expected RatCheckException");
         } catch (RatCheckException e) {
             final String msg = e.getMessage();
