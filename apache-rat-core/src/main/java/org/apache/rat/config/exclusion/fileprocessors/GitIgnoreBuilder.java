@@ -38,6 +38,7 @@ import org.apache.rat.config.exclusion.MatcherSet;
 import org.apache.rat.document.DocumentName;
 import org.apache.rat.document.DocumentName.FSInfo;
 import org.apache.rat.document.DocumentNameMatcher;
+import org.apache.rat.utils.DefaultLog;
 import org.codehaus.plexus.util.MatchPatterns;
 
 import static org.apache.rat.config.exclusion.ExclusionUtils.NEGATION_PREFIX;
@@ -90,6 +91,7 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
           List<MatcherSet> matcherSets = new ArrayList<>();
           matcherSets.add(super.process(matcherSetConsumer, root, documentName));
           if (globalGitIgnore.isPresent()) {
+              DefaultLog.getInstance().info(String.format("Default gitIgnore found: %s", globalGitIgnore.get()));
               LevelBuilder levelBuilder = getLevelBuilder(Integer.MAX_VALUE);
               DocumentName ignore = DocumentName.builder(globalGitIgnore.get()).build();
               matcherSets.add(processGlobalIgnore(levelBuilder::add, root, ignore));
@@ -247,7 +249,7 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
      * is used.
      * </p>
      */
-    protected static final class GitConfig {
+    public static final class GitConfig {
         /** The name of the 'core' section. */
         private static final String CORE_SECTION = "core";
         /** The name of the 'include' section. */

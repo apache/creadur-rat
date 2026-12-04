@@ -674,9 +674,9 @@ public class DocumentName implements Comparable<DocumentName> {
         }
 
         /**
-         * Create based on the file provided. 
+         * Create based on the file provided.
          * @param file the file to base the builder on.
-         * @see #setName(File) 
+         * @see #setName(File)
          */
         private Builder(final File file) {
             this(FSInfo.getDefault());
