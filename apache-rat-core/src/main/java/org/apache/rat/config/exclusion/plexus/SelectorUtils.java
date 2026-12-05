@@ -143,7 +143,7 @@ public final class SelectorUtils {
     }
 
     public static boolean isAntPrefixedPattern(final String pattern) {
-        return pattern.length() > (ANT_HANDLER_PREFIX.length() + PATTERN_HANDLER_SUFFIX.length() + 1)
+        return pattern.length() > (ANT_HANDLER_PREFIX.length() + PATTERN_HANDLER_SUFFIX.length())
                 && pattern.startsWith(ANT_HANDLER_PREFIX)
                 && pattern.endsWith(PATTERN_HANDLER_SUFFIX);
     }
@@ -193,7 +193,7 @@ public final class SelectorUtils {
         // up to first '**'
         while (patIdxStart <= patIdxEnd && strIdxStart <= strIdxEnd) {
             String patDir = patDirs[patIdxStart];
-            if (patDir.equals("**")) {
+            if ("**".equals(patDir)) {
                 break;
             }
             if (!match(patDir, strDirs[strIdxStart], isCaseSensitive)) {
@@ -229,18 +229,6 @@ public final class SelectorUtils {
         return matchPath(pattern, str, File.separator, isCaseSensitive);
     }
 
-    public static String extractPattern(final String pattern, final String separator) {
-        if (isRegexPrefixedPattern(pattern)) {
-            return pattern.substring(
-                    REGEX_HANDLER_PREFIX.length(), pattern.length() - PATTERN_HANDLER_SUFFIX.length());
-        } else {
-            String localPattern = isAntPrefixedPattern(pattern)
-                    ? pattern.substring(ANT_HANDLER_PREFIX.length(), pattern.length() - PATTERN_HANDLER_SUFFIX.length())
-                    : pattern;
-            return toOSRelatedPath(localPattern, separator);
-        }
-    }
-
     public static boolean matchPath(final String pattern, final String str, final String separator, final boolean isCaseSensitive) {
         if (isRegexPrefixedPattern(pattern)) {
             String localPattern = pattern.substring(
@@ -268,7 +256,7 @@ public final class SelectorUtils {
     }
 
     public static boolean isRegexPrefixedPattern(final String pattern) {
-        return pattern.length() > (REGEX_HANDLER_PREFIX.length() + PATTERN_HANDLER_SUFFIX.length() + 1)
+        return pattern.length() > (REGEX_HANDLER_PREFIX.length() + PATTERN_HANDLER_SUFFIX.length())
                 && pattern.startsWith(REGEX_HANDLER_PREFIX)
                 && pattern.endsWith(PATTERN_HANDLER_SUFFIX);
     }
@@ -715,5 +703,23 @@ public final class SelectorUtils {
             }
         }
         return result.toString();
+    }
+
+    /**
+     * Extract the pattern without the Regex or Ant prefix.  In the case of Ant style matches ensure
+     * that the path uses specified separator.
+     * @param pattern the pattern to extract from.
+     * @param separator the system file name separator in the pattern.
+     * @return The pattern without the Regex or Ant prefix.
+     */
+    public static String extractPattern(final String pattern, final String separator) {
+        if (isRegexPrefixedPattern(pattern)) {
+            return pattern.substring(REGEX_HANDLER_PREFIX.length(), pattern.length() - PATTERN_HANDLER_SUFFIX.length());
+        } else {
+            String localPattern = isAntPrefixedPattern(pattern)
+                    ? pattern.substring(ANT_HANDLER_PREFIX.length(), pattern.length() - PATTERN_HANDLER_SUFFIX.length())
+                    : pattern;
+            return toOSRelatedPath(localPattern, separator);
+        }
     }
 }

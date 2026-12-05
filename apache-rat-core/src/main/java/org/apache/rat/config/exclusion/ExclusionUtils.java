@@ -200,26 +200,31 @@ public final class ExclusionUtils {
     /**
      * Modifies the {@link MatchPattern} formatted {@code pattern} argument by expanding the pattern and
      * by adjusting the pattern to include the basename from the {@code documentName} argument.
-     * @param documentName the name of the file being read.
+     * @param directoryName the name of the directory to ualify names against.
      * @param pattern the pattern to format.
      * @return the completely formatted pattern
      */
-    public static String qualifyPattern(final DocumentName documentName, final String pattern) {
+    public static String qualifyPattern(final DocumentName directoryName, final String pattern) {
         Objects.requireNonNull(pattern, "pattern may not be null");
 
         boolean prefix = pattern.startsWith(NEGATION_PREFIX);
         String workingPattern = prefix ? pattern.substring(1) : pattern;
-        String normalizedPattern = SelectorUtils.extractPattern(workingPattern, documentName.getDirectorySeparator());
+        String normalizedPattern = SelectorUtils.extractPattern(workingPattern, directoryName.getDirectorySeparator());
 
         StringBuilder sb = new StringBuilder(prefix ? NEGATION_PREFIX : "");
         if (SelectorUtils.isRegexPrefixedPattern(workingPattern)) {
+            MatchPattern matchPattern = new MatchPattern(normalizedPattern, "/");
+            String joinStr = "\\Q" + directoryName.getDirectorySeparator() + "\\E";
             sb.append(SelectorUtils.REGEX_HANDLER_PREFIX)
-                    .append("\\Q").append(documentName.getBaseName())
-                    .append(documentName.getDirectorySeparator())
-                    .append("\\E").append(normalizedPattern)
-                    .append(SelectorUtils.PATTERN_HANDLER_SUFFIX);
+                    .append("\\Q")
+                    .append(directoryName.getName())
+                    .append("\\E");
+            for (String s : matchPattern.getTokenizedPathString()) {
+                sb.append(joinStr).append(s);
+            }
+            sb.append(SelectorUtils.PATTERN_HANDLER_SUFFIX);
         } else {
-            sb.append(documentName.getBaseDocumentName().resolve(normalizedPattern).getName());
+            sb.append(directoryName.resolve(normalizedPattern).getName());
         }
         return sb.toString();
     }

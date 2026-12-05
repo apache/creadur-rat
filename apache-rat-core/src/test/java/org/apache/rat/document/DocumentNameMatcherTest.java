@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 import org.apache.commons.io.filefilter.NameFileFilter;
+import org.apache.rat.config.exclusion.ExclusionUtils;
 import org.apache.rat.config.exclusion.plexus.MatchPatterns;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -41,10 +42,15 @@ public class DocumentNameMatcherTest {
         return sb.toString();
     }
 
+    /**
+     * Produces a file called "testName" in the base directory of each FsInfo in Unix, Windows, and OSX
+     *
+     * @return the list of documents
+     */
     private static List<DocumentName> testDocuments() {
         List<DocumentName> args = new ArrayList<>();
         for (DocumentName.FSInfo fsInfo : FSInfoTest.TEST_SUITE) {
-            args.add(DocumentName.builder(fsInfo).setName("testName").setBaseName("/").build());
+            args.add(DocumentName.builder(fsInfo).setName("testName").setBaseName(fsInfo.dirSeparator()).build());
         }
         return args;
     }
@@ -95,12 +101,68 @@ public class DocumentNameMatcherTest {
         String result = processDecompose(matcher1, testName);
         assertThat(result).contains("FileFilterTest: >>false<<").contains("  NameFileFilter(File.name)");
 
-        DocumentNameMatcher matcher2 = new DocumentNameMatcher("MatchPatternsTest", MatchPatterns.from("/", "**/test1*", "**/*Name"));
+        String nonMatchingPattern = "**/test1*";
+        String matchingPattern = "**/*Name";
+        DocumentNameMatcher matcher2 = new DocumentNameMatcher("MatchPatternsTest", MatchPatterns.from("/", nonMatchingPattern, matchingPattern));
         result = processDecompose(matcher2, testName);
-        assertThat(result).contains("MatchPatternsTest: >>true<<").contains("  **/test1*: >>false<<").contains("  **/*Name: >>true<<");
+        assertThat(result).contains("MatchPatternsTest: >>true<<")
+                .contains("  " + nonMatchingPattern + ": >>false<<").contains("  " + matchingPattern + ": >>true<<");
 
         DocumentNameMatcher matcher3 = DocumentNameMatcher.matcherSet(matcher1, matcher2);
         result = processDecompose(matcher3, testName);
-        assertThat(result).contains("MatchPatternsTest: >>true<<").contains("  **/test1*: >>false<<").contains("  **/*Name: >>true<<");
+        assertThat(result).contains("MatchPatternsTest: >>true<<")
+                .contains("  " + nonMatchingPattern + ": >>false<<").contains("  " + matchingPattern + ": >>true<<");
+    }
+
+    @ParameterizedTest
+    @MethodSource("testDocuments")
+    void antPatternsUseDocumentFileSystem(DocumentName testName) {
+//        notes on testing:
+//
+//        Matching patterns always use the "/" form. (e.g. 'foo/bar' not 'foo\bar')
+//
+//        The constructed Matcher must combine a file system specified directory with the matching pattern.
+//        Matchers are constructed by breaking the pattern or file system directory on the "/" or "\" symbol.
+//        A matcher for "/foo/**/bar" is the String array {"", "foo", "**", "bar" }.
+//
+//        The pattern is constructed by the ExclusinUtils.qualifyPattern() which will construct either a regular
+//        expression or an Ant style pattern.
+//
+//        This is done in the ExclusionUtils.qualifyPattern method.
+//
+//        Document names should be built using the directory separator of the file system that is being tested.  The
+//        testName parameter will provide the correct separator.
+//
+        // make sure tha pattern includes the testName root and directory.
+        String pattern = ExclusionUtils.qualifyPattern(testName, "**/*.txt");
+        MatchPatterns patterns = MatchPatterns.from(testName.getDirectorySeparator(), pattern);
+
+        DocumentName candidate = testName.resolve("nested" + testName.getDirectorySeparator() +"child.txt");
+        DocumentNameMatcher matcher = new DocumentNameMatcher(patterns.toString(), patterns, testName);
+
+        pattern = ExclusionUtils.qualifyPattern(testName, "%ant[**/*.txt]");
+        MatchPatterns explicitPatterns = MatchPatterns.from(testName.getDirectorySeparator(), pattern);
+        DocumentNameMatcher explicitAnt = new DocumentNameMatcher("Explicit Ant", explicitPatterns, testName);
+
+        assertThat(matcher.matches(candidate)).as(matcher.toString()).isTrue();
+        assertThat(explicitAnt.matches(candidate)).isTrue();
+        assertThat(matcher.matches(testName.resolve("nested" + testName.getDirectorySeparator() +"child.java"))).isFalse();
+        assertThat(explicitAnt.matches(testName.resolve("nested" + testName.getDirectorySeparator() +"child.java"))).isFalse();
+    }
+
+    @ParameterizedTest
+    @MethodSource("testDocuments")
+    void regexPatternsRetainEscapes(DocumentName testName) {
+        /**
+         * See notes for antPatternsUseDocumentFileSystem.
+         */
+        String pattern = ExclusionUtils.qualifyPattern(testName, "%regex[nested/child\\d+.txt]");
+        MatchPatterns patterns = MatchPatterns.from(testName.getDirectorySeparator(), pattern);
+
+        DocumentName candidate = testName.resolve("nested" + testName.getDirectorySeparator() +"child42.txt");
+        DocumentNameMatcher matcher = new DocumentNameMatcher(patterns.toString(), patterns, testName);
+
+        assertThat(matcher.matches(candidate)).as(matcher.toString()).isTrue();
+        assertThat(matcher.matches(testName.resolve("nested" + testName.getDirectorySeparator() +"child.txt"))).isFalse();
     }
 }
