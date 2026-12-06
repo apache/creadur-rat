@@ -30,10 +30,10 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 import org.apache.rat.ConfigurationException;
-import org.apache.rat.config.exclusion.plexus.MatchPattern;
-import org.apache.rat.config.exclusion.plexus.MatchPatterns;
 import org.apache.rat.utils.DefaultLog;
 import org.apache.rat.utils.Log;
+import org.codehaus.plexus.util.MatchPattern;
+import org.codehaus.plexus.util.MatchPatterns;
 
 import static java.lang.String.format;
 
@@ -114,9 +114,9 @@ public final class DocumentNameMatcher {
             @Override
             public Iterable<DocumentNameMatcher> getMatchers() {
                 final List<DocumentNameMatcher> result = new ArrayList<>();
-                matchers.patterns().forEach(p -> result.add(new DocumentNameMatcher(p.source(),
+                matchers.getPatterns().forEach(p -> result.add(new DocumentNameMatcher(p.getSource(),
                         new Predicate<>() {
-                            private final MatchPatterns patterns = MatchPatterns.from("/", p.source());
+                            private final MatchPatterns patterns = MatchPatterns.withSeparator("/", p.getSource());
 
                             @Override
                             public boolean test(final DocumentName documentName) {
@@ -128,7 +128,12 @@ public final class DocumentNameMatcher {
 
             @Override
             public boolean test(final DocumentName documentName) {
-                return matchers.matches(documentName.getName(), documentName.isCaseSensitive());
+                boolean result = matchers.matches(documentName.getName(), documentName.isCaseSensitive());
+                Log log = DefaultLog.getInstance();
+                if (result && log.isEnabled(Log.Level.DEBUG)) {
+                    log.debug(matchers + " match " + documentName.getName());
+                }
+                return result;
             }
         });
     }

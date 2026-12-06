@@ -22,9 +22,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 import org.apache.commons.io.filefilter.NameFileFilter;
-import org.apache.rat.config.exclusion.plexus.MatchPatterns;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.codehaus.plexus.util.MatchPatterns;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.apache.rat.document.DocumentNameMatcher.MATCHES_ALL;
@@ -95,7 +95,7 @@ public class DocumentNameMatcherTest {
         String result = processDecompose(matcher1, testName);
         assertThat(result).contains("FileFilterTest: >>false<<").contains("  NameFileFilter(File.name)");
 
-        DocumentNameMatcher matcher2 = new DocumentNameMatcher("MatchPatternsTest", MatchPatterns.from("/", "**/test1*", "**/*Name"));
+        DocumentNameMatcher matcher2 = new DocumentNameMatcher("MatchPatternsTest", MatchPatterns.withSeparator("/", "**/test1*", "**/*Name"));
         result = processDecompose(matcher2, testName);
         assertThat(result).contains("MatchPatternsTest: >>true<<").contains("  **/test1*: >>false<<").contains("  **/*Name: >>true<<");
 
