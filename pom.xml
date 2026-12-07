@@ -60,7 +60,7 @@ agnostic home for software distribution comprehension and audit tools.
     <minimalJavaBuildVersion>17</minimalJavaBuildVersion>
     <minimalMavenBuildVersion>3.9.16</minimalMavenBuildVersion>
     <creadur.jira.id>RAT</creadur.jira.id>
-    <velocity.core.version>2.4.1</velocity.core.version>
+    <velocity.core.version>2.5</velocity.core.version>
     <velocity.tools.version>3.1</velocity.tools.version>
     <xmlunit.version>2.14.0</xmlunit.version>
     <!-- maven plugin versions -->
