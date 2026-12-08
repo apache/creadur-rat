@@ -36,6 +36,31 @@ consult before producing output.
 - Provide examples when helpful
 - Ask clarifying questions when requirements are unclear
 
+# PULL REQUESTS
+- Start the commit message and pull request title with the RAT Jira key,
+  for example `RAT-123: Skip the scan for pull requests from forks`.
+- Keep each pull request focused on one Jira issue.
+- Add an entry for each change to `src/changes/changes.xml`, at the top
+  of the current SNAPSHOT `<release>`:
+  - List `issue` first, then `type`. The types are `add`, `fix`, `update`
+    and `remove`, as defined in
+    [changes-2.0.0.xsd](https://maven.apache.org/xsd/changes-2.0.0.xsd).
+  - `dev` must be a developer `<id>` from the root `pom.xml`: the changes
+    report links it to `team.html#<id>`. Credit an author who is not
+    listed there with `due-to`, and use the committer who handles the
+    change as `dev`.
+- Run `./mvnw -e -B -V -ntp clean install` before pushing; CI runs the
+  same build on Linux, macOS and Windows, each with several JDKs.
+- Then build the site, which CI also builds: a change can break the
+  documentation RAT generates from its own code. Run
+  `./mvnw -B clean package site site:stage` after the install, which puts
+  the `apache-rat-core` tests jar in the local repository for the site
+  reports. The helper script `.buildtools/site` runs the same command and
+  then opens the staged site in a browser. Use JDK 21 or later: JDK 17,
+  18 and 19 fail the site build (RAT-497).
+- Pull requests from forks get no repository secrets, so the SonarQube
+  `Build and analyze` job is skipped for them (RAT-599).
+
 # RESTRICTIONS
 - Always ask before making breaking changes
 - Don't add unnecessary dependencies
