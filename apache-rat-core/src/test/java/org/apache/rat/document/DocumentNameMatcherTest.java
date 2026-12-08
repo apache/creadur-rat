@@ -102,5 +102,9 @@ public class DocumentNameMatcherTest {
         DocumentNameMatcher matcher3 = DocumentNameMatcher.matcherSet(matcher1, matcher2);
         result = processDecompose(matcher3, testName);
         assertThat(result).contains("MatchPatternsTest: >>true<<").contains("  **/test1*: >>false<<").contains("  **/*Name: >>true<<");
+
+        DocumentNameMatcher matcher4 = new DocumentNameMatcher("RegexTest", MatchPatterns.withSeparator("/", "%regex[.*test1.*]", "%regex[.*Name]"));
+        result = processDecompose(matcher4, testName);
+        assertThat(result).contains("RegexTest: >>true<<").contains("  .*test1.*: >>false<<").contains("  .*Name: >>true<<");
     }
 }

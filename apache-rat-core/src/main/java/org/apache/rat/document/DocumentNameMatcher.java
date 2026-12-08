@@ -34,6 +34,7 @@ import org.apache.rat.utils.DefaultLog;
 import org.apache.rat.utils.Log;
 import org.codehaus.plexus.util.MatchPattern;
 import org.codehaus.plexus.util.MatchPatterns;
+import org.codehaus.plexus.util.SelectorUtils;
 
 import static java.lang.String.format;
 
@@ -116,7 +117,9 @@ public final class DocumentNameMatcher {
                 final List<DocumentNameMatcher> result = new ArrayList<>();
                 matchers.getPatterns().forEach(p -> result.add(new DocumentNameMatcher(p.getSource(),
                         new Predicate<>() {
-                            private final MatchPatterns patterns = MatchPatterns.withSeparator("/", p.getSource());
+                            // getSource() drops the %regex[...] wrapper; toString() keeps it for regex patterns only.
+                            private final MatchPatterns patterns = MatchPatterns.withSeparator("/",
+                                    SelectorUtils.isRegexPrefixedPattern(p.toString()) ? p.toString() : p.getSource());
 
                             @Override
                             public boolean test(final DocumentName documentName) {
@@ -128,12 +131,8 @@ public final class DocumentNameMatcher {
 
             @Override
             public boolean test(final DocumentName documentName) {
-                boolean result = matchers.matches(documentName.getName(), documentName.isCaseSensitive());
-                Log log = DefaultLog.getInstance();
-                if (result && log.isEnabled(Log.Level.DEBUG)) {
-                    log.debug(matchers + " match " + documentName.getName());
-                }
-                return result;
+                return logMatch(matchers.matches(documentName.getName(), documentName.isCaseSensitive()),
+                        matchers, documentName);
             }
         });
     }
@@ -353,6 +352,23 @@ public final class DocumentNameMatcher {
     }
 
     /**
+     * Logs a successful pattern match at debug level.
+     * @param result the result of the match.
+     * @param patterns the patterns that were matched.
+     * @param documentName the document name that was tested.
+     * @return {@code result}.
+     */
+    private static boolean logMatch(final boolean result, final MatchPatterns patterns, final DocumentName documentName) {
+        if (result) {
+            Log log = DefaultLog.getInstance();
+            if (log.isEnabled(Log.Level.DEBUG)) {
+                log.debug(patterns + " match " + documentName.getName());
+            }
+        }
+        return result;
+    }
+
+    /**
      * A DocumentName predicate that uses {@link MatchPatterns}.
      */
     public static final class MatchPatternsPredicate implements Predicate<DocumentName> {
@@ -368,9 +384,9 @@ public final class DocumentNameMatcher {
 
         @Override
         public boolean test(final DocumentName documentName) {
-            return patterns.matches(documentName.getName(),
+            return logMatch(patterns.matches(documentName.getName(),
                     tokenize(documentName.getName(), basedir.getDirectorySeparator()),
-                    basedir.isCaseSensitive());
+                    basedir.isCaseSensitive()), patterns, documentName);
         }
 
         @Override
