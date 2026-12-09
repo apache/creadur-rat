@@ -52,7 +52,7 @@ agnostic home for software distribution comprehension and audit tools.
     <groovy.version>6.0.1</groovy.version>
     <!-- this is the target Java version that this project supports at runtime -->
     <javaVersion>17</javaVersion>
-    <tika.version>4.2.0</tika.version>
+    <tika.version>4.3.0</tika.version>
     <plexus-utils.version>4.3.0</plexus-utils.version>
     <mockito.version>5.25.0</mockito.version>
     <!-- This is the version of Maven required to use the RAT Maven Plugin -->
