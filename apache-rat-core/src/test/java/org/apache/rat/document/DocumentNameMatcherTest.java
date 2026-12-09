@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 import org.apache.commons.io.filefilter.NameFileFilter;
+import org.apache.rat.config.exclusion.ExclusionUtils;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.codehaus.plexus.util.MatchPatterns;
@@ -126,7 +127,7 @@ public class DocumentNameMatcherTest {
 //        Matchers are constructed by breaking the pattern or file system directory on the "/" or "\" symbol.
 //        A matcher for "/foo/**/bar" is the String array {"", "foo", "**", "bar" }.
 //
-//        The pattern is constructed by the ExclusinUtils.qualifyPattern() which will construct either a regular
+//        The pattern is constructed by the ExclusionUtils.qualifyPattern() which will construct either a regular
 //        expression or an Ant style pattern.
 //
 //        This is done in the ExclusionUtils.qualifyPattern method.
@@ -136,13 +137,13 @@ public class DocumentNameMatcherTest {
 //
         // make sure tha pattern includes the testName root and directory.
         String pattern = ExclusionUtils.qualifyPattern(testName, "**/*.txt");
-        MatchPatterns patterns = MatchPatterns.from(testName.getDirectorySeparator(), pattern);
+        MatchPatterns patterns = MatchPatterns.withSeparator(testName.getDirectorySeparator(), pattern);
 
         DocumentName candidate = testName.resolve("nested" + testName.getDirectorySeparator() +"child.txt");
         DocumentNameMatcher matcher = new DocumentNameMatcher(patterns.toString(), patterns, testName);
 
         pattern = ExclusionUtils.qualifyPattern(testName, "%ant[**/*.txt]");
-        MatchPatterns explicitPatterns = MatchPatterns.from(testName.getDirectorySeparator(), pattern);
+        MatchPatterns explicitPatterns = MatchPatterns.withSeparator(testName.getDirectorySeparator(), pattern);
         DocumentNameMatcher explicitAnt = new DocumentNameMatcher("Explicit Ant", explicitPatterns, testName);
 
         assertThat(matcher.matches(candidate)).as(matcher.toString()).isTrue();

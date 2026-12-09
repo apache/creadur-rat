@@ -213,7 +213,7 @@ public final class ExclusionUtils {
 
         StringBuilder sb = new StringBuilder(prefix ? NEGATION_PREFIX : "");
         if (SelectorUtils.isRegexPrefixedPattern(workingPattern)) {
-            MatchPattern matchPattern = new MatchPattern(normalizedPattern, "/");
+            MatchPattern matchPattern = MatchPattern.fromString(normalizedPattern, "/");
             String joinStr = "\\Q" + directoryName.getDirectorySeparator() + "\\E";
             sb.append(SelectorUtils.REGEX_HANDLER_PREFIX)
                     .append("\\Q")
