@@ -52,7 +52,8 @@ agnostic home for software distribution comprehension and audit tools.
     <groovy.version>6.0.1</groovy.version>
     <!-- this is the target Java version that this project supports at runtime -->
     <javaVersion>17</javaVersion>
-    <tika.version>4.2.0</tika.version>
+    <tika.version>4.3.0</tika.version>
+    <plexus-utils.version>4.3.0</plexus-utils.version>
     <mockito.version>5.25.0</mockito.version>
     <!-- This is the version of Maven required to use the RAT Maven Plugin -->
     <mavenMinVersion>3.9</mavenMinVersion>
@@ -178,6 +179,11 @@ agnostic home for software distribution comprehension and audit tools.
         <version>${assertj.version}</version>
         <type>pom</type>
         <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>org.codehaus.plexus</groupId>
+        <artifactId>plexus-utils</artifactId>
+        <version>${plexus-utils.version}</version>
       </dependency>
       <dependency>
         <groupId>org.junit</groupId>
@@ -572,6 +578,12 @@ agnostic home for software distribution comprehension and audit tools.
               <groupId>org.apache.ant</groupId>
               <artifactId>ant</artifactId>
               <version>${ant.version}</version>
+            </dependency>
+            <!-- AntRun's own plexus-utils must not shadow the version RAT's Ant tasks need. -->
+            <dependency>
+              <groupId>org.codehaus.plexus</groupId>
+              <artifactId>plexus-utils</artifactId>
+              <version>${plexus-utils.version}</version>
             </dependency>
           </dependencies>
         </plugin>
