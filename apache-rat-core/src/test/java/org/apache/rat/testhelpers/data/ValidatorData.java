@@ -41,6 +41,10 @@ public final class ValidatorData {
      * @param baseDir the directory where the test setup was created.
      */
     public ValidatorData(final Reporter.Output output, final String baseDir) {
+        this(output, Paths.get(baseDir));
+    }
+
+    private ValidatorData(final Reporter.Output output, final Path baseDir) {
         this.output = output;
         this.baseDir = Paths.get(baseDir);
     }
@@ -100,6 +104,52 @@ public final class ValidatorData {
      */
     public Path getBaseDir() {
         return baseDir;
+    }
+
+    public Editor editor() {
+        return new Editor();
+    }
+
+    public class Editor {
+        private Reporter.Output.Builder builder;
+        private final ClaimStatistic statistic;
+
+        private Editor() {
+            statistic = new ClaimStatistic(output.getStatistic());
+            builder = output.builder()
+            .configuration(output.getConfiguration())
+                    .document(output.getDocument())
+                    .statistic(statistic);
+        }
+
+        public ValidatorData getData() {
+            return new ValidatorData(builder.build(), baseDir);
+       }
+
+        /*
+        The methods below are addX() but are coded as decrements.  This is because when editing the checks we can not increase the
+        expected number in the test, but we can decrease the number of recorded values.
+         */
+
+        public Editor add(ClaimStatistic.Counter counter) {
+            statistic.incCounter(counter, -1);
+            return this;
+        }
+
+        public Editor add(org.apache.rat.api.Document.Type type) {
+            statistic.incCounter(type, -1);
+            return this;
+        }
+
+        public Editor addLicenseName(String licenseName) {
+            statistic.incLicenseNameCount(licenseName, -1);
+            return this;
+        }
+
+        public Editor addLicenseCategory(String licenseCategory) {
+            statistic.incLicenseCategoryCount(licenseCategory, -1);
+            return this;
+        }
     }
 
 }
