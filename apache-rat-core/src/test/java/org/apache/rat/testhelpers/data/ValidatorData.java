@@ -46,7 +46,7 @@ public final class ValidatorData {
 
     private ValidatorData(final Reporter.Output output, final Path baseDir) {
         this.output = output;
-        this.baseDir = Paths.get(baseDir);
+        this.baseDir = baseDir;
     }
 
     /**
@@ -111,12 +111,12 @@ public final class ValidatorData {
     }
 
     public class Editor {
-        private Reporter.Output.Builder builder;
+        private final Reporter.Output.Builder builder;
         private final ClaimStatistic statistic;
 
         private Editor() {
             statistic = new ClaimStatistic(output.getStatistic());
-            builder = output.builder()
+            builder = Reporter.Output.builder()
             .configuration(output.getConfiguration())
                     .document(output.getDocument())
                     .statistic(statistic);
