@@ -68,6 +68,14 @@ in order to be properly linked in site reports.
     </release>
     -->
     <release version="0.19-SNAPSHOT" date="xxxx-yy-zz" description="Current SNAPSHOT - release to be done">
+      <action issue="RAT-517" type="add" dev="pottlinger">
+        Add license headers to Markdown and AsciiDoc documents without disrupting their document metadata.
+        YAML, TOML and JSON front matter stays at the beginning of both Markdown and AsciiDoc files, so site generators can still recognize it;
+        incomplete front matter is reported without changing the original file.
+        AsciiDoc files (.adoc, .asciidoc and .asc) receive a license block comment after the title and header metadata.
+        Files without a recognized extension can also receive appropriately formatted headers when RAT detects
+        a supported Markdown, AsciiDoc, XML or HTML content type.
+      </action>
       <action issue="RAT-449" type="update" dev="pottlinger" due-to="slachiewicz">
         Replace the private copies of the plexus-utils classes MatchPattern, MatchPatterns and SelectorUtils with plexus-utils 4.3.0,
         which supports a custom path separator. Manage the plexus-utils version in one place, so the Maven plugin and the Ant tasks use the same one.
