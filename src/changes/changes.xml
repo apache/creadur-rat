@@ -67,7 +67,10 @@ in order to be properly linked in site reports.
       </action>
     </release>
     -->
-    <release version="0.19-SNAPSHOT" date="xxxx-yy-zz" description="Current SNAPSHOT - release to be done">
+    <release version="0.19-SNAPSHOT" date="xxxx-yy-zz" description="Current SNAPSHOT - release to be done"
+      <action issue="RAT-597" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        Directory-only .gitignore entries (with a trailing slash, such as build/) now exclude the directories they name; previously they matched nothing.
+      </action>
       <action issue="RAT-517" type="add" dev="pottlinger">
         Add license headers to Markdown and AsciiDoc documents without disrupting their document metadata.
         YAML, TOML and JSON front matter stays at the beginning of both Markdown and AsciiDoc files, so site generators can still recognize it;
