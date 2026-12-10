@@ -118,16 +118,16 @@ public class ClaimStatisticTest {
         assertThat(actual.getLicenseNames()).containsExactlyElementsOf(expected.getLicenseNames());
         assertThat(actual.getDocumentTypes()).containsExactlyElementsOf(expected.getDocumentTypes());
         for (String cat : expected.getLicenseFamilyCategories()) {
-            assertThat(actual.getLicenseCategoryCount(cat)).isEqualTo(expected.getLicenseCategoryCount(cat));
+            assertThat(actual.getLicenseCategoryCount(cat)).as("License family: " + cat).isEqualTo(expected.getLicenseCategoryCount(cat));
         }
         for (String name : expected.getLicenseNames()) {
-            assertThat(actual.getLicenseNameCount(name)).isEqualTo(expected.getLicenseNameCount(name));
+            assertThat(actual.getLicenseNameCount(name)).as("license Name: " + name).isEqualTo(expected.getLicenseNameCount(name));
         }
         for (Document.Type type : expected.getDocumentTypes()) {
-            assertThat(actual.getCounter(type)).isEqualTo(expected.getCounter(type));
+            assertThat(actual.getCounter(type)).as("Counter " + type).isEqualTo(expected.getCounter(type));
         }
         for (ClaimStatistic.Counter counter : ClaimStatistic.Counter.values()) {
-            assertThat(actual.getCounter(counter)).isEqualTo(expected.getCounter(counter));
+            assertThat(actual.getCounter(counter)).as("Counter "+ counter).isEqualTo(expected.getCounter(counter));
         }
     }
 
@@ -147,5 +147,50 @@ public class ClaimStatisticTest {
         serDes2.deserialize(() -> new ByteArrayInputStream(stringWriter.toString().getBytes(StandardCharsets.UTF_8)));
 
         assertSame(actual, underTest);
+    }
+
+    @Test
+    void serDesZeroValues() throws IOException {
+        ClaimStatistic underTest = new ClaimStatistic();
+        underTest.incLicenseCategoryCount("familyCategory", 1);
+        underTest.incLicenseCategoryCount("zeroFamilyCategory", 0);
+        underTest.incLicenseCategoryCount("negativeFamilyCategory", -1);
+        underTest.incCounter(ClaimStatistic.Counter.APPROVED, 2);
+        underTest.incCounter(ClaimStatistic.Counter.DOCUMENT_TYPES, 0);
+        underTest.incCounter(ClaimStatistic.Counter.BINARIES, -1);
+        underTest.incCounter(Document.Type.IGNORED, 3);
+        underTest.incCounter(Document.Type.ARCHIVE, 0);
+        underTest.incCounter(Document.Type.NOTICE, -1);
+        underTest.incLicenseNameCount("licenseName", 4);
+        underTest.incLicenseNameCount("zerolicenseName", 0);
+        underTest.incLicenseNameCount("negativelicenseName", -1);
+
+        ClaimStatistic expected = new ClaimStatistic();
+        expected.incLicenseCategoryCount("familyCategory", 1);
+        expected.incCounter(ClaimStatistic.Counter.APPROVED, 2);
+        expected.incCounter(Document.Type.IGNORED, 3);
+        expected.incLicenseNameCount("licenseName", 4);
+
+        ClaimStatistic.SerDes serDes = underTest.serDes();
+        StringWriter stringWriter = new StringWriter();
+        serDes.serialize(stringWriter);
+        ClaimStatistic actual = new ClaimStatistic();
+        ClaimStatistic.SerDes serDes2 = actual.serDes();
+        serDes2.deserialize(() -> new ByteArrayInputStream(stringWriter.toString().getBytes(StandardCharsets.UTF_8)));
+
+        assertSame(actual, expected);
+    }
+
+    @Test
+    void copyConstructorTest() throws IOException {
+        ClaimStatistic expected = new ClaimStatistic();
+        expected.incLicenseCategoryCount("familyCategory", 1);
+        expected.incCounter(ClaimStatistic.Counter.APPROVED, 2);
+        expected.incCounter(Document.Type.IGNORED, 3);
+        expected.incLicenseNameCount("licenseName", 4);
+
+        ClaimStatistic underTest = new ClaimStatistic(expected);
+
+        assertSame(underTest, expected);
     }
 }

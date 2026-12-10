@@ -347,6 +347,9 @@ public class ClaimStatistic {
          * @throws IOException on error.
          */
         public void serialize(final Appendable appendable) throws IOException {
+            int removedNames = 0;
+            int removedFamilies = 0;
+            int removedDocTypes = 0;
             try (XmlWriter writer = new XmlWriter(appendable)) {
                 writer.startDocument().startElement("ClaimStatistic")
                         .startElement("licenseNameMap");
@@ -355,6 +358,8 @@ public class ClaimStatistic {
                         writer.startElement("licenseName")
                                 .attribute(COUNT, entry.getValue().toString())
                                 .attribute(NAME, entry.getKey()).closeElement();
+                    } else {
+                        removedNames++;
                     }
                 }
                 writer.closeElement()
@@ -364,6 +369,8 @@ public class ClaimStatistic {
                         writer.startElement("familyCategory")
                                 .attribute(COUNT, entry.getValue().toString())
                                 .attribute(NAME, entry.getKey()).closeElement();
+                    } else {
+                        removedFamilies++;
                     }
                 }
                 writer.closeElement()
@@ -373,14 +380,24 @@ public class ClaimStatistic {
                         writer.startElement("documentType")
                                 .attribute(COUNT, entry.getValue().toString())
                                 .attribute(NAME, entry.getKey().name()).closeElement();
+                    } else {
+                        removedDocTypes++;
                     }
                 }
                 writer.closeElement()
                         .startElement("counterMap");
                 for (Map.Entry<ClaimStatistic.Counter, IntCounter> entry : counterMap.entrySet()) {
-                    if (entry.getValue().value > 0) {
+                    int value = entry.getValue().value();
+                    if (entry.getKey() == Counter.LICENSE_CATEGORIES) {
+                        value -= removedFamilies;
+                    } else if (entry.getKey() == Counter.LICENSE_NAMES) {
+                        value -= removedNames;
+                    } else if (entry.getKey() == Counter.DOCUMENT_TYPES) {
+                        value -= removedDocTypes;
+                    }
+                    if (value > 0) {
                         writer.startElement("counter")
-                                .attribute(COUNT, entry.getValue().toString())
+                                .attribute(COUNT, Integer.toString(value))
                                 .attribute(NAME, entry.getKey().name()).closeElement();
                     }
                 }
