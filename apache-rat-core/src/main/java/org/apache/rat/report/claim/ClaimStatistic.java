@@ -123,9 +123,36 @@ public class ClaimStatistic {
     /** Map of counter type to value */
     private final ConcurrentHashMap<ClaimStatistic.Counter, IntCounter> counterMap = new ConcurrentHashMap<>();
 
+    /**
+     * Creates an empty claim statistic.
+     */
+    public ClaimStatistic() {
+    }
+
+    /**
+     * Creates a new ClaimStatistic having the same contents as the source.
+     * The method makes a deep copy of the data.
+     * @param source the source to copy.
+     */
+    public ClaimStatistic(final ClaimStatistic source) {
+        source.licenseNameMap.entrySet().forEach(entry -> licenseNameMap.put(entry.getKey(),
+                new IntCounter().increment(entry.getValue().value())));
+        source.licenseFamilyCategoryMap.entrySet().forEach(entry -> licenseFamilyCategoryMap.put(entry.getKey(),
+                new IntCounter().increment(entry.getValue().value())));
+        source.documentTypeMap.entrySet().forEach(entry -> documentTypeMap.put(entry.getKey(),
+                new IntCounter().increment(entry.getValue().value())));
+        source.counterMap.entrySet().forEach(entry -> counterMap.put(entry.getKey(),
+                new IntCounter().increment(entry.getValue().value())));
+    }
+
+    /**
+     * Get the Serializer/Deserializer for a ClaimStatistic.
+     * @return the Serializer/Deserializer for a ClaimStatistic.
+     */
     public SerDes serDes() {
         return new SerDes();
     }
+
     /**
      * Converts {@code null} counter to 0.
      *
