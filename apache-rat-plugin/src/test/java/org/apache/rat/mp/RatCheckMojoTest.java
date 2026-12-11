@@ -308,7 +308,7 @@ public class RatCheckMojoTest {
     void rat343() throws Exception {
         final RatCheckMojo mojo = newRatMojo("RAT-343");
         final File ratTxtFile = mojo.getRatTxtFile();
-        // POM reports AL, BSD and CC BYas BSD because it contains the BSD and CC BY strings
+        // POM reports AL, BSD and CC BY as BSD because it contains the BSD and CC BY strings
         final String[] expected = {
                 ReporterTestUtils.documentOut(false, Document.Type.STANDARD, "/pom.xml") +
                         ReporterTestUtils.APACHE_LICENSE +
@@ -438,9 +438,7 @@ public class RatCheckMojoTest {
         try {
             mojo.execute();
             Optional<File> coreExcludes =  new GitIgnoreBuilder.GitConfig().coreExcludesFile();
-            if (coreExcludes.isPresent()) {
-                fail(String.format("Expected RatCheckException. GitConfig core excludes file (%s) is present. It may be excluding bar.md", coreExcludes.get()));
-            }
+            coreExcludes.ifPresent(file -> fail(String.format("Expected RatCheckException. GitConfig core excludes file (%s) is present. It may be excluding bar.md", file)));
             fail("Expected RatCheckException");
         } catch (RatCheckException e) {
             final String msg = e.getMessage();

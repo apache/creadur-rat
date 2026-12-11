@@ -91,7 +91,7 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
           List<MatcherSet> matcherSets = new ArrayList<>();
           matcherSets.add(super.process(matcherSetConsumer, root, documentName));
           if (globalGitIgnore.isPresent()) {
-              DefaultLog.getInstance().info(String.format("Default gitIgnore found: %s", globalGitIgnore.get()));
+              DefaultLog.getInstance().info(String.format("Default global gitignore found: %s", globalGitIgnore.get()));
               LevelBuilder levelBuilder = getLevelBuilder(Integer.MAX_VALUE);
               DocumentName ignore = DocumentName.builder(globalGitIgnore.get()).build();
               matcherSets.add(processGlobalIgnore(levelBuilder::add, root, ignore));
@@ -480,7 +480,7 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
          * Resolves a path value, expanding a leading {@code ~} followed by a separator against the
          * home directory and otherwise resolving relative paths against the given base directory.
          * <p>
-         * Both a forward slash and a back slash are accepted after the {@code ~} because git
+         * Both a forward slash and a backslash are accepted after the {@code ~} because git
          * configuration files are portable: the same {@code ~/.gitconfig} may use either separator
          * regardless of the host operating system.
          * </p>

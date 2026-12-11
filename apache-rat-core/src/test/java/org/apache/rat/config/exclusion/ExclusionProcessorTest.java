@@ -29,6 +29,7 @@ import java.util.stream.Stream;
 import org.apache.commons.io.FileUtils;
 import org.apache.rat.document.DocumentNameMatcher;
 import org.apache.rat.document.DocumentName;
+import org.apache.rat.document.DocumentNameMatcherTest;
 import org.apache.rat.report.xml.writer.XmlWriter;
 import org.apache.rat.utils.StandardXmlFactory;
 import org.junit.jupiter.api.Test;
@@ -64,9 +65,7 @@ public class ExclusionProcessorTest {
     }
 
     private String dump(DocumentNameMatcher nameMatcher, DocumentName name) {
-        StringBuilder sb = new StringBuilder();
-        nameMatcher.decompose(name).forEach(s -> sb.append(s).append("\n"));
-        return sb.toString();
+        return DocumentNameMatcherTest.processDecompose(nameMatcher, name);
     }
 
     private DocumentName mkName(DocumentName baseDir, String pth) throws IOException {

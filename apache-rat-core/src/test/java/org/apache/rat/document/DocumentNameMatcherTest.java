@@ -43,9 +43,9 @@ public class DocumentNameMatcherTest {
     }
 
     /**
-     * Produces a file called "testName" in the base directory of each FsInfo in Unix, Windows, and OSX
+     * Produces a file called "testName" in the base directory of each FsInfo in Unix, Windows, and OSX.
      *
-     * @return the list of documents
+     * @return the list of documents.
      */
     private static List<DocumentName> testDocuments() {
         List<DocumentName> args = new ArrayList<>();
@@ -155,7 +155,7 @@ public class DocumentNameMatcherTest {
     @ParameterizedTest
     @MethodSource("testDocuments")
     void regexPatternsRetainEscapes(DocumentName testName) {
-        /**
+        /*
          * See notes for antPatternsUseDocumentFileSystem.
          */
         String pattern = ExclusionUtils.qualifyPattern(testName, "%regex[nested/child\\d+.txt]");

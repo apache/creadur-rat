@@ -200,9 +200,9 @@ public final class ExclusionUtils {
     /**
      * Modifies the {@link MatchPattern} formatted {@code pattern} argument by expanding the pattern and
      * by adjusting the pattern to include the basename from the {@code documentName} argument.
-     * @param directoryName the name of the directory to ualify names against.
+     * @param directoryName the name of the directory to qualify names against.
      * @param pattern the pattern to format.
-     * @return the completely formatted pattern
+     * @return the completely formatted pattern.
      */
     public static String qualifyPattern(final DocumentName directoryName, final String pattern) {
         Objects.requireNonNull(pattern, "pattern may not be null");
