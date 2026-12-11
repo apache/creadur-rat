@@ -32,6 +32,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import javax.xml.xpath.XPath;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.xml.secure.SecureXPathFactory;
@@ -40,6 +41,7 @@ import org.apache.rat.ReportConfigurationTest;
 import org.apache.rat.ReporterTestUtils;
 import org.apache.rat.api.Document;
 import org.apache.rat.commandline.Arg;
+import org.apache.rat.config.exclusion.fileprocessors.GitIgnoreBuilder;
 import org.apache.rat.license.ILicenseFamily;
 import org.apache.rat.license.LicenseSetFactory;
 import org.apache.rat.license.LicenseSetFactory.LicenseFilter;
@@ -306,7 +308,7 @@ public class RatCheckMojoTest {
     void rat343() throws Exception {
         final RatCheckMojo mojo = newRatMojo("RAT-343");
         final File ratTxtFile = mojo.getRatTxtFile();
-        // POM reports AL, BSD and CC BYas BSD because it contains the BSD and CC BY strings
+        // POM reports AL, BSD and CC BY as BSD because it contains the BSD and CC BY strings
         final String[] expected = {
                 ReporterTestUtils.documentOut(false, Document.Type.STANDARD, "/pom.xml") +
                         ReporterTestUtils.APACHE_LICENSE +
@@ -435,6 +437,8 @@ public class RatCheckMojoTest {
         final File ratTxtFile = mojo.getRatTxtFile();
         try {
             mojo.execute();
+            Optional<File> coreExcludes =  new GitIgnoreBuilder.GitConfig().coreExcludesFile();
+            coreExcludes.ifPresent(file -> fail(String.format("Expected RatCheckException. GitConfig core excludes file (%s) is present. It may be excluding bar.md", file)));
             fail("Expected RatCheckException");
         } catch (RatCheckException e) {
             final String msg = e.getMessage();

@@ -30,10 +30,10 @@ import org.apache.rat.config.exclusion.MatcherSet;
 import org.apache.rat.document.DocumentName;
 
 /**
- * A file processor for the {@code .csvignore} file.
+ * A file processor for the {@code .cvsignore} file.
  * @see <a href="https://www.gnu.org/software/trans-coord/manual/cvs/html_node/cvsignore.html#cvsignore">Ignoring files via cvsignore</a>
  * <p>
- *     The patterns found in {@code .csvignore} are only valid for the directory that contains them, not for any subdirectories.
+ *     The patterns found in {@code .cvsignore} are only valid for the directory that contains them, not for any subdirectories.
  * </p>
  */
 public class CVSIgnoreBuilder extends AbstractFileProcessorBuilder {
@@ -51,10 +51,10 @@ public class CVSIgnoreBuilder extends AbstractFileProcessorBuilder {
         Iterator<String> iter = ExclusionUtils.asIterator(dir, StringUtils::isNotBlank);
         while (iter.hasNext()) {
             String line = iter.next();
-            String[] parts = line.split("\\s+");
+            String[] parts = line.split("\\s+"); // cvsignore has multiple patterns on a line separated by spaces
             for (String part : parts) {
                 if (!part.isEmpty()) {
-                    result.add(ExclusionUtils.qualifyPattern(documentName, part));
+                    result.add(ExclusionUtils.qualifyPattern(documentName.getBaseDocumentName(), part));
                 }
             }
         }

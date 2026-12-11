@@ -68,6 +68,10 @@ in order to be properly linked in site reports.
     </release>
     -->
     <release version="0.19-SNAPSHOT" date="xxxx-yy-zz" description="Current SNAPSHOT - release to be done">
+
+      <action issue="RAT-601" type="fix" dev="claudenw">
+        Work on RAT-449 revealed a problem, where regular expressions containing forward slashes could fail to match file paths on Windows.
+      </action>
       <action issue="RAT-603" type="add" dev="pottlinger">
         Reintroduce jdepend-maven-plugin to RAT's site reports as layout error is fixed.
       </action>
