@@ -71,6 +71,62 @@ in order to be properly linked in site reports.
       <action issue="RAT-552" type="add" dev="pottlinger" due-to="Arturo Bernal">
         Fix using deprecated exclusion configuration and excludeSubProjects configuration with RAT Maven plugin.
       </action>  
+      <action issue="RAT-603" type="add" dev="pottlinger">
+        Reintroduce jdepend-maven-plugin to RAT's site reports as layout error is fixed.
+      </action>
+      <action issue="RAT-597" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        Directory-only .gitignore entries (with a trailing slash, such as build/) now exclude the directories they name; previously they matched nothing.
+      </action>
+      <action issue="RAT-517" type="add" dev="pottlinger">
+        Add license headers to Markdown and AsciiDoc documents without disrupting their document metadata.
+        YAML, TOML and JSON front matter stays at the beginning of both Markdown and AsciiDoc files, so site generators can still recognize it;
+        incomplete front matter is reported without changing the original file.
+        AsciiDoc files (.adoc, .asciidoc and .asc) receive a license block comment after the title and header metadata.
+        Files without a recognized extension can also receive appropriately formatted headers when RAT detects
+        a supported Markdown, AsciiDoc, XML or HTML content type.
+      </action>
+      <action issue="RAT-449" type="update" dev="pottlinger" due-to="slachiewicz">
+        Replace the private copies of the plexus-utils classes MatchPattern, MatchPatterns and SelectorUtils with plexus-utils 4.3.0,
+        which supports a custom path separator. Manage the plexus-utils version in one place, so the Maven plugin and the Ant tasks use the same one.
+      </action>
+      <action issue="RAT-599" type="fix" dev="pottlinger" due-to="slachiewicz">
+        Skip the SonarCloud analysis for pull requests from forks, which get no secrets and therefore always failed the scan.
+        The check now shows as skipped for them; pushes to master and pull requests from branches of the main repository are still analysed.
+      </action>
+      <action issue="RAT-582" type="fix" dev="pottlinger">
+        Classify application/xml-dtd as STANDARD so that DTD license headers are checked as well.
+        Add DTD, Python, and Perl fixtures for distinct MIME type detection and license scanning in RAT.
+        Cover Python, Perl, and Node.js env shebangs as well.
+      </action>
+      <action issue="RAT-587" type="fix" dev="pottlinger">
+        Remove the circular static initialization dependency between CasedString and StringCase by moving the camel-case joiner into StringCase.
+      </action>
+      <action issue="RAT-594" type="fix" dev="pottlinger">
+        Prevent order-dependent Ant test failures caused by a JVM-wide basedir property pointing to a deleted temporary directory.
+        Configure base directories on individual Ant projects and re-enable ReportOptionTest on Linux GitHub Actions runners.
+      </action>
+      <action issue="RAT-595" type="fix" dev="pottlinger">
+        Fix test-order dependence in ReporterTest.testExecuteNoSource by reusing the configuration created by the UI option parser instead of a static CLI option collection.
+      </action>
+      <action issue="RAT-596" type="fix" dev="pottlinger">
+        Use the globally configured Groovy version for the Maven Invoker Plugin's Groovy runtime and modules to fix
+        integration test failures on JDK 27 (Unsupported class file major version 71).
+        Override the Maven PMD Plugin's ASM dependency with version 9.11.1 to support JDK 27 bytecode during site generation,
+        keeping the PMD version and rules unchanged. Enable JDK 27 in the GitHub Actions build matrix.
+      </action>
+      <action issue="RAT-452" type="add" dev="pottlinger">
+        Use ExtendedIterator from official commons-collection (after its release with 4.5.0).
+      </action>
+      <action issue="RAT-590" type="add" dev="pottlinger" due-to="Guillaume Nodet">
+        Skip hidden directories (names starting with '.') during SCM ignore file discovery walk in all SCM ignore processors
+        (Bazaar, CSV, Git, HG). Hidden directories are excluded by default via HIDDEN_DIR, so their SCM ignore files are irrelevant.
+        This fixes severe performance issues when hidden directories contain large trees (e.g. git worktrees stored under .worktrees/ or .claude/).
+      </action>
+      <action issue="RAT-592" type="fix" dev="pottlinger">
+        BAT files and shell scripts are not classified as binary anymore and need to have valid license headers. Fixes skipping application/x-sh and application/x-bat during RAT runs.
+        Refactor MIME subtype handling and mapping to binary/standard in RAT. Unknown still defaults to binary.
+        Extend tests to cover subtype rules without map entries and report binary fallbacks separately from untested mappings.
+      </action>
       <action issue="RAT-578" type="add" dev="claudenw" due-to="Romain Manni-Bucau">
         Support the git configuration file option core.excludesFile (including include.path directives) and the GIT_CONFIG_GLOBAL
         environment variable when processing global gitignore files, and resolve the home directory with a HOME, USERPROFILE,
@@ -102,7 +158,7 @@ in order to be properly linked in site reports.
         Replace XML processing with Apache Commons Secure XML.
       </action>
       <action issue="RAT-532" type="add" dev="pottlinger">
-        Update to Tika 4.0.0: new charset detection logic in Tika returns different values compared to 3.x before, such as windows-1252 instead of ISO-8859-1.
+        Update to Tika 4.3.0: new charset detection logic in Tika returns different values compared to 3.x before, such as windows-1252 instead of ISO-8859-1.
       </action>
       <action issue="RAT-541" type="add" dev="claudenw">
         Refactor UIOption, AntOption and MavenOption to improve multi-threaded usage and provide a clearer separation of responsibilities. Add testhelpers.data package to support UI-agnostic test definition, execution and validation.
@@ -174,10 +230,10 @@ in order to be properly linked in site reports.
         Fix build warning about deprecated configuration element to configure overwrite of resources during maven-resource plugin executions.
       </action>
       <action issue="RAT-532" type="update" dev="pottlinger" due-to="dependabot">
-        TODO/TBD: collect all dependabot updates for release 1.0.0.
+        TODO/TBD: collect all dependabot updates for release 0.19.
       </action>
       <action issue="RAT-532" type="update" dev="pottlinger" due-to="dependabot">
-        TODO/TBD: collect all dependabot updates for release 1.0.0.
+        TODO/TBD: collect all dependabot updates for release 0.19.
       </action>
     </release>
     <release version="0.18" date="2026-03-11" description=

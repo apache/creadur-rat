@@ -38,10 +38,10 @@ import org.apache.commons.io.filefilter.NameFileFilter;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.rat.config.exclusion.ExclusionUtils;
 import org.apache.rat.config.exclusion.MatcherSet;
-import org.apache.rat.config.exclusion.plexus.MatchPattern;
-import org.apache.rat.config.exclusion.plexus.MatchPatterns;
 import org.apache.rat.document.DocumentName;
 import org.apache.rat.document.DocumentNameMatcher;
+import org.codehaus.plexus.util.MatchPattern;
+import org.codehaus.plexus.util.MatchPatterns;
 
 /**
  * Creates a List of {@link MatcherSet}s that represent the inclusions and exclusions of this file processor.
@@ -122,7 +122,8 @@ public abstract class AbstractFileProcessorBuilder {
             String name = String.format("**/%s", fileName);
             String pattern = ExclusionUtils.qualifyPattern(root, name);
             MatcherSet matcherSet = new MatcherSet.Builder()
-                    .addExcluded(new DocumentNameMatcher(name, MatchPatterns.from(root.getDirectorySeparator(), Collections.singletonList(pattern)), root))
+                    .addExcluded(new DocumentNameMatcher(name,
+                            MatchPatterns.withSeparator(root.getDirectorySeparator(), Collections.singletonList(pattern)), root))
             .build();
             LevelBuilder levelBuilder = levelBuilders.computeIfAbsent(0, k -> new LevelBuilder());
             levelBuilder.add(matcherSet);
@@ -176,9 +177,16 @@ public abstract class AbstractFileProcessorBuilder {
             LevelBuilder levelBuilder = levelBuilders.computeIfAbsent(level, k -> new LevelBuilder());
             levelBuilder.add(process(levelBuilder::add, root, DocumentName.builder(file).build()));
         }
-        // find all the directories under this directory and add them.
+        // find all the non-hidden directories under this directory and add them.
+        // Hidden directories (names starting with '.') are skipped because they are
+        // excluded by default (HIDDEN_DIR) and traversing into them can be extremely
+        // expensive when they contain large trees (e.g. git worktrees stored under
+        // .worktrees/ or .claude/). This applies to all SCM ignore processors
+        // (Bazaar, CSV, Git, HG).
         for (File dir : listFiles(dirFile, DirectoryFileFilter.DIRECTORY)) {
-            checkDirectory(level + 1, root, DocumentName.builder(dir).setBaseName(directory.getBaseName()).build(), fileFilter);
+            if (!ExclusionUtils.isHidden(dir.getName())) {
+                checkDirectory(level + 1, root, DocumentName.builder(dir).setBaseName(directory.getBaseName()).build(), fileFilter);
+            }
         }
     }
 

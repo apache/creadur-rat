@@ -18,14 +18,21 @@
  */
 package org.apache.rat.analysis;
 
+import org.apache.rat.Defaults;
+import org.apache.rat.ReportConfiguration;
 import org.apache.rat.api.Document;
 import org.apache.rat.document.RatDocumentAnalysisException;
 import org.apache.rat.document.DocumentNameMatcher;
 import org.apache.rat.document.FileDocument;
 import org.apache.rat.report.claim.ClaimStatistic;
 import org.apache.rat.test.utils.Resources;
+import org.apache.rat.testhelpers.TestingDocument;
 import org.apache.rat.document.DocumentName;
+import org.apache.tika.mime.MediaType;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -40,7 +47,9 @@ import java.util.Collections;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.SortedSet;
+import java.util.TreeSet;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -123,10 +132,113 @@ public class TikaProcessorTest {
         assertEquals(Document.Type.STANDARD, doc.getMetaData().getDocumentType());
     }
 
+    @ParameterizedTest
+    @CsvSource({
+        "text/plain, STANDARD",
+        "text/x-rat-test, STANDARD",
+        "application/x-sh, STANDARD",
+        "application/x-bat, STANDARD",
+        "application/x-asp, STANDARD",
+        "application/xml, STANDARD",
+        "application/xml-dtd, STANDARD",
+        "application/pdf, BINARY",
+        "application/pdf; version=1.7, BINARY",
+        "application/zip, ARCHIVE",
+        "application/gzip, ARCHIVE",
+        "application/x-compress, ARCHIVE",
+        "application/x-tar, ARCHIVE",
+        "application/java-archive, ARCHIVE",
+        "application/x-rat-test+xml, STANDARD",
+        "image/x-rat-test+xml, STANDARD",
+        "application/x-rat-test-zip, ARCHIVE",
+        "application/x-rat-test-bzip2, ARCHIVE",
+        "application/x-rat-test-gzip, ARCHIVE",
+        "application/x-rat-test-compressed, ARCHIVE",
+        "application/x-rat-test+zip, ARCHIVE"
+    })
+    void testFromMediaType(String mimeType, Document.Type expected) {
+        assertThat(TikaProcessor.fromMediaType(MediaType.parse(mimeType))).contains(expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "application/epub+zip, ARCHIVE",
+        "application/x-ibooks+zip, ARCHIVE",
+        "application/x-xliff+zip, ARCHIVE",
+        "application/x-gzip, ARCHIVE",
+        "application/x-bzip2, ARCHIVE",
+        "application/x-7z-compressed, ARCHIVE",
+        "application/x-rar-compressed, ARCHIVE",
+        "application/vnd.wap.xhtml+xml, STANDARD",
+        "application/xhtml+xml, STANDARD",
+        "application/x-xliff+xml, STANDARD",
+        "application/rls-services+xml, STANDARD",
+        "application/xslt+xml, STANDARD",
+        "image/svg+xml, STANDARD",
+        "application/x-fictionbook+xml, STANDARD"
+    })
+    void testSubtypeClassificationWithoutMapEntry(String mimeType, Document.Type expected) {
+        assertThat(TikaProcessor.getDocumentTypeMap()).doesNotContainKey(mimeType);
+        assertThat(TikaProcessor.fromMediaType(MediaType.parse(mimeType))).contains(expected);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "application/x-rat-unmapped",
+        "application/octet-stream",
+        "application/x-rat-test+xml-extra",
+        "application/x-rat-test-zip-extra",
+        "application/x-rat-test-bzip2-extra",
+        "application/x-rat-test-gzip-extra",
+        "application/x-rat-test-compressed-extra",
+        "application/x-rat-test+zip-extra"
+    })
+    void testUnmappedMediaType(String mimeType) {
+        assertThat(TikaProcessor.fromMediaType(MediaType.parse(mimeType))).isEmpty();
+    }
+
+    @ParameterizedTest(name = "{0}: {1} is STANDARD and its license header is scanned (RAT-582)")
+    @CsvSource({
+        "example.sh, application/x-sh",
+        "example.bat, application/x-bat",
+        "example.dtd, application/xml-dtd",
+        "example-python.py, text/x-python",
+        "example-perl.pl, text/x-perl"
+    })
+    void scriptsAndDtdAreScanned_RAT582(String fileName, String mimeType) throws Exception {
+        assertStandardAndLicense(mkDocument("/tikaFiles/standard/" + fileName), mimeType);
+    }
+
+    @ParameterizedTest(name = "env {0} overrides the filename but its license header is scanned (RAT-582)")
+    @CsvSource({
+        "python3, example.py, #, text/x-python" ,
+        "perl, example.pl, #, text/x-perl",
+        "node, example.js, //, text/javascript"
+    })
+    void envScriptsAreScanned_RAT582(String interpreter, String fileName, String commentPrefix, String expectedMimeType)
+            throws RatDocumentAnalysisException {
+        byte[] content = String.format("#!/usr/bin/env %s%n%s SPDX-License-Identifier: Apache-2.0%n",
+                interpreter, commentPrefix).getBytes(StandardCharsets.UTF_8);
+        Document document = new TestingDocument(() -> new ByteArrayInputStream(content), fileName);
+        assertStandardAndLicense(document, expectedMimeType);
+    }
+
+    private void assertStandardAndLicense(Document document, String mimeType) throws RatDocumentAnalysisException {
+        ReportConfiguration configuration = new ReportConfiguration();
+        configuration.setFrom(Defaults.builder().build());
+        AnalyserFactory.createConfiguredAnalyser(configuration).analyse(document);
+
+        assertThat(document.getMetaData().getMediaType()).hasToString(mimeType);
+        assertThat(document.getMetaData().getDocumentType()).isEqualTo(Document.Type.STANDARD);
+        assertThat(document.getMetaData().licenses().map(IHeaderMatcher::getId)).containsExactly("AL2.0");
+        assertThat(document.getMetaData().unapprovedLicenses()).isEmpty();
+    }
+
     @Test
     void testTikaFiles() throws RatDocumentAnalysisException {
         File dir = new File("src/test/resources/tikaFiles");
         Map<String, Document.Type> unseenMime = TikaProcessor.getDocumentTypeMap();
+        Set<String> fallbackMimeTypes = new TreeSet<>();
         ClaimStatistic statistic = new ClaimStatistic();
         for (Document.Type docType : Document.Type.values()) {
             File typeDir = new File(dir, docType.name().toLowerCase(Locale.ROOT));
@@ -137,11 +249,17 @@ public class TikaProcessorTest {
                     statistic.incCounter(doc.getMetaData().getDocumentType(), 1);
                     assertEquals(docType, doc.getMetaData().getDocumentType(), () -> "Wrong type for " + file.toString());
                     unseenMime.remove(mimeType);
+                    if (!TikaProcessor.fromMediaType(doc.getMetaData().getMediaType()).isPresent()) {
+                        fallbackMimeTypes.add(mimeType);
+                    }
                 }
             }
         }
-        System.out.println("** Untested mime types");
+        System.out.println("** Untested mime types: " + unseenMime.keySet().size() +
+                " of " + TikaProcessor.getDocumentTypeMap().size() + " **");
         unseenMime.keySet().forEach(System.out::println);
+        System.out.println("** MIME types using the BINARY fallback **");
+        fallbackMimeTypes.forEach(System.out::println);
         for (Document.Type type : Document.Type.values()) {
             System.out.format("Tested %s %s files%n", statistic.getCounter(type), type);
         }
@@ -154,7 +272,7 @@ public class TikaProcessorTest {
                 0x01, (byte) 0x80, 0x00, 0x7F
         };
         // as Tika works with a probabilistic encoding detection it does not return NO encoding
-        assertThat(TikaProcessor.detectCharset(new ByteArrayInputStream(invalidData), null)).isEqualTo(Charset.forName("Windows-1258"));
+        assertThat(TikaProcessor.detectCharset(new ByteArrayInputStream(invalidData), null)).isEqualTo(Charset.forName("Windows-1252"));
     }
 
     @Test

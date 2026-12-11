@@ -49,17 +49,19 @@ agnostic home for software distribution comprehension and audit tools.
     <project.build.outputTimestamp>2026-03-11T23:25:45Z</project.build.outputTimestamp>
     <ant.version>1.10.18</ant.version>
     <assertj.version>4.0.0-M1</assertj.version>
+    <groovy.version>6.0.1</groovy.version>
     <!-- this is the target Java version that this project supports at runtime -->
     <javaVersion>17</javaVersion>
-    <tika.version>4.2.0</tika.version>
-    <mockito.version>5.24.0</mockito.version>
+    <tika.version>4.3.0</tika.version>
+    <plexus-utils.version>4.3.0</plexus-utils.version>
+    <mockito.version>5.25.0</mockito.version>
     <!-- This is the version of Maven required to use the RAT Maven Plugin -->
     <mavenMinVersion>3.9</mavenMinVersion>
     <!-- minimal versions to build this projects, enforced in parent POM by enforcer plugin -->
     <minimalJavaBuildVersion>17</minimalJavaBuildVersion>
     <minimalMavenBuildVersion>3.9.16</minimalMavenBuildVersion>
     <creadur.jira.id>RAT</creadur.jira.id>
-    <velocity.core.version>2.4.1</velocity.core.version>
+    <velocity.core.version>2.5</velocity.core.version>
     <velocity.tools.version>3.1</velocity.tools.version>
     <xmlunit.version>2.14.0</xmlunit.version>
     <!-- maven plugin versions -->
@@ -169,7 +171,7 @@ agnostic home for software distribution comprehension and audit tools.
       <dependency>
         <groupId>org.apache.commons</groupId>
         <artifactId>commons-secure-xml</artifactId>
-        <version>1.1.0</version>
+        <version>1.1.1</version>
       </dependency>
       <dependency>
         <groupId>org.assertj</groupId>
@@ -177,6 +179,11 @@ agnostic home for software distribution comprehension and audit tools.
         <version>${assertj.version}</version>
         <type>pom</type>
         <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>org.codehaus.plexus</groupId>
+        <artifactId>plexus-utils</artifactId>
+        <version>${plexus-utils.version}</version>
       </dependency>
       <dependency>
         <groupId>org.junit</groupId>
@@ -264,7 +271,7 @@ agnostic home for software distribution comprehension and audit tools.
       <dependency>
         <groupId>org.apache.groovy</groupId>
         <artifactId>groovy</artifactId>
-        <version>6.0.0</version>
+        <version>${groovy.version}</version>
         <scope>test</scope>
       </dependency>
       <dependency>
@@ -329,7 +336,7 @@ agnostic home for software distribution comprehension and audit tools.
       <plugin>
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>taglist-maven-plugin</artifactId>
-        <version>3.3.0</version>
+        <version>3.3.1</version>
         <configuration>
           <tagListOptions>
             <tagClasses>
@@ -499,6 +506,11 @@ agnostic home for software distribution comprehension and audit tools.
           </executions>
         </configuration>
       </plugin>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>jdepend-maven-plugin</artifactId>
+        <version>2.3.0</version>
+      </plugin>
     </plugins>
   </reporting>
   <build>
@@ -572,12 +584,26 @@ agnostic home for software distribution comprehension and audit tools.
               <artifactId>ant</artifactId>
               <version>${ant.version}</version>
             </dependency>
+            <!-- AntRun's own plexus-utils must not shadow the version RAT's Ant tasks need. -->
+            <dependency>
+              <groupId>org.codehaus.plexus</groupId>
+              <artifactId>plexus-utils</artifactId>
+              <version>${plexus-utils.version}</version>
+            </dependency>
           </dependencies>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-pmd-plugin</artifactId>
           <version>${mavenPmdPluginVersion}</version>
+          <!-- PMD's bytecode parser must also support the JDK used to run Maven. -->
+          <dependencies>
+            <dependency>
+              <groupId>org.ow2.asm</groupId>
+              <artifactId>asm</artifactId>
+              <version>9.11.1</version>
+            </dependency>
+          </dependencies>
           <configuration>
             <targetJdk>${javaVersion}</targetJdk>
           </configuration>
@@ -598,8 +624,6 @@ agnostic home for software distribution comprehension and audit tools.
           <configuration>
             <inputExcludeStd>ALL</inputExcludeStd>
             <inputExcludes>
-              <exclude>AGENTS.md</exclude>
-              <exclude>SECURITY.md</exclude>
               <exclude>.asf.yaml</exclude>
               <exclude>src/site/apt/naming_help.txt</exclude>
               <exclude>**/iso-8859-1.html</exclude>
@@ -641,12 +665,12 @@ agnostic home for software distribution comprehension and audit tools.
         <plugin>
           <groupId>org.codehaus.mojo</groupId>
           <artifactId>exec-maven-plugin</artifactId>
-          <version>3.7.0</version>
+          <version>3.8.0</version>
         </plugin>
         <plugin>
           <groupId>org.codehaus.mojo</groupId>
           <artifactId>build-helper-maven-plugin</artifactId>
-          <version>3.8.0</version>
+          <version>3.9.0</version>
         </plugin>
         <plugin>
           <groupId>org.jacoco</groupId>
@@ -670,7 +694,7 @@ agnostic home for software distribution comprehension and audit tools.
         <plugin>
           <groupId>org.sonarsource.scanner.maven</groupId>
           <artifactId>sonar-maven-plugin</artifactId>
-          <version>5.8.0.7211</version>
+          <version>5.9.0.7382</version>
         </plugin>
       </plugins>
     </pluginManagement>
@@ -760,7 +784,7 @@ agnostic home for software distribution comprehension and audit tools.
           <dependency>
             <groupId>org.codehaus.mojo</groupId>
             <artifactId>extra-enforcer-rules</artifactId>
-            <version>1.12.1</version>
+            <version>1.13.0</version>
           </dependency>
           <dependency>
             <groupId>org.apache.ws.commons.axiom</groupId>
