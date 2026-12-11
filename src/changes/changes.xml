@@ -68,8 +68,23 @@ in order to be properly linked in site reports.
     </release>
     -->
     <release version="0.19-SNAPSHOT" date="xxxx-yy-zz" description="Current SNAPSHOT - release to be done">
+
       <action issue="RAT-601" type="fix" dev="claudenw">
         Work on RAT-449 revealed a problem, where regular expressions containing forward slashes could fail to match file paths on Windows.
+      </action>
+      <action issue="RAT-603" type="add" dev="pottlinger">
+        Reintroduce jdepend-maven-plugin to RAT's site reports as layout error is fixed.
+      </action>
+      <action issue="RAT-597" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        Directory-only .gitignore entries (with a trailing slash, such as build/) now exclude the directories they name; previously they matched nothing.
+      </action>
+      <action issue="RAT-517" type="add" dev="pottlinger">
+        Add license headers to Markdown and AsciiDoc documents without disrupting their document metadata.
+        YAML, TOML and JSON front matter stays at the beginning of both Markdown and AsciiDoc files, so site generators can still recognize it;
+        incomplete front matter is reported without changing the original file.
+        AsciiDoc files (.adoc, .asciidoc and .asc) receive a license block comment after the title and header metadata.
+        Files without a recognized extension can also receive appropriately formatted headers when RAT detects
+        a supported Markdown, AsciiDoc, XML or HTML content type.
       </action>
       <action issue="RAT-449" type="update" dev="pottlinger" due-to="slachiewicz">
         Replace the private copies of the plexus-utils classes MatchPattern, MatchPatterns and SelectorUtils with plexus-utils 4.3.0,
@@ -81,7 +96,7 @@ in order to be properly linked in site reports.
       </action>
       <action issue="RAT-582" type="fix" dev="pottlinger">
         Classify application/xml-dtd as STANDARD so that DTD license headers are checked as well.
-        Add DTD, Python, and Perl fixtures for distinct MIME type detection and license scanningi in RAT.
+        Add DTD, Python, and Perl fixtures for distinct MIME type detection and license scanning in RAT.
         Cover Python, Perl, and Node.js env shebangs as well.
       </action>
       <action issue="RAT-587" type="fix" dev="pottlinger">
@@ -144,7 +159,7 @@ in order to be properly linked in site reports.
         Replace XML processing with Apache Commons Secure XML.
       </action>
       <action issue="RAT-532" type="add" dev="pottlinger">
-        Update to Tika 4.0.0: new charset detection logic in Tika returns different values compared to 3.x before, such as windows-1252 instead of ISO-8859-1.
+        Update to Tika 4.3.0: new charset detection logic in Tika returns different values compared to 3.x before, such as windows-1252 instead of ISO-8859-1.
       </action>
       <action issue="RAT-541" type="add" dev="claudenw">
         Refactor UIOption, AntOption and MavenOption to improve multi-threaded usage and provide a clearer separation of responsibilities. Add testhelpers.data package to support UI-agnostic test definition, execution and validation.
