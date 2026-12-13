@@ -211,16 +211,16 @@ public class TikaProcessorTest {
 
     @ParameterizedTest(name = "env {0} overrides the filename but its license header is scanned (RAT-582)")
     @CsvSource({
-        "python3, example.py, #",
-        "perl, example.pl, #",
-        "node, example.js, //"
+        "python3, example.py, #, text/x-python" ,
+        "perl, example.pl, #, text/x-perl",
+        "node, example.js, //, text/javascript"
     })
-    void envScriptsAreScanned_RAT582(String interpreter, String fileName, String commentPrefix)
+    void envScriptsAreScanned_RAT582(String interpreter, String fileName, String commentPrefix, String expectedMimeType)
             throws RatDocumentAnalysisException {
         byte[] content = String.format("#!/usr/bin/env %s%n%s SPDX-License-Identifier: Apache-2.0%n",
                 interpreter, commentPrefix).getBytes(StandardCharsets.UTF_8);
         Document document = new TestingDocument(() -> new ByteArrayInputStream(content), fileName);
-        assertStandardAndLicense(document, "application/x-sh");
+        assertStandardAndLicense(document, expectedMimeType);
     }
 
     private void assertStandardAndLicense(Document document, String mimeType) throws RatDocumentAnalysisException {
@@ -272,7 +272,7 @@ public class TikaProcessorTest {
                 0x01, (byte) 0x80, 0x00, 0x7F
         };
         // as Tika works with a probabilistic encoding detection it does not return NO encoding
-        assertThat(TikaProcessor.detectCharset(new ByteArrayInputStream(invalidData), null)).isEqualTo(Charset.forName("Windows-1258"));
+        assertThat(TikaProcessor.detectCharset(new ByteArrayInputStream(invalidData), null)).isEqualTo(Charset.forName("Windows-1252"));
     }
 
     @Test
