@@ -25,6 +25,7 @@ consult before producing output.
 - Use assertj assertions in tests
 - Do not use star imports in classes.
 - String multiline concatenation should be replaced with Text Blocks java:S6126
+- Add appropriate license headers for newly created classes, package information or documentation files.
 
 # BEST PRACTICES
 - **DRY (Don't Repeat Yourself)**: Avoid code duplication
