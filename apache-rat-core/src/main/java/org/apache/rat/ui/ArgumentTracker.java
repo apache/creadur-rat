@@ -156,6 +156,11 @@ public final class ArgumentTracker {
                     }
                     values.add(value);
                     args.put(trackerKey, values);
+                } else if (value == null) {
+                    // a flag without arguments is recorded as present; args() filters out the null value.
+                    List<String> values = new ArrayList<>();
+                    values.add(null);
+                    args.put(trackerKey, values);
                 } else {
                     DefaultLog.getInstance().warn(String.format("Key '%s' does not accept arguments.", trackerKey));
                 }
