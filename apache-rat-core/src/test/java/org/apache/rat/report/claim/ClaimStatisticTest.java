@@ -121,7 +121,7 @@ public class ClaimStatisticTest {
             assertThat(actual.getLicenseCategoryCount(cat)).as("License family: " + cat).isEqualTo(expected.getLicenseCategoryCount(cat));
         }
         for (String name : expected.getLicenseNames()) {
-            assertThat(actual.getLicenseNameCount(name)).as("license Name: " + name).isEqualTo(expected.getLicenseNameCount(name));
+            assertThat(actual.getLicenseNameCount(name)).as("License Name: " + name).isEqualTo(expected.getLicenseNameCount(name));
         }
         for (Document.Type type : expected.getDocumentTypes()) {
             assertThat(actual.getCounter(type)).as("Counter " + type).isEqualTo(expected.getCounter(type));
