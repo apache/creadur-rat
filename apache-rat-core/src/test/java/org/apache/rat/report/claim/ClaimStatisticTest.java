@@ -182,7 +182,7 @@ public class ClaimStatisticTest {
     }
 
     @Test
-    void copyConstructorTest() throws IOException {
+    void copyConstructorTest() {
         ClaimStatistic expected = new ClaimStatistic();
         expected.incLicenseCategoryCount("familyCategory", 1);
         expected.incCounter(ClaimStatistic.Counter.APPROVED, 2);
