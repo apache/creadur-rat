@@ -359,11 +359,11 @@ public class ClaimStatistic {
                 removedNames.increment(writeStream(writer, "licenseName", licenseNameMap.entrySet().stream()
                         .map(entry -> Pair.of(entry.getKey(), entry.getValue()))));
                 writer.closeElement().startElement("licenseFamilyCategoryMap");
-                // write the  family cataegories and count the removed entries.
+                // write the family cataegories and count the removed entries.
                 removedFamilies.increment(writeStream(writer, "familyCategory", licenseFamilyCategoryMap.entrySet()
                         .stream().map(entry -> Pair.of(entry.getKey(), entry.getValue()))));
                 writer.closeElement().startElement("documentTypeMap");
-                // writet he document types and count the removed entries.
+                // write the document types and count the removed entries.
                 removedDocTypes.increment(writeStream(writer, "documentType", documentTypeMap.entrySet().stream()
                         .map(entry -> Pair.of(entry.getKey().name(), entry.getValue()))));
                 writer.closeElement().startElement("counterMap");
@@ -384,12 +384,12 @@ public class ClaimStatistic {
 
         /**
          * Writes a stream of {@code String}, {@code IntCounter} pairs to the writer as elements named by the element argument and having {@code count}
-         * and {@code name} attributes.  Will not output elements that have a {@code count <= 0}.
+         * and {@code name} attributes. Will not output elements that have a {@code count <= 0}.
          * @param writer the writer to write the data to.
          * @param element the name of the elements to output.
-         * @param stream the stream of String, IntCounter pairs
-         * @return the number of elements with a {@code count <= 0}
-         * @throws IOException on write error.
+         * @param stream the stream of String, IntCounter pairs.
+         * @return the number of elements with a {@code count <= 0}.
+         * @throws IOException on write errors.
          */
            private int writeStream(final XmlWriter writer, final String element, final Stream<Pair<String, IntCounter>> stream) throws IOException {
             IntCounter removedElements = new IntCounter();
