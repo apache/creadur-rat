@@ -375,7 +375,7 @@ public class ClaimStatistic {
                         value.increment(-removedNames.value());
                     } else if (entry.getKey() == Counter.DOCUMENT_TYPES) {
                         value.increment(-removedDocTypes.value());
-                    };
+                    }
                     return Pair.of(entry.getKey().name(), value);
                 }));
                 writer.closeElement();
