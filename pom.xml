@@ -55,11 +55,11 @@ agnostic home for software distribution comprehension and audit tools.
     <tika.version>4.3.0</tika.version>
     <plexus-utils.version>4.3.0</plexus-utils.version>
     <mockito.version>5.25.0</mockito.version>
-    <!-- This is the version of Maven required to use the RAT Maven Plugin -->
-    <mavenMinVersion>3.9</mavenMinVersion>
+    <!-- Maven API the plugin compiles against: the latest 3.9.x, not 3.10 (RAT-598) -->
+    <mavenVersion>3.9.16</mavenVersion>
     <!-- minimal versions to build this projects, enforced in parent POM by enforcer plugin -->
     <minimalJavaBuildVersion>17</minimalJavaBuildVersion>
-    <minimalMavenBuildVersion>3.9.16</minimalMavenBuildVersion>
+    <minimalMavenBuildVersion>3.9.0</minimalMavenBuildVersion>
     <creadur.jira.id>RAT</creadur.jira.id>
     <velocity.core.version>2.5</velocity.core.version>
     <velocity.tools.version>3.1</velocity.tools.version>
@@ -239,7 +239,7 @@ agnostic home for software distribution comprehension and audit tools.
       <dependency>
         <groupId>org.apache.maven</groupId>
         <artifactId>maven-plugin-api</artifactId>
-        <version>${minimalMavenBuildVersion}</version>
+        <version>${mavenVersion}</version>
         <scope>provided</scope>
       </dependency>
       <dependency>

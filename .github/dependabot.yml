@@ -26,6 +26,23 @@ updates:
 #    ignore:
 #      - dependency-name: "org.apache.tika:tika-core"
 #        versions: ["[3,)"]
+    ignore:
+      # RAT-598: the plugin stays on the Maven 3.9 API; Maven 3.10 pulls in Resolver 2.x.
+      # Only the Maven core artifacts RAT uses, so the wrapper (apache-maven) still updates.
+      - dependency-name: "org.apache.maven:maven-artifact"
+        versions: ["[3.10.0,)"]
+      - dependency-name: "org.apache.maven:maven-compat"
+        versions: ["[3.10.0,)"]
+      - dependency-name: "org.apache.maven:maven-core"
+        versions: ["[3.10.0,)"]
+      - dependency-name: "org.apache.maven:maven-model"
+        versions: ["[3.10.0,)"]
+      - dependency-name: "org.apache.maven:maven-plugin-api"
+        versions: ["[3.10.0,)"]
+      - dependency-name: "org.apache.maven:maven-settings"
+        versions: ["[3.10.0,)"]
+      - dependency-name: "org.apache.maven.resolver:*"
+        versions: ["[2.0.0,)"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
