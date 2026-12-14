@@ -57,9 +57,6 @@ agnostic home for software distribution comprehension and audit tools.
     <mockito.version>5.25.0</mockito.version>
     <!-- Maven API the plugin compiles against: the latest 3.9.x, not 3.10 (RAT-598) -->
     <mavenVersion>3.9.16</mavenVersion>
-    <!-- minimal versions to build this projects, enforced in parent POM by enforcer plugin -->
-    <minimalJavaBuildVersion>17</minimalJavaBuildVersion>
-    <minimalMavenBuildVersion>3.9.0</minimalMavenBuildVersion>
     <creadur.jira.id>RAT</creadur.jira.id>
     <velocity.core.version>2.5</velocity.core.version>
     <velocity.tools.version>3.1</velocity.tools.version>
