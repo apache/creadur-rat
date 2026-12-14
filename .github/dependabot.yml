@@ -31,8 +31,6 @@ updates:
       # Only the Maven core artifacts RAT uses, so the wrapper (apache-maven) still updates.
       - dependency-name: "org.apache.maven:maven-artifact"
         versions: ["[3.10.0,)"]
-      - dependency-name: "org.apache.maven:maven-compat"
-        versions: ["[3.10.0,)"]
       - dependency-name: "org.apache.maven:maven-core"
         versions: ["[3.10.0,)"]
       - dependency-name: "org.apache.maven:maven-model"
