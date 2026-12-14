@@ -79,6 +79,14 @@ class ArgumentTrackerTest {
         assertThat(underTest.getArg(mappedOption.keyValue())).contains(List.of("foo"));
     }
 
+    @Test
+    void setArgWithNullValueSetsFlag() {
+        Option option = findOptionWithArgs(0);
+        TestingUIOption mappedOption = testingUIOptionCollection.getMappedOption(option).get();
+        underTest.setArg(mappedOption, null);
+        assertThat(underTest.args()).containsExactly("--" + ArgumentTracker.extractKey(option));
+    }
+
     private Option findOptionWithArgs(int number) {
         Predicate<Option> filter;
         if (number <= 0) {

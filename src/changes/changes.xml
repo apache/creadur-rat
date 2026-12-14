@@ -69,6 +69,9 @@ in order to be properly linked in site reports.
     -->
     <release version="0.19-SNAPSHOT" date="xxxx-yy-zz" description="Current SNAPSHOT - release to be done">
 
+      <action issue="RAT-605" type="fix" dev="claudenw" due-to="Sylwester Lachiewicz">
+        ArgumentTracker now records options that take no argument, such as --force or --dry-run, when they are set; previously it dropped them.
+      </action>
       <action issue="RAT-601" type="fix" dev="claudenw">
         Work on RAT-449 revealed a problem, where regular expressions containing forward slashes could fail to match file paths on Windows.
       </action>
