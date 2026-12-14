@@ -23,26 +23,25 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.rat.ConfigurationException;
 import org.apache.rat.analysis.IHeaders;
 import org.apache.rat.config.parameters.ComponentType;
 import org.apache.rat.config.parameters.ConfigComponent;
+import org.apache.rat.license.AnyLicenseInfo;
 
 /**
  * Defines a factory to produce matchers for an SPDX tag. SPDX tag is of the
- * format {@code SPDX-License-Identifier: short-name} where {@code short-name}
- * matches the regex pattern [A-Za-z0-9\.\-]+
+ * format {@code SPDX-License-Identifier: expression}. Expressions support
+ * identifiers, AND, OR, WITH, parentheses, and flexible whitespace.
  * <p>
  * SPDX identifiers are specified by the Software Package Data Exchange(R) also
  * known as SPDX(R) project from the Linux foundation.
  * </p>
  * <p>
  * Each factory instance maintains its own matcher map and per-document match
- * state ({@code lastMatch}, {@code checked}). In multi-threaded environments
+ * state ({@code lastMatch}, {@code checked}). In multithreaded environments
  * (e.g. parallel Maven builds), use {@link #newInstance()} or a
  * {@code ThreadLocal<SPDXMatcherFactory>} to obtain a per-thread factory
  * instead of the shared {@link #INSTANCE}.
@@ -71,12 +70,6 @@ public final class SPDXMatcherFactory {
     static final String LICENSE_IDENTIFIER = "SPDX-License-Identifier:";
 
     /**
-     * The regular expression to locate the SPDX license identifier in the text
-     * stream.
-     */
-    private static final Pattern GROUP_SELECTOR = Pattern.compile(".*" + LICENSE_IDENTIFIER + "\\s([A-Za-z0-9\\.\\-]+)");
-
-    /**
      * The set of SPDX Ids that matched the last text.
      */
     private final Set<String> lastMatch;
@@ -96,7 +89,7 @@ public final class SPDXMatcherFactory {
     /**
      * Creates a new SPDXMatcherFactory instance.
      * <p>
-     * Use this method to obtain a per-thread factory for multi-threaded
+     * Use this method to obtain a per-thread factory for multithreaded
      * environments instead of the shared {@link #INSTANCE}.
      * </p>
      *
@@ -124,7 +117,8 @@ public final class SPDXMatcherFactory {
         if (StringUtils.isBlank(spdxId)) {
             throw new ConfigurationException("'SPDX' type matcher requires a name");
         }
-        return matcherMap.computeIfAbsent(spdxId, Match::new);
+        String name = spdxId.replaceAll("(?U)\\s+", " ").trim();
+        return matcherMap.computeIfAbsent(name, Match::new);
     }
 
     /**
@@ -142,10 +136,8 @@ public final class SPDXMatcherFactory {
         if (!checked) {
             checked = true;
             if (documentText.contains(LICENSE_IDENTIFIER)) {
-                Matcher matcher = GROUP_SELECTOR.matcher(documentText);
-                while (matcher.find()) {
-                    lastMatch.add(matcher.group(1));
-                }
+                SPDXExpression.fromHeader(documentText).expressions()
+                        .forEach(expression -> lastMatch.addAll(expression.identifiers()));
             }
         }
         // see if the caller is in the lastMatch.
@@ -153,12 +145,33 @@ public final class SPDXMatcherFactory {
     }
 
     /**
+     * Checks if the document matches the given AnyLicenseInfo.
+     *
+     * @param documentText The documentText to scan (can be null if scan was already performed).
+     * @param info the AnyLicenseInfo to match against.
+     * @return true if it matches, false otherwise.
+     */
+    private boolean check(final String documentText, final AnyLicenseInfo info) {
+        if (!checked && documentText != null && documentText.contains(LICENSE_IDENTIFIER)) {
+            SPDXExpression.fromHeader(documentText).expressions()
+                    .forEach(expression -> lastMatch.addAll(expression.identifiers()));
+            checked = true;
+        }
+        for (String id : lastMatch) {
+            if (info.matches(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Matches an SPDX identifier.
      */
     @ConfigComponent(type = ComponentType.MATCHER, name = "spdx",
-            desc = "A matcher that matches SPDX tags. SPDX tags have the form: \"SPDX-License-Identifier: short-name\", " +
-                    "where short-name matches the regex pattern \"[A-Za-z0-9\\.-]+\". " +
-                    "The SPDX matcher takes the short name as an argument.")
+            desc = "A matcher that matches identifiers in SPDX license expressions. Expressions support AND, OR, " +
+                    "WITH, parentheses, and flexible whitespace. The matcher takes an identifier or an explicit " +
+                    "license WITH exception combination as its name.")
     public class Match extends AbstractHeaderMatcher {
         /**
          * The SPDX identifier.
@@ -189,6 +202,16 @@ public final class SPDXMatcherFactory {
         @Override
         public boolean matches(final IHeaders headers) {
             return SPDXMatcherFactory.this.check(headers.raw(), this);
+        }
+
+        /**
+         * Matches the given AnyLicenseInfo against the document headers.
+         *
+         * @param info the AnyLicenseInfo to match.
+         * @return true if it matches, false otherwise.
+         */
+        public boolean matches(final AnyLicenseInfo info) {
+            return SPDXMatcherFactory.this.check(null, info);
         }
 
         @Override

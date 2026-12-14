@@ -16,6 +16,6 @@
 */
 
 /**
-* Classes describing licenses
+* Classes describing licenses or license parts.
 */
 package org.apache.rat.license;
