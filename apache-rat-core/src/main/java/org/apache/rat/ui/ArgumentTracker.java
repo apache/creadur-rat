@@ -149,17 +149,12 @@ public final class ArgumentTracker {
         if (value == null || StringUtils.isNotBlank(value)) {
             if (validateSet(trackerKey)) {
                 Option ratOption = Arg.findArg(trackerKey).find(trackerKey);
-                if (ratOption.hasArg()) {
+                if (ratOption.hasArg() || value == null) {
                     List<String> values = new ArrayList<>();
                     if (DefaultLog.getInstance().isEnabled(Log.Level.DEBUG)) {
                         DefaultLog.getInstance().debug(String.format("Setting %s to '%s'", trackerKey, value));
                     }
                     values.add(value);
-                    args.put(trackerKey, values);
-                } else if (value == null) {
-                    // a flag without arguments is recorded as present; args() filters out the null value.
-                    List<String> values = new ArrayList<>();
-                    values.add(null);
                     args.put(trackerKey, values);
                 } else {
                     DefaultLog.getInstance().warn(String.format("Key '%s' does not accept arguments.", trackerKey));
