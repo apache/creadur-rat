@@ -59,6 +59,8 @@ import org.eclipse.aether.repository.LocalRepository;
  * create a maven session, and {@link #lookupConfiguredMojo(File, String)} so
  * you don't have to always build the project yourself.
  */
+// JUnit 3 leftover: AbstractMojoTestCase extends junit.framework.TestCase, which is the only reason
+// junit:junit is on the test classpath. Migrate this helper off AbstractMojoTestCase next.
 public abstract class BetterAbstractMojoTestCase extends AbstractMojoTestCase {
 
     protected MavenSession newMavenSession() {
