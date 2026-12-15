@@ -69,6 +69,9 @@ in order to be properly linked in site reports.
     -->
     <release version="0.19-SNAPSHOT" date="xxxx-yy-zz" description="Current SNAPSHOT - release to be done">
 
+      <action issue="RAT-598" type="update" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        The RAT Maven plugin requires Maven 3.9.0 or later to run and to build, and compiles against the latest Maven 3.9.x API.
+      </action>
       <action issue="RAT-605" type="fix" dev="claudenw" due-to="Sylwester Lachiewicz">
         ArgumentTracker now records options that take no argument, such as --force or --dry-run, when they are set; previously it dropped them.
       </action>

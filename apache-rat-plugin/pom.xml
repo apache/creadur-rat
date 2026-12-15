@@ -29,7 +29,7 @@
     to audit the source to be distributed.</description>
   <inceptionYear>2007</inceptionYear>
   <prerequisites>
-    <maven>${mavenMinVersion}</maven>
+    <maven>3.9.0</maven>
   </prerequisites>
   <properties>
     <currentVersion>${project.version}</currentVersion>
@@ -348,13 +348,13 @@
     <dependency>
       <groupId>org.apache.maven</groupId>
       <artifactId>maven-artifact</artifactId>
-      <version>${minimalMavenBuildVersion}</version>
+      <version>${mavenVersion}</version>
       <scope>provided</scope>
     </dependency>
     <dependency>
       <groupId>org.apache.maven</groupId>
       <artifactId>maven-model</artifactId>
-      <version>${minimalMavenBuildVersion}</version>
+      <version>${mavenVersion}</version>
       <scope>provided</scope>
     </dependency>
     <dependency>
@@ -365,19 +365,13 @@
     <dependency>
       <groupId>org.apache.maven</groupId>
       <artifactId>maven-core</artifactId>
-      <version>${minimalMavenBuildVersion}</version>
+      <version>${mavenVersion}</version>
       <scope>provided</scope>
     </dependency>
     <dependency>
       <groupId>org.apache.maven</groupId>
       <artifactId>maven-settings</artifactId>
-      <version>${minimalMavenBuildVersion}</version>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.maven</groupId>
-      <artifactId>maven-compat</artifactId>
-      <version>${minimalMavenBuildVersion}</version>
+      <version>${mavenVersion}</version>
       <scope>test</scope>
     </dependency>
     <dependency>
