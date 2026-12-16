@@ -59,6 +59,8 @@ public final class TestGenerator {
     private static final String SYNTAX = String.format("java -cp ... %s [options]", TestGenerator.class.getName());
     /** The package name as a cased string */
     private CasedString packageName;
+    /** The directory that is the absolute base for the reesource and test directories. */
+    private Path baseDirectory;
     /** The resource directory where the test resources will be written */
     private Path resourceDirectory;
     /** The directory where the test classes will be written*/
@@ -106,21 +108,13 @@ public final class TestGenerator {
     }
 
     @SuppressFBWarnings("PATH_TRAVERSAL_IN")
-    TestGenerator(final String packageName, final String resourceDirectory, final String testDirectory) throws IOException {
+    TestGenerator(final String basedir, final String packageName, final String resourceDirectory, final String testDirectory) throws IOException {
         this();
+        this.baseDirectory = Paths.get(basedir);
         this.packageName = new CasedString(CasedString.StringCase.DOT, packageName);
-        this.resourceDirectory = Paths.get(resourceDirectory);
-        this.testDirectory = Paths.get(testDirectory).resolve(this.packageName.toCase(CasedString.StringCase.SLASH));
-    }
-
-    /**
-     * Gets the resource path.
-     * @return the resource path.
-     */
-    private Path resourcePath() {
-        return resourceDirectory
-                .resolve(packageName.toCase(CasedString.StringCase.SLASH))
-                .resolve("stubs");
+        String path = this.packageName.toCase(CasedString.StringCase.SLASH);
+        this.resourceDirectory = Paths.get(resourceDirectory).resolve(path);
+        this.testDirectory = Paths.get(testDirectory).resolve(path);
     }
 
     /**
@@ -129,6 +123,7 @@ public final class TestGenerator {
      */
     private static Options getOptions() {
         return new Options()
+                .addOption(Option.builder("b").longOpt("basedir").required().hasArg().desc("The base directory").build())
                 .addOption(Option.builder("r").longOpt("resources").required().hasArg().desc("The path to the base resource directory").build())
                 .addOption(Option.builder("h").longOpt("help").desc("Print this message").build())
                 .addOption(Option.builder("t").longOpt("tests").required().hasArg().desc("The path to the base of the generated test code directory").build())
@@ -158,7 +153,8 @@ public final class TestGenerator {
             formatter.printHelp(SYNTAX, getOptions());
             System.exit(0);
         }
-        TestGenerator testGenerator = new TestGenerator(commandLine.getOptionValue("p"),
+        TestGenerator testGenerator = new TestGenerator(
+                commandLine.getOptionValue("b"), commandLine.getOptionValue("p"),
                 commandLine.getOptionValue("r"), commandLine.getOptionValue("t"));
 
         testGenerator.execute();
@@ -175,7 +171,7 @@ public final class TestGenerator {
         final VersionInfo versionInfo = new VersionInfo(TestGenerator.class);
         context.put("rat_version", ratVersion());
         context.put("plugin_version", versionInfo.getVersion());
-        context.put("tests", writeTestPoms(context));
+        context.put("tests", writeTestModules(context));
         writeTestFiles(context);
     }
 
@@ -193,7 +189,7 @@ public final class TestGenerator {
      * @throws IOException on error
      */
     private void writeTestFiles(final VelocityContext context) throws IOException {
-        File javaFile = testDirectory.resolve("MavenTest.java").toFile();
+        File javaFile = baseDirectory.resolve(testDirectory).resolve("MavenTest.java").toFile();
         FileUtils.mkDir(javaFile.getParentFile());
         try (FileWriter fileWriter = new FileWriter(javaFile, StandardCharsets.UTF_8)) {
             javaTemplate.merge(context, fileWriter);
@@ -225,35 +221,32 @@ public final class TestGenerator {
     /**
      * Write the test poms for all the supported options.
      * Generates method definitions (one for each pom file) to be included in {@code MavenTest.java}.
-     * @param context het velocity context.
+     * @param context the velocity context.
      * @return a String comprising all the method definitions.
      * @throws IOException on IO error
      */
-    private String writeTestPoms(final VelocityContext context) throws IOException {
+    String writeTestModules(final VelocityContext context) throws IOException {
         StringWriter funcCode = new StringWriter();
-
+        context.put("packageName", this.packageName.toString());
         for (final TestData testData : new ReportTestDataProvider().getOptionTests(mavenOptionCollection)) {
             //String config = buildPom(testData);
             //context.put("option", testData.getOption());
             // relative directory to test resources.
-            Path testDir = Paths.get("src/test/resources").resolve(packageName.toCase(CasedString.StringCase.SLASH))
-                    .resolve("stubs").resolve(testData.getTestName());
-            context.put("testdir", testDir);
-            context.put("basedir", Paths.get("target/test-classes")
-                    .resolve(packageName.toCase(CasedString.StringCase.SLASH))
-                    .resolve("stubs").resolve(testData.getTestName()));
+            Path testPath = resourceDirectory.resolve(testData.getDirName(File.separator));
+            context.put("testdir", testPath);
             // absolute path to the test resources.
-            Path testPath = resourcePath().resolve(testData.getTestName());
-            context.put("baseDir", testPath.toFile().getAbsolutePath());
-            FileUtils.mkDir(testPath.toFile());
-            //CasedString casedTestName = new CasedString(CasedString.StringCase.CAMEL, testData.getClassName());
+            File testFile = baseDirectory.resolve(testPath).toFile();
+            context.put("basedir", testFile.getAbsolutePath());
+            FileUtils.mkDir(testFile);
             context.put("testName", testData.getTestName());
+            context.put("funcName", testData.getTestName());
             methodTemplate.merge(context, funcCode);
 
-            File pomFile = testPath.resolve("pom.xml").toFile();
+            File pomFile = new File(testFile, "pom.xml");
             try (FileWriter writer = new FileWriter(pomFile, StandardCharsets.UTF_8)) {
                 writer.append(buildPom(testData));
             }
+            testData.setupFiles(testFile.toPath());
         }
         return funcCode.toString();
     }

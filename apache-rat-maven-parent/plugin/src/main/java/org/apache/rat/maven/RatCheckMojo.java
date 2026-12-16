@@ -58,7 +58,7 @@ import static java.lang.String.format;
  *     This documentation mentions data types for some arguments.
  * </p>
  */
-@Mojo(name = "check", defaultPhase = LifecyclePhase.VALIDATE, threadSafe = true)
+@Mojo(name = "check", defaultPhase = LifecyclePhase.VERIFY, threadSafe = true)
 public final class RatCheckMojo extends AbstractRatMojo {
 
     /**
@@ -70,6 +70,13 @@ public final class RatCheckMojo extends AbstractRatMojo {
         super();
     }
 
+    /**
+     * Constructor for testing
+     * @param baseDir the base dir for the test.
+     */
+    RatCheckMojo(final File baseDir) {
+        super(baseDir);
+    }
     @SuppressFBWarnings("EI_EXPOSE_REP")
     public Reporter.Output getOutput() {
         return output;
@@ -212,7 +219,7 @@ public final class RatCheckMojo extends AbstractRatMojo {
     public File getRatTxtFile() throws MojoFailureException {
         List<String> args = getValues(Arg.OUTPUT_FILE);
         if (args != null) {
-            DocumentName workDir = DocumentName.builder(basedir).build();
+            DocumentName workDir = DocumentName.builder(getProjectBaseDir()).build();
             return workDir.resolve(args.get(0)).asFile();
         }
         throw new MojoFailureException("No output file specified");

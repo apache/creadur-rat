@@ -18,6 +18,7 @@
  */
 package org.apache.rat.maven;
 
+
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -42,6 +43,8 @@ import org.apache.rat.utils.DefaultLog;
 import org.apache.rat.utils.Log;
 import org.apache.rat.walker.DirectoryWalker;
 
+import com.google.common.annotations.VisibleForTesting;
+
 import static java.lang.String.format;
 
 /**
@@ -53,8 +56,8 @@ public abstract class AbstractRatMojo extends AbstractMaven {
     /**
      * The base directory, in which to search for files.
      */
-    @Parameter(property = "rat.basedir", defaultValue = "${basedir}", required = true)
-    protected File basedir;
+    @Parameter(property = "rat.basedir", required = false)
+    private File basedir;
 
     /**
      * Specifies the verbose output.
@@ -98,10 +101,23 @@ public abstract class AbstractRatMojo extends AbstractMaven {
      * during mojo runs.
      */
     @Parameter(defaultValue = "${project}", required = true, readonly = true)
-    protected MavenProject project;
+    @VisibleForTesting
+    MavenProject project;
 
+    /**
+     * Constructor for normal operation.
+     */
     protected AbstractRatMojo() {
         DefaultLog.setInstance(makeLog());
+    }
+
+    /**
+     * Constructor for testing.
+     * @param baseDir the base directory for testing.
+     */
+    protected AbstractRatMojo(final File baseDir) {
+        super();
+        basedir = baseDir;
     }
 
     /**
@@ -227,6 +243,14 @@ public abstract class AbstractRatMojo extends AbstractMaven {
         }
     }
 
+    protected File getProjectBaseDir() {
+        return basedir != null ? basedir : project.getFile().getParentFile();
+    }
+
+    protected File getBaseDir() {
+        return basedir != null ? basedir : project.getBasedir();
+    }
+
     protected ReportConfiguration getConfiguration() throws MojoExecutionException {
         Log log = DefaultLog.getInstance();
         OptionCollectionParser optionParser = new OptionCollectionParser(mavenOptionCollection);
@@ -242,10 +266,10 @@ public abstract class AbstractRatMojo extends AbstractMaven {
                 removeKey(Arg.HELP_LICENSES);
                 setIncludeExclude();
 
-                ArgumentContext ctxt = optionParser.parseCommands(basedir, argumentTracker.args().toArray(new String[0]));
-                DocumentName dirName = DocumentName.builder(basedir).build();
-                if (argumentTracker.getArg(ArgumentTracker.extractKey(Arg.SOURCE.option())).isEmpty()) {
-                    ctxt.getConfiguration().addSource(new DirectoryWalker(new FileDocument(dirName, basedir,
+                ArgumentContext ctxt = optionParser.parseCommands(getProjectBaseDir(), argumentTracker.args().toArray(new String[0]));
+                DocumentName dirName = DocumentName.builder(getProjectBaseDir()).build();
+                if (!ctxt.getConfiguration().hasSource()) {
+                    ctxt.getConfiguration().addSource(new DirectoryWalker(new FileDocument(dirName, getProjectBaseDir(),
                             ctxt.getConfiguration().getDocumentExcluder(dirName))));
                 }
                 if (helpLicenses) {

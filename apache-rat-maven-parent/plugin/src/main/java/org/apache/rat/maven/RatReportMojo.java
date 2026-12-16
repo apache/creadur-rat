@@ -35,9 +35,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.ResourceBundle;
 
-import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.parsers.ParserConfigurationException;
-
 import org.apache.commons.lang3.StringUtils;
 import org.apache.maven.artifact.Artifact;
 import org.apache.maven.doxia.module.xhtml5.Xhtml5Parser;
@@ -57,12 +54,12 @@ import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.Component;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
-import org.apache.maven.plugins.annotations.ResolutionScope;
 import org.apache.maven.reporting.MavenMultiPageReport;
 import org.apache.maven.reporting.MavenReportException;
 import org.apache.rat.Reporter;
 import org.apache.rat.api.RatException;
 import org.apache.rat.commandline.StyleSheets;
+import org.apache.rat.utils.StandardXmlFactory;
 import org.codehaus.plexus.util.ReaderFactory;
 import org.eclipse.aether.repository.ArtifactRepository;
 import org.eclipse.aether.repository.RemoteRepository;
@@ -75,7 +72,7 @@ import static org.apache.maven.shared.utils.logging.MessageUtils.buffer;
 /**
  * Generates a report with RAT's output.
  */
-@Mojo(name = "rat", requiresDependencyResolution = ResolutionScope.TEST, threadSafe = true)
+@Mojo(name = "rat", threadSafe = true)
 public class RatReportMojo extends AbstractRatMojo implements MavenMultiPageReport {
 
     /**
@@ -401,13 +398,14 @@ public class RatReportMojo extends AbstractRatMojo implements MavenMultiPageRepo
 
     @SuppressFBWarnings("XXE_DOCUMENT")
     Reporter.Output readReportFile() throws MavenReportException {
-        File f = new File(outputDirectory, "RAT/rat.xml");
+        // output directory is target/site
+        File f = new File(outputDirectory, "../RAT/rat.xml");
         try (InputStream inputStream = new FileInputStream(f)) {
-            return Reporter.Output.builder().document(DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(inputStream)).build();
+            return Reporter.Output.builder().document(StandardXmlFactory.documentBuilder().parse(inputStream)).build();
         } catch (FileNotFoundException e) {
-            throw new MavenReportException("Can not find RAT report file.  Was reporter executed?");
-        } catch (IOException | ParserConfigurationException | SAXException e) {
-            throw new MavenReportException("Can not read RAT report file.");
+            throw new MavenReportException(String.format("Can not find RAT report file: %s.  Was apache-rat:check executed?", f));
+        } catch (IOException | SAXException e) {
+            throw new MavenReportException(String.format("Can not find RAT report file: %s.", f), e);
         }
     }
 

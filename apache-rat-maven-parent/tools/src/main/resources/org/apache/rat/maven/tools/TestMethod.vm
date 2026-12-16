@@ -21,18 +21,7 @@
  */
 @Test
 @InjectMojo(goal = "check")
-@Basedir("${basedir}")
-public void ${funcName}Test(RatCheckMojo mojo) throws MojoExecutionException {
-    String baseDir = "${basedir}";
-    when(mojo.project.getBuild()).thenReturn(mock());
-    when(mojo.project.getBuild().getDirectory()).thenReturn(baseDir + "/target");
-    TestData testData = testDataMap.get("${testName}");
-    testData.setupFiles(Paths.get(baseDir));
-    if (testData.getExpectedException() != null) {
-        assertThatThrownBy(mojo::execute).hasMessageContaining(testData.getExpectedException().getMessage());
-    } else {
-        mojo.execute();
-        ValidatorData validatorData = new ValidatorData(mojo.getOutput(), baseDir);
-        testData.getValidator().accept(validatorData);
-    }
+@Basedir("${testdir}")
+public void ${funcName}Test(RatCheckMojo mojo) {
+    executeTestData(mojo, "${testName}", new File("${testdir}").getAbsoluteFile().toPath());
 }

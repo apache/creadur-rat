@@ -24,17 +24,15 @@
     <name>${testName} Tools</name>
     <description>Test for ${testName}.</description>
     <build>
-        <pluginManagement>
-            <plugins>
-                <plugin>
-                    <groupId>org.apache.rat</groupId>
-                    <artifactId>apache-rat-plugin</artifactId>
-                    <version>${plugin_version}</version>
-                    <configuration>
-                        ${rat_configuration}
-                    </configuration>
-                </plugin>
-            </plugins>
-        </pluginManagement>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.rat</groupId>
+                <artifactId>apache-rat-plugin</artifactId>
+                <version>${plugin_version}</version>
+                <configuration>
+                    ${rat_configuration}
+                </configuration>
+            </plugin>
+        </plugins>
     </build>
 </project>

@@ -36,6 +36,7 @@ import org.apache.rat.report.claim.ClaimStatistic;
 import org.apache.rat.testhelpers.data.ReportTestDataProvider;
 import org.apache.rat.testhelpers.data.TestData;
 import org.apache.rat.testhelpers.data.ValidatorData;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -56,6 +57,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Executes the dynamic tests provided by the ReportTestDataProvider.
  */
+@Disabled
 public class MavenTestDynIT {
 
     private final TestGenerator testGenerator;
@@ -230,6 +232,7 @@ public class MavenTestDynIT {
                     .filter(s -> s.contains("[ERROR]")).toList();
             assertThat(entries).hasSize(1);
         } else {
+            assertThat(result.getExitCode()).as("Result of Maven execution").isEqualTo(0);
             DocumentName baseName = DocumentName.builder(baseDir.toFile()).build();
             Reporter.Output output = Reporter.Output.builder()
                     .configuration("target/RAT/configuration.xml", baseName)

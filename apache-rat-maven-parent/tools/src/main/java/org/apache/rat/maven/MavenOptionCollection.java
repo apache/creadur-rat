@@ -97,7 +97,7 @@ public final class MavenOptionCollection extends UIOptionCollection<MavenOption>
             Arg.getOptions().getOptions()
                     .stream().filter(o -> Objects.isNull(o.getLongOpt()))
                     .forEach(this::unsupported);
-            unsupported(Arg.DIR).unsupported(Arg.LOG_LEVEL);
+            unsupported(Arg.DIR).unsupported(Arg.LOG_LEVEL).unsupported(Arg.HELP_LICENSES).unsupported(Arg.OUTPUT_LICENSES).unsupported(Arg.OUTPUT_FAMILIES);
         }
 
         MavenOptionCollection build() {

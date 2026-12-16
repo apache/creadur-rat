@@ -116,6 +116,7 @@
               <exclude>src/it/**</exclude>
               <exclude>src/it/**/src.apt</exclude>
               <exclude>src/test/resources/unit/**</exclude>
+              <exclude>src/test/resources/org/apache/rat/maven/generated/**</exclude>
               <exclude>**/*.iml</exclude>
               <!-- these files are generated -->
               <exclude>src/site/apt/*.txt</exclude>
@@ -191,7 +192,6 @@
             <configuration>
               <outputDirectory>${project.build.outputDirectory}/META-INF</outputDirectory>
               <changeDetection>always</changeDetection>
-              <overwrite>true</overwrite>
               <resources>
                 <resource>
                   <directory>${project.basedir}/..</directory>
@@ -222,25 +222,26 @@
               </arguments>
             </configuration>
           </execution>
-<!--          <execution>-->
-<!--            <id>generate-rat-tests</id>-->
-<!--            <goals>-->
-<!--              <goal>java</goal>-->
-<!--            </goals>-->
-<!--            <phase>generate-test-sources</phase>-->
-<!--            <configuration>-->
-<!--              <skip>true</skip>-->
-<!--              <mainClass>org.apache.rat.maven.tools.TestGenerator</mainClass>-->
-<!--              <arguments>-->
-<!--                <argument>-t</argument>-->
-<!--                <argument>${project.build.testSourceDirectory}</argument>-->
-<!--                <argument>-r</argument>-->
-<!--                <argument>${project.build.testSourceDirectory}/../resources</argument>-->
-<!--                <argument>-p</argument>-->
-<!--                <argument>org.apache.rat.maven</argument>-->
-<!--              </arguments>-->
-<!--            </configuration>-->
-<!--          </execution>-->
+          <execution>
+            <id>generate-rat-tests</id>
+            <goals>
+              <goal>java</goal>
+            </goals>
+            <phase>generate-test-sources</phase>
+            <configuration>
+              <mainClass>org.apache.rat.maven.tools.TestGenerator</mainClass>
+              <arguments>
+                <argument>--basedir</argument>
+                <argument>${project.basedir}</argument>
+                <argument>--package</argument>
+                <argument>org.apache.rat.maven.generated</argument>
+                <argument>--tests</argument>
+                <argument>src/test/java</argument>
+                <argument>--resources</argument>
+                <argument>src/test/resources</argument>
+              </arguments>
+            </configuration>
+          </execution>
 <!--          <execution>-->
 <!--            <id>Initial site generation</id>-->
 <!--            <phase>pre-site</phase>-->
@@ -313,20 +314,18 @@
               <directory>src/main/java/org/apache/rat/maven/</directory>
               <includes>
                 <include>AbstractMaven.java</include>
-                <include>stubs/**</include>
               </includes>
               <followSymlinks>false</followSymlinks>
             </fileset>
             <fileset>
-              <directory>src/test/java/org/apache/rat/maven/</directory>
+              <directory>src/test/java/org/apache/rat/maven/generated</directory>
               <includes>
                 <include>MavenTest.java</include>
-                <include>stubs/**</include>
               </includes>
               <followSymlinks>false</followSymlinks>
             </fileset>
             <fileset>
-              <directory>src/test/resources/org/apache/rat/maven/stubs</directory>
+              <directory>src/test/resources/org/apache/rat/maven/generated</directory>
               <followSymlinks>false</followSymlinks>
             </fileset>
           </filesets>

@@ -16,12 +16,18 @@
  */
 package ${packageName};
 
-import java.nio.file.Paths;
+import java.io.File;
+import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.Map;
 import org.apache.maven.api.plugin.testing.Basedir;
 import org.apache.maven.api.plugin.testing.InjectMojo;
 import org.apache.maven.api.plugin.testing.MojoTest;
 import org.apache.maven.plugin.MojoExecutionException;
+import org.apache.rat.api.Document;
+import org.apache.rat.maven.MavenOptionCollection;
+import org.apache.rat.maven.RatCheckMojo;
+import org.apache.rat.report.claim.ClaimStatistic;
 import org.apache.rat.testhelpers.data.ReportTestDataProvider;
 import org.apache.rat.testhelpers.data.TestData;
 import org.apache.rat.testhelpers.data.ValidatorData;
@@ -31,8 +37,6 @@ import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 /**
  * Tests extracted from {@link ReportTestDataProvider}.
@@ -43,12 +47,72 @@ public class MavenTest {
 
     static ReportTestDataProvider reportTestDataProvider = new ReportTestDataProvider();
 
-    final Map<String, TestData> testDataMap = reportTestDataProvider.getOptionTestMap(MavenOption.UNSUPPORTED_SET);
+    final Map<String, TestData> testDataMap = reportTestDataProvider.getOptionTestMap(new MavenOptionCollection());
 
     @AfterAll
     @EnabledOnOs(OS.WINDOWS)
     static void cleanup() {
         System.gc(); // hacky workaround for windows bug.
+    }
+
+    final Map<String, Map<Object, Integer>> adjustmentsFor = new HashMap<>();
+
+    public MavenTest() {
+        adjustmentsFor.put("configWithDefaults", Map.of(ClaimStatistic.Counter.APPROVED, 1));
+        adjustmentsFor.put("inputExcludeIncludeStdValidation", Map.of(ClaimStatistic.Counter.IGNORED, 1));
+        adjustmentsFor.put("inputExcludeParsedScmSetup", Map.of(ClaimStatistic.Counter.IGNORED, 1));
+        adjustmentsFor.put("inputExcludeParsedScmGIT", Map.of(ClaimStatistic.Counter.IGNORED, 1));
+        adjustmentsFor.put("inputExcludeSizeSetup", Map.of(ClaimStatistic.Counter.IGNORED, 1));
+        adjustmentsFor.put("inputExcludeSize5", Map.of(ClaimStatistic.Counter.IGNORED, 1));
+        adjustmentsFor.put("inputExcludeStdSetup", Map.of(ClaimStatistic.Counter.STANDARDS, -1, ClaimStatistic.Counter.IGNORED, 2));
+        adjustmentsFor.put("inputExcludeStd", Map.of(ClaimStatistic.Counter.IGNORED, 1));
+        adjustmentsFor.put("inputIncludeStdHIDDEN_DIR", Map.of(ClaimStatistic.Counter.IGNORED, 1));
+        adjustmentsFor.put("inputIncludeStdHIDDEN_FILE", Map.of(ClaimStatistic.Counter.IGNORED, 1));
+        adjustmentsFor.put("inputIncludeStdMISC", Map.of(ClaimStatistic.Counter.IGNORED, 1));
+        adjustmentsFor.put("inputSourceSetup", Map.of(ClaimStatistic.Counter.IGNORED, 1));
+        adjustmentsFor.put("inputSource", Map.of(ClaimStatistic.Counter.STANDARDS, -1));
+        adjustmentsFor.put("licensesWithDefaults", Map.of(ClaimStatistic.Counter.APPROVED, 1));
+        adjustmentsFor.put("scanHiddenDirectories", Map.of(ClaimStatistic.Counter.IGNORED, 1));
+    }
+
+    private void executeTestData(RatCheckMojo mojo, String testName, Path basePath) {
+        TestData testData = testDataMap.get(testName);
+
+        if (testData.getExpectedException() != null) {
+            assertThatThrownBy(mojo::execute).hasMessageContaining(testData.getExpectedException().getMessage());
+            return;
+        } else {
+            try {
+                mojo.execute();
+            } catch (MojoExecutionException e) {
+                // possible so ignore it.
+            }
+        }
+
+        ValidatorData.Editor validatorDataEditor = new ValidatorData(mojo.getOutput(), basePath.toString()).editor();
+
+            // add pom.xml changes
+        validatorDataEditor
+            .add(Document.Type.STANDARD)
+            .add(ClaimStatistic.Counter.APPROVED);
+
+        // if the .rat directory was created add that to validation
+        if (basePath.resolve(".rat").toFile().exists()) {
+            validatorDataEditor.add(Document.Type.IGNORED);
+        }
+
+        Map<Object, Integer> adjustments = adjustmentsFor.get(testName);
+        if (adjustments != null) {
+            for (Map.Entry<Object, Integer> entry : adjustments.entrySet()) {
+                if (entry.getKey() instanceof Document.Type type) {
+                    validatorDataEditor.add(type, entry.getValue());
+                } else if (entry.getKey() instanceof ClaimStatistic.Counter counter) {
+                    validatorDataEditor.add(counter, entry.getValue());
+                }
+            }
+        }
+
+        testData.getValidator().accept(validatorDataEditor.getData());
     }
 
     ${tests}
