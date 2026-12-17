@@ -151,7 +151,7 @@ public abstract class AbstractFileProcessorBuilder {
         ExclusionUtils.asIterator(documentName.asFile(), commentFilter)
                 .map(entry -> modifyEntry(matcherSetConsumer, documentName, entry).orElse(null))
                 .filter(Objects::nonNull)
-                .map(entry -> ExclusionUtils.qualifyPattern(documentName, entry))
+                .map(entry -> ExclusionUtils.qualifyPattern(documentName.getBaseDocumentName(), entry))
                 .forEachRemaining(iterable::add);
 
         Set<String> included = new HashSet<>();

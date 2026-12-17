@@ -44,7 +44,7 @@ import org.apache.commons.lang3.tuple.Pair;
  * naming on various operating systems. DocumentNames have several components:
  * <ul>
  *     <li>{@code root} - where in the file system the name starts (e.g C:\ on Microsoft Windows). May be empty but not null.</li>
- *     <li>{@code dirSeparator} - the separator between name segments (e.g. "\" on Microsoft Windows, "/" on linux). May not be
+ *     <li>{@code dirSeparator} - the separator between name segments (e.g. "\" on Microsoft Windows, "/" on Linux). May not be
  *     empty or null.</li>
  *     <li>{@code name} - the name of the file relative to the {@code root}. May not be null. Does NOT begin with a {@code dirSeparator}</li>
  *     <li>{@code baseName} - the name of a directory or file from which this file is reported. A DocumentName with a
@@ -676,6 +676,7 @@ public class DocumentName implements Comparable<DocumentName> {
         /**
          * Create based on the file provided.
          * @param file the file to base the builder on.
+         * @see #setName(File)
          */
         private Builder(final File file) {
             this(FSInfo.getDefault());
@@ -791,7 +792,12 @@ public class DocumentName implements Comparable<DocumentName> {
         }
 
         /**
-         * Sets the properties from the file. Will reset the baseName appropriately.
+         * Sets the properties from the file.
+         * <ul>
+         * <li>If the file is a directory it is its own basename</li>
+         * <li>If the file has no parent file then the file will be its own the basename.</li>
+         * <li>Otherwise the parent directory will be the basename.</li>
+         * </ul>
          * @param file the file to set the properties from.
          * @return this.
          */
