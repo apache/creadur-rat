@@ -56,8 +56,8 @@ public class MojoTest2 {
         }
 
         ValidatorData validatorData = new ValidatorData(mojo.getOutput(), mojo.getProjectBaseDir().getAbsolutePath()).editor()
-                .add(Document.Type.STANDARD)
-                .add(ClaimStatistic.Counter.APPROVED)
+                .increment(Document.Type.STANDARD)
+                .increment(ClaimStatistic.Counter.APPROVED)
                 .getData();
         testData.getValidator().accept(validatorData);
 

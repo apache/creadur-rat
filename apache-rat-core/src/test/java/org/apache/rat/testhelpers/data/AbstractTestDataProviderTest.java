@@ -18,37 +18,57 @@
  */
 package org.apache.rat.testhelpers.data;
 
-import org.apache.rat.testhelpers.BaseOptionCollection;
 import org.apache.rat.ui.UIOptionCollection;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
+import org.junit.platform.commons.util.ExceptionUtils;
+import org.junit.platform.commons.util.StringUtils;
+import org.junit.platform.commons.util.UnrecoverableExceptions;
+import org.opentest4j.AssertionFailedError;
 
 import java.io.File;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.AssertionFailureBuilder.assertionFailure;
 
-public class OptionTestDataProviderTest {
+public abstract class AbstractTestDataProviderTest {
 
-    protected UIOptionCollection<?> getUIOptionCollection() {
-        return new BaseOptionCollection();
-    }
+    abstract protected UIOptionCollection<?> getUIOptionCollection();
 
-    protected AbstractTestDataProvider getDataProvider() { return new OptionTestDataProvider(); }
+    abstract protected AbstractTestDataProvider getTestDataProvider();
+
     @Test
-    void verifyTestNamesUnique() {
-        OptionTestDataProvider underTest = new OptionTestDataProvider();
+    protected final void verifyTestNamesUnique() {
+        AbstractTestDataProvider underTest = getTestDataProvider();
         Set<String> nameSet = new TreeSet<>();
         Set<TestData> testDataSet = underTest.getOptionTests(getUIOptionCollection());
         for (TestData testData : testDataSet) {
             assertThat(nameSet.add(testData.getTestName())).as(testData.getTestName() + "is a duplicate").isTrue();
         }
-        Set<String> unwantedNames = nameSet.stream().filter(s -> s.contains(File.separator))
-                .map(slashName -> slashName.substring(0, slashName.indexOf(File.separator)))
+        Set<String> unwantedNames = nameSet.stream().filter(s -> s.contains("/") || s.contains("\\"))
+                .collect(Collectors.toSet());
+        assertThat(unwantedNames).isEmpty();
+    }
+
+    @Test
+    protected final void verifyDirNamesUnique() {
+        AbstractTestDataProvider underTest = getTestDataProvider();
+        Set<String> nameSet = new TreeSet<>();
+        Set<TestData> testDataSet = underTest.getOptionTests(getUIOptionCollection());
+        for (TestData testData : testDataSet) {
+            assertThat(nameSet.add(testData.getDirName("/"))).as(testData.getTestName() + "is a duplicate").isTrue();
+        }
+        Set<String> unwantedNames = nameSet.stream().filter(s -> s.contains("/")).map( s -> s.substring(0, s.lastIndexOf("/")))
                 .collect(Collectors.toSet());
         if (!unwantedNames.isEmpty()) {
-            assertThat(nameSet).as("prefix must have suffix where prefix as been used with a suffix").doesNotContainAnyElementsOf(unwantedNames);
+            assertThat(nameSet).as("named directory must not have named child").doesNotContainAnyElementsOf(unwantedNames);
         }
     }
+
 }

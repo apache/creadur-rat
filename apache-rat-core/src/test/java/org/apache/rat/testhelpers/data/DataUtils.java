@@ -62,21 +62,20 @@ public class DataUtils {
     /**
      * A setup that does nothing.
      */
-    public static final Consumer<Path> NO_SETUP = basePath ->
-            DefaultLog.getInstance().warn("no setup for " + basePath);
+    public static final Consumer<Path> NO_SETUP = basePath -> {};
 
     private DataUtils() {
         // do not instantiate
     }
 
     /**
-     * Create a directory name from the option. Directory names are camel.
+     * Create a directory name from the option. Directory names are camel case.
      * @param option the option to create a directory name from.
      * @return the directory name for the option.
      */
     static String asDirName(Option option) {
         if (option.hasLongOpt()) {
-            return CasedString.StringCase.CAMEL.assemble(CasedString.StringCase.KEBAB.getSegments(option.getLongOpt()));
+            return CasedString.StringCase.PASCAL.assemble(CasedString.StringCase.KEBAB.getSegments(option.getLongOpt()));
         }
         return option.getOpt().toLowerCase(Locale.ROOT);
     }

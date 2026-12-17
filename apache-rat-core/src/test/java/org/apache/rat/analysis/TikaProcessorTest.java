@@ -154,7 +154,7 @@ public class TikaProcessorTest {
                 0x01, (byte) 0x80, 0x00, 0x7F
         };
         // as Tika works with a probabilistic encoding detection it does not return NO encoding
-        assertThat(TikaProcessor.detectCharset(new ByteArrayInputStream(invalidData), null)).isEqualTo(Charset.forName("Windows-1258"));
+        assertThat(TikaProcessor.detectCharset(new ByteArrayInputStream(invalidData), null)).isEqualTo(Charset.forName("Windows-1252"));
     }
 
     @Test

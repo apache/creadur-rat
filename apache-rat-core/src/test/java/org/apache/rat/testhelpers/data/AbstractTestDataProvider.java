@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 import org.apache.commons.cli.Option;
 import org.apache.commons.lang3.tuple.ImmutablePair;
@@ -33,6 +34,9 @@ import org.apache.rat.commandline.Arg;
 import org.apache.rat.ui.UIOptionCollection;
 import org.apache.rat.ui.ArgumentTracker;
 import org.apache.rat.utils.DefaultLog;
+import org.jspecify.annotations.Nullable;
+import org.junit.platform.commons.util.ExceptionUtils;
+
 
 /**
  * Generates a list of TestData to test an implementation.
@@ -51,6 +55,15 @@ public abstract class AbstractTestDataProvider {
     static final String[] INCLUDE_ARGS = {"B.bar", "justbaz"};
     // Sonar suggests List.of(), but we need an Immutable list.
     public static final ImmutableList<ImmutablePair<Option, String[]>> NO_OPTIONS = ImmutableList.of(ImmutablePair.nullPair()); // NOSONAR
+
+    /**
+     * Constructs the default test name when no options are provided.  Gives the base expected data for the configuration.
+     * @param option the option that is being tested.
+     * @return the name for the test
+     */
+    protected final String defaultSetupTestName(Option option) {
+        return DataUtils.asDirName(option)+"Setup";
+    }
 
     /**
      * Generates a map of TestData indexed by the testName.
@@ -360,4 +373,52 @@ public abstract class AbstractTestDataProvider {
      * @param option the specific option being tested.
      */
     protected abstract void outputStyleTest(final Set<TestData> result, final Option option);
+
+
+//    /**
+//     * A collection of methods that are similar to the JUnit api assertions and are based on JUnit api assertions 6.1.3.
+//     * They are included here as the execution of the provider may occure in a situation where the library does not include
+//     * the JUnit libraries.
+//     */
+//    @FunctionalInterface
+//    public interface Executable {
+//        void execute() throws Throwable;
+//    }
+//
+//    public static class ErrorHandler {
+//        /**
+//         * Rethrow the supplied {@link Throwable exception} if it is
+//         * <em>unrecoverable</em>.
+//         *
+//         * <p>If the supplied {@code exception} is not <em>unrecoverable</em>, this
+//         * method does nothing.
+//         */
+//        public static void rethrowIfUnrecoverable(@Nullable Throwable exception) {
+//            if (exception instanceof OutOfMemoryError) {
+//                throw ExceptionUtils.throwAsUncheckedException(exception);
+//            }
+//        }
+//
+//        public static void assertDoesNotThrow(Executable executable) {
+//            assertDoesNotThrow(executable, null);
+//        }
+//
+//        public static void assertDoesNotThrow(Executable executable, @Nullable Object messageOrSupplier) {
+//            try {
+//                executable.execute();
+//            }
+//            catch (Throwable t) {
+//                rethrowIfUnrecoverable(t);
+//                throw new RuntimeException(nullSafeToString(messageOrSupplier) ,t);
+//            }
+//        }
+//
+//        private static String nullSafeToString(@Nullable Object messageOrSupplier) {
+//            if (messageOrSupplier == null) {
+//                return null;
+//            }
+//            return messageOrSupplier instanceof Supplier<?> supplier ?
+//                    nullSafeToString(supplier.get()) : messageOrSupplier.toString();
+//        }
+//    }
 }

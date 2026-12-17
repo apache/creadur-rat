@@ -91,23 +91,23 @@ public class MavenTest {
 
         ValidatorData.Editor validatorDataEditor = new ValidatorData(mojo.getOutput(), basePath.toString()).editor();
 
-            // add pom.xml changes
+        // add pom.xml changes
         validatorDataEditor
-            .add(Document.Type.STANDARD)
-            .add(ClaimStatistic.Counter.APPROVED);
+            .increment(Document.Type.STANDARD)
+            .increment(ClaimStatistic.Counter.APPROVED);
 
         // if the .rat directory was created add that to validation
         if (basePath.resolve(".rat").toFile().exists()) {
-            validatorDataEditor.add(Document.Type.IGNORED);
+            validatorDataEditor.increment(Document.Type.IGNORED);
         }
 
         Map<Object, Integer> adjustments = adjustmentsFor.get(testName);
         if (adjustments != null) {
             for (Map.Entry<Object, Integer> entry : adjustments.entrySet()) {
                 if (entry.getKey() instanceof Document.Type type) {
-                    validatorDataEditor.add(type, entry.getValue());
+                    validatorDataEditor.increment(type, entry.getValue());
                 } else if (entry.getKey() instanceof ClaimStatistic.Counter counter) {
-                    validatorDataEditor.add(counter, entry.getValue());
+                    validatorDataEditor.increment(counter, entry.getValue());
                 }
             }
         }
