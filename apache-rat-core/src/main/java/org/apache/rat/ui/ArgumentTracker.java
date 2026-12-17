@@ -29,6 +29,7 @@ import java.util.function.BiConsumer;
 
 import org.apache.commons.cli.Option;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.rat.ConfigurationException;
 import org.apache.rat.commandline.Arg;
 import org.apache.rat.utils.CasedString;
 import org.apache.rat.utils.DefaultLog;
@@ -92,6 +93,7 @@ public final class ArgumentTracker {
             result.add("--" + entry.getKey());
             result.addAll(entry.getValue().stream().filter(Objects::nonNull).toList());
         }
+        result.add("--");
         return result;
     }
 
@@ -157,10 +159,10 @@ public final class ArgumentTracker {
                     values.add(value);
                     args.put(trackerKey, values);
                 } else {
-                    DefaultLog.getInstance().warn(String.format("Key '%s' does not accept arguments.", trackerKey));
+                    throw new ConfigurationException(String.format("Key '%s' does not accept arguments.", trackerKey));
                 }
             } else {
-                DefaultLog.getInstance().warn(String.format("Key '%s' is unknown", trackerKey));
+                throw new ConfigurationException(String.format("Key '%s' is unknown", trackerKey));
             }
         }
     }
