@@ -111,15 +111,9 @@ public class ReporterTest {
      */
     private Path testPath;
 
-    /**
-     * Directory for the test data.
-     */
-    final String basedir;
-
     private final OptionCollectionParser<BaseOption> collectionParser;
 
-    ReporterTest() throws URISyntaxException {
-        basedir = Resources.getExampleResource("exampleData").getPath();
+    ReporterTest() {
         collectionParser = new OptionCollectionParser<>(new BaseOptionCollection());
     }
 
@@ -321,7 +315,7 @@ public class ReporterTest {
     void testExecuteNoSource() throws RatException, TransformerException {
         File output = testPath.resolve("testExecuteNoSource").toFile();
         ArgumentContext context = collectionParser.parseCommands(new File("."), new String[]{"--output-style", "xml", "--output-file", output.getPath()});
-        ReportConfiguration config = context.getConfiguration();
+        ReportConfiguration config = OptionCollection.createConfiguration(context);
         Reporter.Output result = new Reporter(config).execute();
         assertThat(StandardXmlFactory.serializeDocument(result.getDocument())).isEmpty();
         ClaimStatisticTest.assertSame(result.getStatistic(), new ClaimStatistic());
@@ -680,6 +674,10 @@ public class ReporterTest {
                 .isTrue();
     }
 
+    /**
+     * Get all the test Data
+     * @return the stream of test name and test data.
+     */
     static Stream<Arguments> getTestData() {
         BaseOptionCollection.Builder builder = BaseOptionCollection.builder()
                         .unsupported(Arg.OUTPUT_FILE);
@@ -691,9 +689,11 @@ public class ReporterTest {
     @MethodSource("getTestData")
     void testReportData(String name, TestData test) throws Exception {
         Path invokePath = testPath.resolve(test.getTestName());
+        // create the working directory.
         org.apache.rat.utils.FileUtils.mkDir(invokePath.toFile());
-
+        // create the files within the working directory.
         test.setupFiles(invokePath);
+        // start execution.
         ArgumentContext ctxt = collectionParser.parseCommands(invokePath.toFile(),
                 test.getCommandLine(invokePath.toString()));
         if (test.expectingException()) {
@@ -708,19 +708,6 @@ public class ReporterTest {
             ValidatorData data = new ValidatorData(output, invokePath.toString());
             data.getOutput().format(data.getConfiguration());
             test.getValidator().accept(data);
-        }
-    }
-
-    private record LicenseInfo(String id, String family, boolean approval, boolean hasNotes) {
-        LicenseInfo(String id, boolean approval, boolean hasNotes) {
-            this(id, id, approval, hasNotes);
-        }
-
-        private LicenseInfo(String id, String family, boolean approval, boolean hasNotes) {
-            this.id = id;
-            this.family = ILicenseFamily.makeCategory(family);
-            this.approval = approval;
-            this.hasNotes = hasNotes;
         }
     }
 }

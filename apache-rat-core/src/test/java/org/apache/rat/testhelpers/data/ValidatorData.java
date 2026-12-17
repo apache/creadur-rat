@@ -106,49 +106,80 @@ public final class ValidatorData {
         return baseDir;
     }
 
+    /**
+     * Gets an editor populated with the values from the ValidatorData
+     * @return the ValidatorData.Editor
+     */
     public Editor editor() {
         return new Editor();
     }
 
-    public class Editor {
-        private final Reporter.Output.Builder builder;
+    /**
+     * An editor for validation data.
+     */
+    public final class Editor {
+        private Reporter.Output.Builder builder;
         private final ClaimStatistic statistic;
 
         private Editor() {
             statistic = new ClaimStatistic(output.getStatistic());
-            builder = Reporter.Output.builder()
+            builder = output.builder()
             .configuration(output.getConfiguration())
                     .document(output.getDocument())
                     .statistic(statistic);
         }
 
+        /**
+         * Get the edited ValidatorData.
+         * @return the edited ValidatorData.
+         */
         public ValidatorData getData() {
             return new ValidatorData(builder.build(), baseDir);
        }
 
         /*
-        The methods below are addX() but are coded as decrements. This is because when editing the checks we can not increase the
+        The methods below are incrementX() but are coded as decrements.  This is because when editing the checks we can not increase the
         expected number in the test, but we can decrease the number of recorded values.
          */
-        public Editor add(ClaimStatistic.Counter counter) {
-            statistic.incCounter(counter, -1);
+
+        /**
+         * Increments a counter value by 1
+         * @param counter the counter to increment.
+         * @return this
+         */
+        public Editor increment(ClaimStatistic.Counter counter) {
+            return increment(counter, 1);
+        }
+
+        /**
+         * Increments a counter value by the specified adjustment.
+         * @param counter the counter to increment.
+         * @parameter adjustment the value to add to the counter, may be negative.
+         * @return this
+         */
+        public Editor increment(ClaimStatistic.Counter counter, int adjustment) {
+            statistic.incCounter(counter, -adjustment);
             return this;
         }
 
-        public Editor add(org.apache.rat.api.Document.Type type) {
-            statistic.incCounter(type, -1);
-            return this;
+        /**
+         * increments a type value by one.
+         * @param type the type to increment.
+         * @return this
+         */
+        public Editor increment(org.apache.rat.api.Document.Type type) {
+            return increment(type, 1);
         }
 
-        public Editor addLicenseName(String licenseName) {
-            statistic.incLicenseNameCount(licenseName, -1);
-            return this;
-        }
-
-        public Editor addLicenseCategory(String licenseCategory) {
-            statistic.incLicenseCategoryCount(licenseCategory, -1);
+        /**
+         * increments a type value by the specified adjustment.
+         * @param type the type to increment.
+         * @parameter adjustment the value to add to the counter, may be negative.
+         * @return this
+         */
+        public Editor increment(org.apache.rat.api.Document.Type type, int adjustment) {
+            statistic.incCounter(type, -adjustment);
             return this;
         }
     }
-
 }

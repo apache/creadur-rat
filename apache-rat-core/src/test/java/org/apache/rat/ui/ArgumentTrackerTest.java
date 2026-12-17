@@ -57,7 +57,7 @@ class ArgumentTrackerTest {
     @Test
     void args() {
         // no args to start
-        assertThat(underTest.args()).isEmpty();
+        assertThat(underTest.args()).containsExactly("--");
         Option option = findOptionWithArgs(1);
         String string1 = String.format("--%s foo", ArgumentTracker.extractKey(option));
         TestingUIOption mappedOption = testingUIOptionCollection.getMappedOption(option).get();
@@ -69,6 +69,7 @@ class ArgumentTrackerTest {
         underTest.addArg(mappedOption, "baz");
         String join = String.join(" ", underTest.args());
         assertThat(join).contains(string1, string2);
+        assertThat(join).endsWith(" --");
     }
 
     @Test
@@ -84,7 +85,7 @@ class ArgumentTrackerTest {
         Option option = findOptionWithArgs(0);
         TestingUIOption mappedOption = testingUIOptionCollection.getMappedOption(option).get();
         underTest.setArg(mappedOption, null);
-        assertThat(underTest.args()).containsExactly("--" + ArgumentTracker.extractKey(option));
+        assertThat(underTest.args()).containsExactly("--" + ArgumentTracker.extractKey(option), "--");
     }
 
     private Option findOptionWithArgs(int number) {
