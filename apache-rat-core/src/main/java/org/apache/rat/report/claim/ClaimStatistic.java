@@ -27,11 +27,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Stream;
 
 import javax.xml.parsers.DocumentBuilder;
 
 import org.apache.commons.io.function.IOSupplier;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.tuple.Pair;
 import org.apache.rat.api.Document;
 import org.apache.rat.configuration.XMLConfigurationReader;
 import org.apache.rat.report.xml.writer.XmlWriter;
@@ -124,13 +126,14 @@ public class ClaimStatistic {
     private final ConcurrentHashMap<ClaimStatistic.Counter, IntCounter> counterMap = new ConcurrentHashMap<>();
 
     /**
-     * Create an empuyt claim statistic.
+     * Creates an empty claim statistic.
      */
     public ClaimStatistic() {
     }
 
     /**
-     * Create a new ClaimStatistic having the same contents as the source.
+     * Creates a new ClaimStatistic having the same contents as the source.
+     * The method makes a deep copy of the data.
      * @param source the source to copy.
      */
     public ClaimStatistic(final ClaimStatistic source) {
@@ -346,44 +349,70 @@ public class ClaimStatistic {
          * @throws IOException on error.
          */
         public void serialize(final Appendable appendable) throws IOException {
+            IntCounter removedNames = new IntCounter();
+            IntCounter removedFamilies = new IntCounter();
+            IntCounter removedDocTypes = new IntCounter();
             try (XmlWriter writer = new XmlWriter(appendable)) {
                 writer.startDocument().startElement("ClaimStatistic")
                         .startElement("licenseNameMap");
-                for (Map.Entry<String, IntCounter> entry : licenseNameMap.entrySet()) {
-                    if (entry.getValue().value > 0) {
-                        writer.startElement("licenseName")
-                                .attribute(COUNT, entry.getValue().toString())
-                                .attribute(NAME, entry.getKey()).closeElement();
+                // write the license names and count the removed entries.
+                removedNames.increment(writeStream(writer, "licenseName", licenseNameMap.entrySet().stream()
+                        .map(entry -> Pair.of(entry.getKey(), entry.getValue()))));
+                writer.closeElement().startElement("licenseFamilyCategoryMap");
+                // write the family cataegories and count the removed entries.
+                removedFamilies.increment(writeStream(writer, "familyCategory", licenseFamilyCategoryMap.entrySet()
+                        .stream().map(entry -> Pair.of(entry.getKey(), entry.getValue()))));
+                writer.closeElement().startElement("documentTypeMap");
+                // write the document types and count the removed entries.
+                removedDocTypes.increment(writeStream(writer, "documentType", documentTypeMap.entrySet().stream()
+                        .map(entry -> Pair.of(entry.getKey().name(), entry.getValue()))));
+                writer.closeElement().startElement("counterMap");
+                writeStream(writer, "counter", counterMap.entrySet().stream().map(entry -> {
+                    IntCounter value = entry.getValue();
+                    if (entry.getKey() == Counter.LICENSE_CATEGORIES) {
+                        value.increment(-removedFamilies.value());
+                    } else if (entry.getKey() == Counter.LICENSE_NAMES) {
+                        value.increment(-removedNames.value());
+                    } else if (entry.getKey() == Counter.DOCUMENT_TYPES) {
+                        value.increment(-removedDocTypes.value());
                     }
-                }
-                writer.closeElement()
-                        .startElement("licenseFamilyCategoryMap");
-                for (Map.Entry<String, IntCounter> entry : licenseFamilyCategoryMap.entrySet()) {
-                    if (entry.getValue().value > 0) {
-                        writer.startElement("familyCategory")
-                                .attribute(COUNT, entry.getValue().toString())
-                                .attribute(NAME, entry.getKey()).closeElement();
-                    }
-                }
-                writer.closeElement()
-                        .startElement("documentTypeMap");
-                for (Map.Entry<Document.Type, IntCounter> entry : documentTypeMap.entrySet()) {
-                    if (entry.getValue().value > 0) {
-                        writer.startElement("documentType")
-                                .attribute(COUNT, entry.getValue().toString())
-                                .attribute(NAME, entry.getKey().name()).closeElement();
-                    }
-                }
-                writer.closeElement()
-                        .startElement("counterMap");
-                for (Map.Entry<ClaimStatistic.Counter, IntCounter> entry : counterMap.entrySet()) {
-                    if (entry.getValue().value > 0) {
-                        writer.startElement("counter")
-                                .attribute(COUNT, entry.getValue().toString())
-                                .attribute(NAME, entry.getKey().name()).closeElement();
-                    }
-                }
+                    return Pair.of(entry.getKey().name(), value);
+                }));
                 writer.closeElement();
+            }
+        }
+
+        /**
+         * Writes a stream of {@code String}, {@code IntCounter} pairs to the writer as elements named by the element argument and having {@code count}
+         * and {@code name} attributes. Will not output elements that have a {@code count <= 0}.
+         * @param writer the writer to write the data to.
+         * @param element the name of the elements to output.
+         * @param stream the stream of String, IntCounter pairs.
+         * @return the number of elements with a {@code count <= 0}.
+         * @throws IOException on write errors.
+         */
+           private int writeStream(final XmlWriter writer, final String element, final Stream<Pair<String, IntCounter>> stream) throws IOException {
+            IntCounter removedElements = new IntCounter();
+            try {
+            stream.forEach(entry -> {
+                if (entry.getValue().value > 0) {
+                    try {
+                        writer.startElement(element)
+                                .attribute(COUNT, entry.getValue().toString())
+                                .attribute(NAME, entry.getKey()).closeElement();
+                    } catch (IOException e) {
+                        throw new RuntimeException(e);
+                    }
+                } else {
+                    removedElements.increment(1);
+                }
+            });
+                return removedElements.value();
+            } catch (RuntimeException e) {
+                if (e.getCause() instanceof IOException ioException) {
+                    throw ioException;
+                }
+                throw e;
             }
         }
 

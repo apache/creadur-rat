@@ -29,6 +29,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
+import org.apache.commons.collections4.iterators.ExtendedIterator;
 import org.apache.rat.config.exclusion.fileprocessors.AbstractFileProcessorBuilder;
 import org.apache.rat.config.exclusion.fileprocessors.BazaarIgnoreBuilder;
 import org.apache.rat.config.exclusion.fileprocessors.CVSIgnoreBuilder;
@@ -36,7 +37,6 @@ import org.apache.rat.config.exclusion.fileprocessors.GitIgnoreBuilder;
 import org.apache.rat.config.exclusion.fileprocessors.HgIgnoreBuilder;
 import org.apache.rat.document.DocumentName;
 import org.apache.rat.document.DocumentNameMatcher;
-import org.apache.rat.utils.ExtendedIterator;
 
 /**
  * Collection of standard excludes.
@@ -91,10 +91,15 @@ public enum StandardCollection {
             null, null),
     /**
      * The files and directories created by GIT source code control to support GIT, also processes files listed in '.gitignore'
-     * and (unless RAT_NO_GIT_GLOBAL_IGNORE is specified) the global gitignore.
+     * and (unless RAT_NO_GIT_GLOBAL_IGNORE is specified) the global gitignore (as configured by the
+     * {@code core.excludesFile} git configuration option or the default location). When {@code RAT_GIT_GLOBAL_IGNORE} is
+     * set to {@code false} or to an explicit file path, the global gitignore is disabled or pinned to that file respectively,
+     * which makes scans reproducible across machines.
      */
     GIT("The files and directories created by GIT source code control to support GIT, also processes files listed in '.gitignore' " +
-        "and (unless RAT_NO_GIT_GLOBAL_IGNORE is specified) the global gitignore.",
+        "and (unless RAT_NO_GIT_GLOBAL_IGNORE is specified) the global gitignore (as configured by the core.excludesFile git " +
+        "configuration option or the default location). When RAT_GIT_GLOBAL_IGNORE is set to 'false' or to an explicit file path, " +
+        "the global gitignore is disabled or pinned to that file respectively, which makes scans reproducible across machines.",
             Arrays.asList("**/.git/**", "**/.gitignore"),
             null,
             GitIgnoreBuilder::new

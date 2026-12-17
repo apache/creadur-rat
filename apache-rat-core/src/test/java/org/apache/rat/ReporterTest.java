@@ -62,7 +62,7 @@ import org.junit.jupiter.params.provider.MethodSource;
  * Tests the output of the Reporter.
  */
 public class ReporterTest {
-    private static String textEncoding = "windows-1252";
+    private static final String WINDOWS_1252 = "windows-1252";
     /**
      * Temporary file. Not using tempDir because it does not always work properly.
      */
@@ -107,7 +107,7 @@ public class ReporterTest {
     }
 
     @Test
-    @DisabledOnOs(WINDOWS)
+    //@DisabledOnOs(WINDOWS)
     void testExecuteNoSource() throws RatException, TransformerException {
         File output = testPath.resolve("testExecuteNoSource").toFile();
         ArgumentContext context = collectionParser.parseCommands(new File("."), new String[]{"--output-style", "xml", "--output-file", output.getPath()});

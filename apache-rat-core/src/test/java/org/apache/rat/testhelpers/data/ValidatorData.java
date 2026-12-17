@@ -58,7 +58,7 @@ public final class ValidatorData {
     }
 
     /**
-     * Creates a DocumentName for a file name.  The root of the document Name will be the baseDir.
+     * Creates a DocumentName for a file name. The root of the document name will be the baseDir.
      * @param fileName the file name to create a document name for.
      * @return the Document name for the file.
      */
@@ -83,7 +83,7 @@ public final class ValidatorData {
     }
 
     /**
-     * Gets the claim statistics from the run
+     * Gets the claim statistics from the run.
      * @return the ClaimStatistic from the run.
      */
     public ClaimStatistic getStatistic() {
@@ -138,7 +138,7 @@ public final class ValidatorData {
        }
 
         /*
-        The methods below are addX() but are coded as decrements.  This is because when editing the checks we can not increase the
+        The methods below are incrementX() but are coded as decrements.  This is because when editing the checks we can not increase the
         expected number in the test, but we can decrease the number of recorded values.
          */
 

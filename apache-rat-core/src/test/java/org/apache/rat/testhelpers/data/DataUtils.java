@@ -69,7 +69,7 @@ public class DataUtils {
     }
 
     /**
-     * Create a directory name from the option. Directory names are camel case.
+     * Create a directory name from the option. Directory names are pascal case.
      * @param option the option to create a directory name from.
      * @return the directory name for the option.
      */

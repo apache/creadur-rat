@@ -30,16 +30,16 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Predicate;
 
+import org.apache.commons.collections4.iterators.ExtendedIterator;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.LineIterator;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.rat.ConfigurationException;
 import org.apache.rat.api.EnvVar;
-import org.apache.rat.config.exclusion.plexus.MatchPattern;
-import org.apache.rat.config.exclusion.plexus.SelectorUtils;
 import org.apache.rat.document.DocumentName;
 import org.apache.rat.document.DocumentNameMatcher;
-import org.apache.rat.utils.ExtendedIterator;
+import org.codehaus.plexus.util.MatchPattern;
+import org.codehaus.plexus.util.SelectorUtils;
 
 import static java.lang.String.format;
 
@@ -159,9 +159,11 @@ public final class ExclusionUtils {
      * @param patternFile the file to read.
      * @param commentFilters A predicate returning {@code true} for non-comment lines.
      * @return the iterable of Strings from the file.
+     * @throws ConfigurationException if given file is {@code null} or cannot be read.
      */
     public static Iterable<String> asIterable(final File patternFile, final Predicate<String> commentFilters)  {
         verifyFile(patternFile);
+        Objects.requireNonNull(patternFile, "patternFile");
         Objects.requireNonNull(commentFilters, "commentFilters");
         // can not return LineIterator directly as the patternFile will not be closed leading
         // to a resource leak in some cases.
@@ -198,26 +200,31 @@ public final class ExclusionUtils {
     /**
      * Modifies the {@link MatchPattern} formatted {@code pattern} argument by expanding the pattern and
      * by adjusting the pattern to include the basename from the {@code documentName} argument.
-     * @param documentName the name of the file being read.
+     * @param directoryName the name of the directory to qualify names against.
      * @param pattern the pattern to format.
-     * @return the completely formatted pattern
+     * @return the completely formatted pattern.
      */
-    public static String qualifyPattern(final DocumentName documentName, final String pattern) {
+    public static String qualifyPattern(final DocumentName directoryName, final String pattern) {
         Objects.requireNonNull(pattern, "pattern may not be null");
 
         boolean prefix = pattern.startsWith(NEGATION_PREFIX);
         String workingPattern = prefix ? pattern.substring(1) : pattern;
-        String normalizedPattern = SelectorUtils.extractPattern(workingPattern, documentName.getDirectorySeparator());
+        String normalizedPattern = SelectorUtils.extractPattern(workingPattern, directoryName.getDirectorySeparator());
 
         StringBuilder sb = new StringBuilder(prefix ? NEGATION_PREFIX : "");
         if (SelectorUtils.isRegexPrefixedPattern(workingPattern)) {
+            MatchPattern matchPattern = MatchPattern.fromString(normalizedPattern, "/");
+            String joinStr = "\\Q" + directoryName.getDirectorySeparator() + "\\E";
             sb.append(SelectorUtils.REGEX_HANDLER_PREFIX)
-                    .append("\\Q").append(documentName.getBaseName())
-                    .append(documentName.getDirectorySeparator())
-                    .append("\\E").append(normalizedPattern)
-                    .append(SelectorUtils.PATTERN_HANDLER_SUFFIX);
+                    .append("\\Q")
+                    .append(directoryName.getName())
+                    .append("\\E");
+            for (String s : matchPattern.getTokenizedPathString()) {
+                sb.append(joinStr).append(s);
+            }
+            sb.append(SelectorUtils.PATTERN_HANDLER_SUFFIX);
         } else {
-            sb.append(documentName.getBaseDocumentName().resolve(normalizedPattern).getName());
+            sb.append(directoryName.resolve(normalizedPattern).getName());
         }
         return sb.toString();
     }
