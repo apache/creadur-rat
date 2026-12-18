@@ -18,7 +18,6 @@
  */
 package org.apache.rat.testhelpers.data;
 
-import com.google.common.collect.ImmutableList;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -26,7 +25,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
-import java.util.function.Supplier;
 import java.util.stream.Stream;
 import org.apache.commons.cli.Option;
 import org.apache.commons.lang3.tuple.ImmutablePair;
@@ -34,9 +32,6 @@ import org.apache.rat.commandline.Arg;
 import org.apache.rat.ui.UIOptionCollection;
 import org.apache.rat.ui.ArgumentTracker;
 import org.apache.rat.utils.DefaultLog;
-import org.jspecify.annotations.Nullable;
-import org.junit.platform.commons.util.ExceptionUtils;
-
 
 /**
  * Generates a list of TestData to test an implementation.
@@ -54,7 +49,7 @@ public abstract class AbstractTestDataProvider {
     /** The list of include arguments. */
     static final String[] INCLUDE_ARGS = {"B.bar", "justbaz"};
     // Sonar suggests List.of(), but we need an Immutable list.
-    public static final ImmutableList<ImmutablePair<Option, String[]>> NO_OPTIONS = ImmutableList.of(ImmutablePair.nullPair()); // NOSONAR
+    public static final List<ImmutablePair<Option, String[]>> NO_OPTIONS = List.of(ImmutablePair.nullPair()); // NOSONAR
 
     /**
      * Constructs the default test name when no options are provided.  Gives the base expected data for the configuration.
