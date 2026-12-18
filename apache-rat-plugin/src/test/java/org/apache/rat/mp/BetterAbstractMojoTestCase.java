@@ -23,45 +23,132 @@
 package org.apache.rat.mp;
 
 import java.io.File;
-import java.util.Arrays;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
 import org.apache.maven.DefaultMaven;
 import org.apache.maven.Maven;
+import org.apache.maven.artifact.Artifact;
+import org.apache.maven.artifact.DefaultArtifact;
+import org.apache.maven.artifact.handler.DefaultArtifactHandler;
 import org.apache.maven.execution.DefaultMavenExecutionRequest;
 import org.apache.maven.execution.DefaultMavenExecutionResult;
 import org.apache.maven.execution.MavenExecutionRequest;
 import org.apache.maven.execution.MavenExecutionRequestPopulator;
 import org.apache.maven.execution.MavenExecutionResult;
 import org.apache.maven.execution.MavenSession;
+import org.apache.maven.lifecycle.internal.MojoDescriptorCreator;
+import org.apache.maven.model.Plugin;
 import org.apache.maven.plugin.Mojo;
-import org.apache.maven.plugin.testing.AbstractMojoTestCase;
+import org.apache.maven.plugin.MojoExecution;
+import org.apache.maven.plugin.PluginParameterExpressionEvaluator;
+import org.apache.maven.plugin.descriptor.MojoDescriptor;
+import org.apache.maven.plugin.descriptor.Parameter;
+import org.apache.maven.plugin.descriptor.PluginDescriptor;
+import org.apache.maven.plugin.descriptor.PluginDescriptorBuilder;
 import org.apache.maven.project.MavenProject;
 import org.apache.maven.project.ProjectBuilder;
 import org.apache.maven.project.ProjectBuildingRequest;
+import org.codehaus.plexus.ContainerConfiguration;
+import org.codehaus.plexus.DefaultContainerConfiguration;
+import org.codehaus.plexus.DefaultPlexusContainer;
+import org.codehaus.plexus.PlexusConstants;
+import org.codehaus.plexus.PlexusContainer;
+import org.codehaus.plexus.classworlds.ClassWorld;
+import org.codehaus.plexus.component.configurator.ComponentConfigurator;
+import org.codehaus.plexus.component.configurator.expression.ExpressionEvaluator;
+import org.codehaus.plexus.component.repository.ComponentDescriptor;
+import org.codehaus.plexus.component.repository.exception.ComponentLookupException;
+import org.codehaus.plexus.configuration.xml.XmlPlexusConfiguration;
+import org.codehaus.plexus.util.InterpolationFilterReader;
+import org.codehaus.plexus.util.xml.Xpp3Dom;
 import org.eclipse.aether.DefaultRepositorySystemSession;
 import org.eclipse.aether.internal.impl.SimpleLocalRepositoryManagerFactory;
 import org.eclipse.aether.repository.LocalRepository;
 
 /**
- * Use this as you would {@link AbstractMojoTestCase}, where you want more of
- * the standard maven defaults to be set (and where the
- * {@link AbstractMojoTestCase} leaves them as null or empty). This includes:
- * <li>local repo, repo sessions and managers configured
- * <li>maven default remote repos installed (NB: this does not use your ~/.m2
- * local settings)
- * <li>system properties are copies
+ * Creates configured {@link Mojo} instances from a POM file in the way Maven does, without a test framework.
  * <p>
- * No changes to subclass code is needed; this simply intercepts the
- * {@link #newMavenSession(MavenProject)} method used by the various
- * {@link #lookupMojo(String, File)} methods.
+ * It boots a Plexus container, registers this plugin's descriptor from {@code META-INF/maven/plugin.xml},
+ * builds the {@link MavenProject} with the real {@link ProjectBuilder} and configures the mojo from the
+ * project's plugin configuration. Unlike the harness's {@code AbstractMojoTestCase}, it sets the standard
+ * Maven defaults: local repository and repository session, default remote repositories (not ~/.m2
+ * settings) and a copy of the system properties.
  * <p>
- * This also provides new methods, {@link #newMavenSession()} to conveniently
- * create a maven session, and {@link #lookupConfiguredMojo(File, String)} so
- * you don't have to always build the project yourself.
+ * The container and mojo configuration follow {@code AbstractMojoTestCase} from
+ * maven-plugin-testing-harness 3.5.1, which extends JUnit 3's {@code TestCase}.
  */
-// JUnit 3 leftover: AbstractMojoTestCase extends junit.framework.TestCase, which is the only reason
-// junit:junit is on the test classpath. Migrate this helper off AbstractMojoTestCase next.
-public abstract class BetterAbstractMojoTestCase extends AbstractMojoTestCase {
+public abstract class BetterAbstractMojoTestCase {
+
+    private static final String PLUGIN_DESCRIPTOR = "META-INF/maven/plugin.xml";
+
+    private PlexusContainer container;
+
+    private Map<String, MojoDescriptor> mojoDescriptors;
+
+    /**
+     * Starts the container and registers the plugin descriptor.
+     * @throws Exception if the container cannot start or the descriptor cannot be read.
+     */
+    protected void setUp() throws Exception {
+        getContainer();
+        Map<Object, Object> context = container.getContext().getContextData();
+        try (InputStream is = getClass().getResourceAsStream("/" + PLUGIN_DESCRIPTOR);
+             Reader reader = new InputStreamReader(is, StandardCharsets.UTF_8);
+             Reader interpolated = new InterpolationFilterReader(reader, context, "${", "}")) {
+            PluginDescriptor pluginDescriptor = new PluginDescriptorBuilder().build(interpolated);
+            Artifact artifact = new DefaultArtifact(pluginDescriptor.getGroupId(), pluginDescriptor.getArtifactId(),
+                    pluginDescriptor.getVersion(), null, "jar", null, new DefaultArtifactHandler("jar"));
+            artifact.setFile(pluginArtifactFile());
+            pluginDescriptor.setPluginArtifact(artifact);
+            pluginDescriptor.setArtifacts(Collections.singletonList(artifact));
+            for (ComponentDescriptor<?> desc : pluginDescriptor.getComponents()) {
+                container.addComponentDescriptor(desc);
+            }
+            mojoDescriptors = new HashMap<>();
+            for (MojoDescriptor mojoDescriptor : pluginDescriptor.getMojos()) {
+                mojoDescriptors.put(mojoDescriptor.getGoal(), mojoDescriptor);
+            }
+        }
+    }
+
+    /** The directory holding {@code META-INF/maven/plugin.xml}, or the working directory. */
+    private File pluginArtifactFile() throws Exception {
+        URL resource = getClass().getResource("/" + PLUGIN_DESCRIPTOR);
+        if (resource != null && "file".equalsIgnoreCase(resource.getProtocol())) {
+            String path = resource.getPath();
+            if (path.endsWith(PLUGIN_DESCRIPTOR)) {
+                File file = new File(path.substring(0, path.length() - PLUGIN_DESCRIPTOR.length()));
+                if (file.exists()) {
+                    return file.getCanonicalFile();
+                }
+            }
+        }
+        return new File(System.getProperty("basedir", ".")).getCanonicalFile();
+    }
+
+    protected PlexusContainer getContainer() throws Exception {
+        if (container == null) {
+            ClassWorld classWorld = new ClassWorld("plexus.core", Thread.currentThread().getContextClassLoader());
+            ContainerConfiguration cc = new DefaultContainerConfiguration()
+                    .setClassWorld(classWorld)
+                    .setClassPathScanning(PlexusConstants.SCANNING_INDEX)
+                    .setAutoWiring(true)
+                    .setName("maven");
+            container = new DefaultPlexusContainer(cc);
+        }
+        return container;
+    }
+
+    protected <T> T lookup(final Class<T> role) throws Exception {
+        return getContainer().lookup(role);
+    }
 
     protected MavenSession newMavenSession() {
         try {
@@ -69,21 +156,13 @@ public abstract class BetterAbstractMojoTestCase extends AbstractMojoTestCase {
             MavenExecutionResult result = new DefaultMavenExecutionResult();
 
             // populate sensible defaults, including repository basedir and remote repos
-            MavenExecutionRequestPopulator populator;
-            populator = getContainer().lookup(MavenExecutionRequestPopulator.class);
+            MavenExecutionRequestPopulator populator = getContainer().lookup(MavenExecutionRequestPopulator.class);
             populator.populateDefaults(request);
 
-            // this is needed to allow java profiles to get resolved; i.e. avoid during
-            // project builds:
-            // [ERROR] Failed to determine Java version for profile java-1.5-detected @
-            // org.apache.commons:commons-parent:22,
-            // /Users/alex/.m2/repository/org/apache/commons/commons-parent/22/commons-parent-22.pom,
-            // line 909, column 14
+            // needed to resolve Java version based profiles during project builds
             request.setSystemProperties(System.getProperties());
 
-            // and this is needed so that the repo session in the maven session
-            // has a repo manager, and it points at the local repo
-            // (cf MavenRepositorySystemUtils.newSession() which is what is otherwise done)
+            // gives the repository session a local repository manager pointing at the local repository
             DefaultMaven maven = (DefaultMaven) getContainer().lookup(Maven.class);
             DefaultRepositorySystemSession repoSession = (DefaultRepositorySystemSession) maven
                     .newRepositorySession(request);
@@ -96,32 +175,90 @@ public abstract class BetterAbstractMojoTestCase extends AbstractMojoTestCase {
         }
     }
 
-    /**
-     * Extends the super to use the new {@link #newMavenSession()} introduced here
-     * which sets the defaults one expects from maven; the standard test case leaves
-     * a lot of things blank
-     */
-    @Override
-    protected MavenSession newMavenSession(MavenProject project) {
+    protected MavenSession newMavenSession(final MavenProject project) {
         MavenSession session = newMavenSession();
         session.setCurrentProject(project);
-        session.setProjects(Arrays.asList(project));
+        session.setProjects(Collections.singletonList(project));
         return session;
     }
 
     /**
-     * As {@link #lookupConfiguredMojo(MavenProject, String)} but taking the pom
-     * file and creating the {@link MavenProject}.
+     * Builds the {@link MavenProject} for the pom file and returns the configured mojo for the goal.
      */
-    protected Mojo lookupConfiguredMojo(File pom, String goal) throws Exception {
-        assertNotNull(pom);
-        assertTrue(pom.exists());
-
+    protected <T extends Mojo> T lookupConfiguredMojo(final File pom, final String goal) throws Exception {
+        if (pom == null || !pom.exists()) {
+            throw new IllegalArgumentException("POM file does not exist: " + pom);
+        }
         ProjectBuildingRequest buildingRequest = newMavenSession().getProjectBuildingRequest();
-        ProjectBuilder projectBuilder = lookup(ProjectBuilder.class);
-        MavenProject project = projectBuilder.build(pom, buildingRequest).getProject();
-
+        MavenProject project = lookup(ProjectBuilder.class).build(pom, buildingRequest).getProject();
         return lookupConfiguredMojo(project, goal);
     }
 
+    @SuppressWarnings("unchecked")
+    protected <T extends Mojo> T lookupConfiguredMojo(final MavenProject project, final String goal) throws Exception {
+        MavenSession session = newMavenSession(project);
+        MojoExecution execution = newMojoExecution(goal);
+        MojoDescriptor mojoDescriptor = execution.getMojoDescriptor();
+
+        T mojo = (T) getContainer().lookup(mojoDescriptor.getRole(), mojoDescriptor.getRoleHint());
+        ExpressionEvaluator evaluator = new PluginParameterExpressionEvaluator(session, execution);
+
+        Xpp3Dom configuration = null;
+        Plugin plugin = project.getPlugin(mojoDescriptor.getPluginDescriptor().getPluginLookupKey());
+        if (plugin != null) {
+            configuration = (Xpp3Dom) plugin.getConfiguration();
+        }
+        if (configuration == null) {
+            configuration = new Xpp3Dom("configuration");
+        }
+        configuration = Xpp3Dom.mergeXpp3Dom(configuration, execution.getConfiguration());
+
+        String configuratorHint = mojoDescriptor.getComponentConfigurator() != null
+                ? mojoDescriptor.getComponentConfigurator() : "basic";
+        ComponentConfigurator configurator = getContainer().lookup(ComponentConfigurator.class, configuratorHint);
+        configurator.configureComponent(mojo, new XmlPlexusConfiguration(configuration), evaluator,
+                getContainer().getContainerRealm());
+        return mojo;
+    }
+
+    private MojoExecution newMojoExecution(final String goal) throws ComponentLookupException {
+        MojoDescriptor mojoDescriptor = mojoDescriptors.get(goal);
+        if (mojoDescriptor == null) {
+            throw new IllegalArgumentException("No MojoDescriptor for goal " + goal);
+        }
+        MojoExecution execution = new MojoExecution(mojoDescriptor);
+        finalizeMojoConfiguration(execution);
+        return execution;
+    }
+
+    /** As DefaultLifecycleExecutionPlanCalculator.finalizeMojoConfiguration(MojoExecution) in maven-core. */
+    private static void finalizeMojoConfiguration(final MojoExecution mojoExecution) {
+        MojoDescriptor mojoDescriptor = mojoExecution.getMojoDescriptor();
+        Xpp3Dom executionConfiguration = mojoExecution.getConfiguration();
+        if (executionConfiguration == null) {
+            executionConfiguration = new Xpp3Dom("configuration");
+        }
+        Xpp3Dom defaultConfiguration = new Xpp3Dom(MojoDescriptorCreator.convert(mojoDescriptor));
+        Xpp3Dom finalConfiguration = new Xpp3Dom("configuration");
+        if (mojoDescriptor.getParameters() != null) {
+            for (Parameter parameter : mojoDescriptor.getParameters()) {
+                Xpp3Dom parameterConfiguration = executionConfiguration.getChild(parameter.getName());
+                if (parameterConfiguration == null) {
+                    parameterConfiguration = executionConfiguration.getChild(parameter.getAlias());
+                }
+                Xpp3Dom parameterDefaults = defaultConfiguration.getChild(parameter.getName());
+                parameterConfiguration = Xpp3Dom.mergeXpp3Dom(parameterConfiguration, parameterDefaults, Boolean.TRUE);
+                if (parameterConfiguration != null) {
+                    parameterConfiguration = new Xpp3Dom(parameterConfiguration, parameter.getName());
+                    String implementation = parameterConfiguration.getAttribute("implementation");
+                    if ((implementation == null || implementation.isEmpty())
+                            && parameter.getImplementation() != null && !parameter.getImplementation().isEmpty()) {
+                        parameterConfiguration.setAttribute("implementation", parameter.getImplementation());
+                    }
+                    finalConfiguration.addChild(parameterConfiguration);
+                }
+            }
+        }
+        mojoExecution.setConfiguration(finalConfiguration);
+    }
 }
