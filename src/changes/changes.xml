@@ -68,6 +68,9 @@ in order to be properly linked in site reports.
     </release>
     -->
     <release version="0.19-SNAPSHOT" date="xxxx-yy-zz" description="Current SNAPSHOT - release to be done">
+      <action issue="RAT-609" type="remove" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        Remove ant-testutil, and with it junit:junit and hamcrest-core, from the Ant task tests.
+      </action>
       <action issue="RAT-607" type="update" dev="pottlinger" due-to="Sylwester Lachiewicz">
         Remove the unused junit-vintage-engine and hamcrest-library test dependencies; the Maven plugin tests declare junit:junit directly for the JUnit 3 based plugin test harness.
       </action>
