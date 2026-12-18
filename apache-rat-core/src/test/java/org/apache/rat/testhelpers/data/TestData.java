@@ -200,12 +200,22 @@ public final class TestData implements Comparable<TestData> {
         setupFiles.accept(path);
     }
 
+    /**
+     * Get the CasedString for the name prefix.
+     * The prefix is based on the option and therefore a KEBAB case.
+     * @return the CasedString for the prefix.
+     */
     public CasedString getPrefix() {
         return getOption() != null ?
             new CasedString(CasedString.StringCase.KEBAB, ArgumentTracker.extractKey(getOption()))
         : new CasedString(CasedString.StringCase.KEBAB, (String)null);
     }
 
+    /**
+     * Gets the CasedString for the name suffix.
+     * The suffix is provided in the constructor and is expected to be in Camel case.
+     * @return the CasedString for the suffix.
+     */
     public CasedString getSuffix() {
        return new CasedString(CasedString.StringCase.CAMEL, suffix);
     }
@@ -213,7 +223,7 @@ public final class TestData implements Comparable<TestData> {
     /**
      * Gets the test name in the requested format.
      * @param stringCase
-     * @return
+     * @return The test name as a CasedString.
      */
     public CasedString getName(CasedString.StringCase stringCase) {
         List<String> parts = new ArrayList<>();
@@ -229,8 +239,8 @@ public final class TestData implements Comparable<TestData> {
     }
 
     /**
-     * Gets the test name. This is the option concatenated with the name.
-     * @return the unique test name
+     * Gets the test name. This is the prefix concatenated with suffix and returned in PASCAL case.
+     * @return the unique test name in PASCAL case.
      */
     public String getTestName() {
         return getName(CasedString.StringCase.PASCAL).toString();
@@ -252,6 +262,7 @@ public final class TestData implements Comparable<TestData> {
         }
         return String.join(dirSeparator, parts);
     }
+
     /**
      * Gets the test name as a class name. This is based on the option concatenated with the name.
      * @return the unique Java class name

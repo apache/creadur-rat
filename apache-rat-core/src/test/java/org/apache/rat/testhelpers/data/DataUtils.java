@@ -109,6 +109,7 @@ public class DataUtils {
             throw new RuntimeException(e);
         }
     }
+
     /**
      * Generate a simple configuration file that defines one license based on the name of the file and
      * containing a single text matcher that matches the {@code text} parameter.

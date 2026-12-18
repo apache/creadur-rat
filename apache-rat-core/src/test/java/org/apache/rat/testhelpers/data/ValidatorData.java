@@ -38,12 +38,17 @@ public final class ValidatorData {
     /**
      * Constructor.
      * @param output The report output.
-     * @param baseDir the directory where the test setup was created.
+     * @param baseDir the directory name where the test setup was created.
      */
     public ValidatorData(final Reporter.Output output, final String baseDir) {
         this(output, Paths.get(baseDir));
     }
 
+    /**
+     * Constructor.
+     * @param output The report output.
+     * @param baseDir the path where the test setup was created.
+     */
     private ValidatorData(final Reporter.Output output, final Path baseDir) {
         this.output = output;
         this.baseDir = baseDir;

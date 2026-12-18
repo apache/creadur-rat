@@ -28,7 +28,9 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-
+/**
+ * Tests for the TestData.
+ */
 class TestDataTest {
     @Test
     void verifyEmptyNameInvalid() {
@@ -79,5 +81,4 @@ class TestDataTest {
         }, null))
                 .hasMessageContaining("validator must not be null");
     }
-
 }
