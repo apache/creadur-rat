@@ -69,10 +69,18 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
  */
 public class OptionTestDataProvider extends AbstractTestDataProvider {
 
-    static String dump(final Option option, final String fname, final DocumentNameMatcher matcher, final DocumentName name) {
+    /**
+     * Creates a logging statement for a matcher.
+     * @param option the option that is being tested.
+     * @param pattern the pattern being matched.
+     * @param matcher the DocuemntNameMatcher to test.
+     * @param name The document name being tested.
+     * @return A string that describes the test decomposition and status for each step.
+     */
+    static String dump(final Option option, final String pattern, final DocumentNameMatcher matcher, final DocumentName name) {
         StringBuilder sb = new StringBuilder();
         matcher.decompose(name).forEach(s -> sb.append(s).append("\n"));
-        return String.format("Argument and Name: %s %s%nMatcher decomposition:%n%s", option.getLongOpt(), fname, sb);
+        return String.format("Argument and Name: %s %s%nMatcher decomposition:%n%s", option.getLongOpt(), pattern, sb);
     }
 
     /**

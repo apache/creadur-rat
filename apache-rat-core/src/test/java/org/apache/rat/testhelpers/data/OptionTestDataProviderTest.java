@@ -21,12 +21,17 @@ package org.apache.rat.testhelpers.data;
 import org.apache.rat.testhelpers.BaseOptionCollection;
 import org.apache.rat.ui.UIOptionCollection;
 
+/**
+ * A test for OptionTestDataProvider.
+ */
 public class OptionTestDataProviderTest extends AbstractTestDataProviderTest{
 
+    @Override
     protected UIOptionCollection<?> getUIOptionCollection() {
         return new BaseOptionCollection();
     }
 
+    @Override
     protected AbstractTestDataProvider getTestDataProvider() { return new OptionTestDataProvider(); }
 
 }

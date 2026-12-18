@@ -79,8 +79,11 @@ import static org.assertj.core.api.Fail.fail;
  */
 public class ReportTestDataProvider extends AbstractTestDataProvider {
 
+    /**
+     * The exception that should be throws if there are no licenses defined. */
     public static final RatException NO_LICENSES_EXCEPTION = new RatException("At least one license must be defined");
 
+    /** An XPath to use within the tests. */
     private final XPath xpath = XPathFactory.newInstance().newXPath();
 
     /**
@@ -393,7 +396,6 @@ public class ReportTestDataProvider extends AbstractTestDataProvider {
         }
         ImmutablePair<Option, String[]> excludes = ImmutablePair.of(Arg.EXCLUDE.option(),
                 new String[]{"*~more", "*~"});
-
 
         result.add(new TestData("includeStdValidation", Collections.singletonList(excludes),
                 setup,
