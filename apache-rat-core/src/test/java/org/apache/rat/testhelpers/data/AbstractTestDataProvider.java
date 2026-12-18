@@ -126,12 +126,18 @@ public abstract class AbstractTestDataProvider {
                 }
             }
         }
-        validate(result);
+        validate(result, unsupportedOptions);
         return result;
     }
 
-    private void validate(Set<TestData> result) {
+    /**
+     * Validates that the test data accounts for every option available.
+     * @param result
+     * @param unsupportedOptions the list of unsupported options for the OptionCollection under test.
+     */
+    private void validate(Set<TestData> result, List<Option> unsupportedOptions) {
         Set<Option> options = new HashSet<>(Arg.getOptions().getOptions());
+        options.removeAll(unsupportedOptions);
         result.forEach(testData -> options.remove(testData.getOption()));
         // TODO fix this once deprecated options are removed  NOSONAR
         options.forEach(opt -> DefaultLog.getInstance().warn("Option " + ArgumentTracker.extractKey(opt) + " was not tested."));

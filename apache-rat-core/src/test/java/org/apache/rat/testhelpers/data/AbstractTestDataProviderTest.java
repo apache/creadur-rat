@@ -37,10 +37,21 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.AssertionFailureBuilder.assertionFailure;
 
+/**
+ * The abstract base for test data providers.
+ */
 public abstract class AbstractTestDataProviderTest {
 
+    /**
+     * Gets the UIOptionCollection that is being tested.
+     * @return an instanceof the UIOptionCollection.
+     */
     abstract protected UIOptionCollection<?> getUIOptionCollection();
 
+    /**
+     * Gets the AbstractTestDataProvider instance that is being tested.
+     * @return the AbstractTestDataProvider instance that is being tested.
+     */
     abstract protected AbstractTestDataProvider getTestDataProvider();
 
     @Test
