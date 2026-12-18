@@ -55,11 +55,8 @@ agnostic home for software distribution comprehension and audit tools.
     <tika.version>4.3.0</tika.version>
     <plexus-utils.version>4.3.0</plexus-utils.version>
     <mockito.version>5.25.0</mockito.version>
-    <!-- This is the version of Maven required to use the RAT Maven Plugin -->
-    <mavenMinVersion>3.9</mavenMinVersion>
-    <!-- minimal versions to build this projects, enforced in parent POM by enforcer plugin -->
-    <minimalJavaBuildVersion>17</minimalJavaBuildVersion>
-    <minimalMavenBuildVersion>3.9.16</minimalMavenBuildVersion>
+    <!-- Maven API the plugin compiles against: the latest 3.9.x, not 3.10 (RAT-598) -->
+    <mavenVersion>3.9.16</mavenVersion>
     <creadur.jira.id>RAT</creadur.jira.id>
     <velocity.core.version>2.5</velocity.core.version>
     <velocity.tools.version>3.1</velocity.tools.version>
@@ -200,12 +197,6 @@ agnostic home for software distribution comprehension and audit tools.
         <scope>import</scope>
       </dependency>
       <dependency>
-        <groupId>org.hamcrest</groupId>
-        <artifactId>hamcrest-library</artifactId>
-        <version>3.0</version>
-        <scope>test</scope>
-      </dependency>
-      <dependency>
         <groupId>org.apache.ant</groupId>
         <artifactId>ant</artifactId>
         <version>${ant.version}</version>
@@ -239,7 +230,7 @@ agnostic home for software distribution comprehension and audit tools.
       <dependency>
         <groupId>org.apache.maven</groupId>
         <artifactId>maven-plugin-api</artifactId>
-        <version>${minimalMavenBuildVersion}</version>
+        <version>${mavenVersion}</version>
         <scope>provided</scope>
       </dependency>
       <dependency>
@@ -505,6 +496,11 @@ agnostic home for software distribution comprehension and audit tools.
             </execution>
           </executions>
         </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>jdepend-maven-plugin</artifactId>
+        <version>2.3.0</version>
       </plugin>
     </plugins>
   </reporting>
@@ -779,7 +775,7 @@ agnostic home for software distribution comprehension and audit tools.
           <dependency>
             <groupId>org.codehaus.mojo</groupId>
             <artifactId>extra-enforcer-rules</artifactId>
-            <version>1.13.0</version>
+            <version>1.14.0</version>
           </dependency>
           <dependency>
             <groupId>org.apache.ws.commons.axiom</groupId>

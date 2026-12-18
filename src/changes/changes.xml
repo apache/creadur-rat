@@ -68,6 +68,33 @@ in order to be properly linked in site reports.
     </release>
     -->
     <release version="0.19-SNAPSHOT" date="xxxx-yy-zz" description="Current SNAPSHOT - release to be done">
+      <action issue="RAT-607" type="update" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        Remove the unused junit-vintage-engine and hamcrest-library test dependencies; the Maven plugin tests declare junit:junit directly for the JUnit 3 based plugin test harness.
+      </action>
+
+      <action issue="RAT-598" type="update" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        The RAT Maven plugin requires Maven 3.9.0 or later to run and to build, and compiles against the latest Maven 3.9.x API.
+      </action>
+      <action issue="RAT-605" type="fix" dev="claudenw" due-to="Sylwester Lachiewicz">
+        ArgumentTracker now records options that take no argument, such as --force or --dry-run, when they are set; previously it dropped them.
+      </action>
+      <action issue="RAT-601" type="fix" dev="claudenw">
+        Work on RAT-449 revealed a problem, where regular expressions containing forward slashes could fail to match file paths on Windows.
+      </action>
+      <action issue="RAT-603" type="add" dev="pottlinger">
+        Reintroduce jdepend-maven-plugin to RAT's site reports as layout error is fixed.
+      </action>
+      <action issue="RAT-597" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        Directory-only .gitignore entries (with a trailing slash, such as build/) now exclude the directories they name; previously they matched nothing.
+      </action>
+      <action issue="RAT-517" type="add" dev="pottlinger">
+        Add license headers to Markdown and AsciiDoc documents without disrupting their document metadata.
+        YAML, TOML and JSON front matter stays at the beginning of both Markdown and AsciiDoc files, so site generators can still recognize it;
+        incomplete front matter is reported without changing the original file.
+        AsciiDoc files (.adoc, .asciidoc and .asc) receive a license block comment after the title and header metadata.
+        Files without a recognized extension can also receive appropriately formatted headers when RAT detects
+        a supported Markdown, AsciiDoc, XML or HTML content type.
+      </action>
       <action issue="RAT-449" type="update" dev="pottlinger" due-to="slachiewicz">
         Replace the private copies of the plexus-utils classes MatchPattern, MatchPatterns and SelectorUtils with plexus-utils 4.3.0,
         which supports a custom path separator. Manage the plexus-utils version in one place, so the Maven plugin and the Ant tasks use the same one.
