@@ -19,7 +19,9 @@
 package org.apache.rat.ui;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Predicate;
 import org.apache.commons.cli.Option;
 import org.apache.rat.commandline.Arg;
@@ -30,6 +32,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.apache.rat.ui.UIOptionCollectionTest.TestingUIOptionCollection;
 import static org.apache.rat.ui.UIOptionCollectionTest.TestingUIOption;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * Tests for the Argument tracker.
@@ -130,4 +134,30 @@ class ArgumentTrackerTest {
         assertThat(underTest.getArg(invalidOption.keyValue())).isEmpty();
     }
 
+    @Test
+    void applyTest() {
+        Map<String, List<String>> result = new HashMap<>();
+        underTest.addArg("licenses-approved", "fu");
+        underTest.addArg("license-families-approved", "baz");
+        underTest.addArg("license-families-approved", "bear");
+        underTest.apply(result::put);
+        assertThat(result.get("licenses-approved")).containsExactly("fu");
+        assertThat(result.get("license-families-approved")).containsExactly("baz", "bear");
+    }
+
+    @Test
+    void removeArgTest() {
+        UIOption<?> uiOption = mock(UIOption.class);
+        when(uiOption.keyValue()).thenReturn("license-families-approved");
+
+        underTest.addArg("licenses-approved", "fu");
+        underTest.addArg("license-families-approved", "baz");
+        underTest.addArg("license-families-approved", "bear");
+        assertThat(underTest.getArg("licenses-approved")).isPresent();
+        underTest.removeArg("licenses-approved");
+        assertThat(underTest.getArg("licenses-approved")).isNotPresent();
+        assertThat(underTest.getArg("license-families-approved")).isPresent();
+        underTest.removeArg(uiOption);
+        assertThat(underTest.getArg("license-families-approved")).isNotPresent();
+    }
 }
