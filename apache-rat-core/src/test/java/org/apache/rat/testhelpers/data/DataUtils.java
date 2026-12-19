@@ -28,7 +28,6 @@ import java.util.function.Consumer;
 import org.apache.commons.cli.Option;
 import org.apache.rat.report.xml.writer.XmlWriter;
 import org.apache.rat.utils.CasedString;
-import org.apache.rat.utils.DefaultLog;
 
 /**
  * A collection of static methods to create data.

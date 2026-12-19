@@ -68,8 +68,7 @@ class ArgumentTrackerTest {
         underTest.addArg(mappedOption, "bar");
         underTest.addArg(mappedOption, "baz");
         String join = String.join(" ", underTest.args());
-        assertThat(join).contains(string1, string2);
-        assertThat(join).endsWith(" --");
+        assertThat(join).contains(string1, string2).endsWith(" --");
     }
 
     @Test
