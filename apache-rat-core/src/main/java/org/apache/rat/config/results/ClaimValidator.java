@@ -199,7 +199,7 @@ public final class ClaimValidator {
         Objects.requireNonNull(statistic, "statistic must not be null.");
         for (ClaimStatistic.Counter counter : ClaimStatistic.Counter.values()) {
             if (!isValid(counter, statistic.getCounter(counter))) {
-                DefaultLog.getInstance().error(format("Unexpected count for %s, limit is [%s,%s].  Count: %s", counter,
+                DefaultLog.getInstance().error(format("Unexpected count for %s, limit is [%s, %s].  Count: %s", counter,
                         min.get(counter), max.get(counter), statistic.getCounter(counter)));
                 DefaultLog.getInstance().debug(format("%s (%s) is %s", counter, counter.displayName(),
                         StringUtils.uncapitalize(counter.getDescription())));
