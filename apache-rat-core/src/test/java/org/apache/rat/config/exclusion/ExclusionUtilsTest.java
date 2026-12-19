@@ -20,9 +20,13 @@ package org.apache.rat.config.exclusion;
 
 import org.apache.commons.collections4.iterators.ExtendedIterator;
 import org.apache.rat.ConfigurationException;
+import org.apache.rat.document.DocumentName;
+import org.codehaus.plexus.util.MatchPatterns;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.CleanupMode;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.FieldSource;
 
 import java.io.FileWriter;
 import java.io.IOException;
@@ -124,5 +128,18 @@ public class ExclusionUtilsTest {
             found.add(s);
         }
         assertArrayEquals(nonComments, found.toArray());
+    }
+
+    @ParameterizedTest
+    @FieldSource("org.apache.rat.document.FSInfoTest#TEST_SUITE")
+    void qualifyRegexPatternQuotesDirectoryName(final DocumentName.FSInfo fsInfo) {
+        // On Windows the directory name below contains the regex quote terminator \E.
+        DocumentName.Builder builder = DocumentName.builder(fsInfo);
+        String sep = builder.directorySeparator();
+        String dir = sep + "Extra" + sep + "dir";
+        DocumentName directory = builder.setName(dir).setBaseName(dir).build();
+        String pattern = ExclusionUtils.qualifyPattern(directory, "%regex[.*\\.java]");
+        String name = directory.resolve("A.java").getName();
+        assertTrue(MatchPatterns.withSeparator(sep, pattern).matches(name, true), pattern + " should match " + name);
     }
 }
