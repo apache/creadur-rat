@@ -19,23 +19,14 @@
 package org.apache.rat.testhelpers.data;
 
 import org.apache.rat.ui.UIOptionCollection;
-import org.jspecify.annotations.Nullable;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.function.Executable;
-import org.junit.platform.commons.util.ExceptionUtils;
-import org.junit.platform.commons.util.StringUtils;
-import org.junit.platform.commons.util.UnrecoverableExceptions;
-import org.opentest4j.AssertionFailedError;
 
-import java.io.File;
+
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.AssertionFailureBuilder.assertionFailure;
 
 /**
  * The abstract base for test data providers.
@@ -46,13 +37,13 @@ public abstract class AbstractTestDataProviderTest {
      * Gets the UIOptionCollection that is being tested.
      * @return an instanceof the UIOptionCollection.
      */
-    abstract protected UIOptionCollection<?> getUIOptionCollection();
+    protected abstract UIOptionCollection<?> getUIOptionCollection();
 
     /**
      * Gets the AbstractTestDataProvider instance that is being tested.
      * @return the AbstractTestDataProvider instance that is being tested.
      */
-    abstract protected AbstractTestDataProvider getTestDataProvider();
+    protected abstract AbstractTestDataProvider getTestDataProvider();
 
     @Test
     protected final void verifyTestNamesUnique() {

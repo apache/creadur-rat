@@ -686,7 +686,7 @@ setup,
                                     .startElement("xsl:copy")
                                     .closeDocument();
                         } catch (IOException e) {
-                            fail(e.getMessage(), e);
+                            fail(e.getMessage(), e); // NOSONAR -- can not use assertDoesNotThrow() because code may execute in non-test environment.
                         }
                     },
 
