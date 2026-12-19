@@ -159,7 +159,7 @@ public final class ValidatorData {
         /**
          * Increments a counter value by the specified adjustment.
          * @param counter the counter to increment.
-         * @parameter adjustment the value to add to the counter, may be negative.
+         * @param adjustment the value to add to the counter, may be negative.
          * @return this
          */
         public Editor increment(ClaimStatistic.Counter counter, int adjustment) {
@@ -179,7 +179,7 @@ public final class ValidatorData {
         /**
          * increments a type value by the specified adjustment.
          * @param type the type to increment.
-         * @parameter adjustment the value to add to the counter, may be negative.
+         * @param adjustment the value to add to the counter, may be negative.
          * @return this
          */
         public Editor increment(org.apache.rat.api.Document.Type type, int adjustment) {
