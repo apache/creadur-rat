@@ -74,7 +74,6 @@ import org.apache.rat.report.claim.ClaimStatisticTest;
 import org.apache.rat.test.utils.Resources;
 import org.apache.rat.testhelpers.BaseOption;
 import org.apache.rat.testhelpers.BaseOptionCollection;
-import org.apache.rat.testhelpers.XmlUtils;
 import org.apache.rat.testhelpers.data.ReportTestDataProvider;
 import org.apache.rat.testhelpers.data.TestData;
 import org.apache.rat.testhelpers.data.ValidatorData;
@@ -100,7 +99,6 @@ import org.xml.sax.SAXException;
  * Tests the output of the Reporter.
  */
 public class ReporterTest {
-    private static final String WINDOWS_1252 = "windows-1252";
     /**
      * Temporary file. Not using tempDir because it does not always work properly.
      */
@@ -311,7 +309,6 @@ public class ReporterTest {
     }
 
     @Test
-    @DisabledOnOs(WINDOWS)
     void testExecuteNoSource() throws RatException, TransformerException {
         File output = testPath.resolve("testExecuteNoSource").toFile();
         ArgumentContext context = collectionParser.parseCommands(new File("."), new String[]{"--output-style", "xml", "--output-file", output.getPath()});
@@ -358,7 +355,7 @@ public class ReporterTest {
         String content = FileUtils.readFileToString(output, StandardCharsets.UTF_8);
         verifyStandardContent(content);
     }
-    
+
     private static Map<String, String> mapOf(String... parts) {
         Map<String, String> map = new HashMap<>();
         for (int i = 0; i < parts.length; i+=2) {
