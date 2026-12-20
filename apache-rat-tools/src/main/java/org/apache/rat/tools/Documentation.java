@@ -23,9 +23,12 @@ import java.io.IOException;
 import java.io.Writer;
 
 import org.apache.commons.cli.HelpFormatter;
+import org.apache.commons.cli.Option;
 import org.apache.commons.cli.Options;
+import org.apache.rat.CLIOptionCollection;
 import org.apache.rat.OptionCollectionParser;
-import org.apache.rat.ReportConfiguration;
+import org.apache.rat.api.RatException;
+import org.apache.rat.commandline.ArgumentContext;
 import org.apache.rat.help.AbstractHelp;
 import org.apache.rat.help.Licenses;
 
@@ -45,16 +48,31 @@ public final class Documentation {
      * @param args the arguments. Try {@code --help} for help.
      * @throws IOException on error
      */
-    public static void main(final String[] args) throws IOException {
-        ReportConfiguration config = BaseOptionCollection.parseCommands(new File("."), args, Documentation::printUsage, true);
-        if (config != null) {
-            try (Writer writer = config.getWriter().get()) {
-                new Licenses(BaseOptionCollection.BASE_OPTION_COLLECTION, config, writer).output();
+    public static void main(final String[] args) throws IOException, RatException {
+        CLIOptionCollection cliOptionCollection = new CLIOptionCollection() {
+            @Override
+            public boolean beforeConfigure(final ArgumentContext argumentContext) {
+                if (argumentContext.hasOption(CLIOptionCollection.HELP)) {
+                    Documentation.printUsage(argumentContext.getOptions());
+                }
+                return false;
             }
-        }
+        };
+
+        OptionCollectionParser<?> cliOptionParser = new OptionCollectionParser<>(cliOptionCollection);
+        ArgumentContext context = cliOptionParser.parseCommands(new File("."), args);
+
+            try (Writer writer = context.getConfiguration().getWriter().get()) {
+                new Licenses(cliOptionCollection, context.getConfiguration(), writer).output();
+            }
+
     }
 
-    private static void printUsage(final Options opts) {
+    private static void printUsage(final Option[] opts) {
+        Options options = new Options();
+        for (Option opt : opts) {
+            options.addOption(opt);
+        }
         HelpFormatter f = new HelpFormatter();
         f.setOptionComparator(OptionCollectionParser.OPTION_COMPARATOR);
         f.setWidth(AbstractHelp.HELP_WIDTH);
@@ -62,7 +80,6 @@ public final class Documentation {
         String footer = "";
         String cmdLine = format("java -jar apache-rat/target/apache-rat-CURRENT-VERSION.jar %s",
                 Documentation.class.getName());
-        f.printHelp(cmdLine, header, opts, footer, false);
-        System.exit(0);
+        f.printHelp(cmdLine, header, options, footer, false);
     }
 }

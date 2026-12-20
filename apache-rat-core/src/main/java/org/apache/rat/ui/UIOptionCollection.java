@@ -34,7 +34,9 @@ import org.apache.commons.cli.Option;
 import org.apache.commons.cli.Options;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.rat.Defaults;
+import org.apache.rat.api.RatException;
 import org.apache.rat.commandline.Arg;
+import org.apache.rat.commandline.ArgumentContext;
 import org.apache.rat.utils.Log;
 
 /**
@@ -89,6 +91,26 @@ public class UIOptionCollection<T extends UIOption<T>> {
      */
     public String rename(final Option option) {
         return ArgumentTracker.extractKey(option);
+    }
+
+    /**
+     * Method to run before the configuration is developed but after logging level has been set.  This is generally to allow a short circuit for items
+     * like a help option,
+     *
+     * @param argumentContext The argument context that contains the command line, etc.  Configure is not populated.
+     * @return {@code true} if execution should be halted, {@code false} to continue execution.
+     */
+    public boolean beforeConfigure(final ArgumentContext argumentContext) {
+        return false;
+    }
+
+    /**
+     * Method to run after the configuration is developed but before it is returned during command parsing.
+     *
+     * @param argumentContext The argument context that contains the command line, etc.  Configure is populated
+     * @throws RatException on error.
+     */
+    public void afterConfigure(final ArgumentContext argumentContext) throws RatException {
     }
 
     /**

@@ -24,6 +24,7 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
+import org.apache.commons.cli.Option;
 import org.apache.commons.cli.Options;
 import org.apache.rat.OptionCollection;
 import org.apache.rat.config.exclusion.StandardCollection;
@@ -63,6 +64,18 @@ public class Help extends AbstractHelp {
      */
     public Help(final UIOptionCollection<?> optionCollection, final PrintStream stream) {
         this(optionCollection, new PrintWriter(stream, false, StandardCharsets.UTF_8));
+    }
+
+    /**
+     * Print the usage to the specific PrintWriter.
+     * @param opts The defined options.
+     */
+    public void printUsage(final Option[] opts) {
+        Options options = new Options();
+        for (Option opt : opts) {
+            options.addOption(opt);
+        }
+        printUsage(options);
     }
 
     /**

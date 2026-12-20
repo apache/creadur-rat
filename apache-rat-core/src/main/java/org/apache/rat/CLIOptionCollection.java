@@ -18,15 +18,24 @@
  */
 package org.apache.rat;
 
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
+
 import org.apache.commons.cli.Option;
+import org.apache.rat.api.RatException;
+import org.apache.rat.commandline.Arg;
+import org.apache.rat.commandline.ArgumentContext;
+import org.apache.rat.help.Help;
+import org.apache.rat.help.Licenses;
 import org.apache.rat.ui.UIOptionCollection;
 
 /**
  * The collection of CLI Options.
  */
-public final class CLIOptionCollection extends UIOptionCollection<CLIOption> {
+public class CLIOptionCollection extends UIOptionCollection<CLIOption> {
     /** The Help option */
-    static final Option HELP = new Option("?", "help", false, "Print help for the RAT command line interface and exit.");
+    public static final Option HELP = new Option("?", "help", false, "Print help for the RAT command line interface and exit.");
 
     /**
      * Constructs the CLIOption collection.
@@ -39,5 +48,29 @@ public final class CLIOptionCollection extends UIOptionCollection<CLIOption> {
         private Builder() {
             super(CLIOption.CLIBuilder::new);
         }
+    }
+
+    @Override
+    public void afterConfigure(final ArgumentContext argumentContext) throws RatException {
+        if (isSelected(Arg.HELP_LICENSES)) {
+            try {
+                new Licenses(this,
+                        argumentContext.getConfiguration(),
+                        new PrintWriter(argumentContext.getConfiguration().getOutput().get(),
+                                false, StandardCharsets.UTF_8)).printHelp();
+            } catch (IOException e) {
+                throw new RatException("Unable to print help: " + e.getMessage(), e);
+            }
+        }
+    }
+
+
+    @Override
+    public boolean beforeConfigure(final ArgumentContext argumentContext) {
+        if (argumentContext.hasOption(HELP)) {
+            new Help(this, System.out).printUsage(argumentContext.getOptions());
+            return true;
+        }
+        return false;
     }
 }
