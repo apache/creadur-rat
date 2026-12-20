@@ -20,6 +20,7 @@ package org.apache.rat.help;
 
 import org.apache.commons.cli.Option;
 import org.apache.commons.cli.Options;
+import org.apache.rat.ui.ArgumentType;
 import org.apache.rat.OptionCollection;
 import org.junit.jupiter.api.Test;
 
@@ -64,8 +65,8 @@ class HelpTest {
     @Test
     void verifyArgumentsListed() {
         Options opts = OptionCollection.buildOptions();
-        Set<String> argTypes = Arrays.stream(OptionCollection.ArgumentType.values())
-                .map(OptionCollection.ArgumentType::getDisplayName)
+        Set<String> argTypes = Arrays.stream(ArgumentType.values())
+                .map(ArgumentType::getDisplayName)
                 .collect(Collectors.toSet());
         StringWriter stringWriter = new StringWriter();
         new Help(OptionCollection.BASE_OPTION_COLLECTION, stringWriter).printUsage(opts);

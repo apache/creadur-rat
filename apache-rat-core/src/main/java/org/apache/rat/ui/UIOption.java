@@ -29,7 +29,6 @@ import java.util.regex.Pattern;
 
 import org.apache.commons.cli.Option;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.rat.OptionCollection;
 import org.apache.rat.utils.CasedString;
 
 /**
@@ -53,7 +52,7 @@ public abstract class UIOption<T extends UIOption<T>> {
     /**
      * The argument type for this option.
      */
-    protected final OptionCollection.ArgumentType argumentType;
+    protected final ArgumentType argumentType;
     /**
      * The AbstractOptionCollection associated with this AbstractOption.
      */
@@ -69,20 +68,20 @@ public abstract class UIOption<T extends UIOption<T>> {
         this.option = builder.option;
         this.name = builder.name;
 
-        OptionCollection.ArgumentType argType;
+        ArgumentType argType;
         if (option.hasArg()) {
             if (option.getArgName() == null) {
-                argType = OptionCollection.ArgumentType.ARG;
+                argType = ArgumentType.ARG;
             } else {
                 // extract the name of the argument type.
                 try {
-                    argType = OptionCollection.ArgumentType.valueOf(option.getArgName().toUpperCase(Locale.ROOT));
+                    argType = ArgumentType.valueOf(option.getArgName().toUpperCase(Locale.ROOT));
                 } catch (IllegalArgumentException e) {
-                    argType = OptionCollection.ArgumentType.ARG;
+                    argType = ArgumentType.ARG;
                 }
             }
         } else {
-            argType = OptionCollection.ArgumentType.NONE;
+            argType = ArgumentType.NONE;
         }
         this.argumentType = argType;
     }
@@ -216,7 +215,7 @@ public abstract class UIOption<T extends UIOption<T>> {
      * Gets the argument type if there is one.
      * @return the Argument name
      */
-    public final OptionCollection.ArgumentType getArgType() {
+    public final ArgumentType getArgType() {
         return argumentType;
     }
 

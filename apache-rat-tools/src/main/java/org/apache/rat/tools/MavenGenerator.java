@@ -33,7 +33,7 @@ import org.apache.commons.io.LineIterator;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.text.StringEscapeUtils;
 import org.apache.commons.text.WordUtils;
-import org.apache.rat.OptionCollection;
+import org.apache.rat.ui.ArgumentType;
 import org.apache.rat.documentation.options.MavenOption;
 import org.apache.rat.documentation.options.MavenOptionCollection;
 import org.apache.rat.utils.CasedString;
@@ -172,7 +172,7 @@ public final class MavenGenerator {
             return desc;
         }
 
-        Optional<OptionCollection.ArgumentType> type = OptionCollection.ArgumentType.forDisplayName(option.getArgName());
+        Optional<ArgumentType> type = ArgumentType.forDisplayName(option.getArgName());
         if (type.isPresent()) {
             return format("%s Argument%s should be %s%s. (See Argument Types for clarification)",
                     desc,
