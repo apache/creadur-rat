@@ -24,7 +24,7 @@ import java.io.Writer;
 
 import org.apache.commons.cli.HelpFormatter;
 import org.apache.commons.cli.Options;
-import org.apache.rat.OptionCollection;
+import org.apache.rat.OptionCollectionParser;
 import org.apache.rat.ReportConfiguration;
 import org.apache.rat.help.AbstractHelp;
 import org.apache.rat.help.Licenses;
@@ -46,17 +46,17 @@ public final class Documentation {
      * @throws IOException on error
      */
     public static void main(final String[] args) throws IOException {
-        ReportConfiguration config = OptionCollection.parseCommands(new File("."), args, Documentation::printUsage, true);
+        ReportConfiguration config = BaseOptionCollection.parseCommands(new File("."), args, Documentation::printUsage, true);
         if (config != null) {
             try (Writer writer = config.getWriter().get()) {
-                new Licenses(OptionCollection.BASE_OPTION_COLLECTION, config, writer).output();
+                new Licenses(BaseOptionCollection.BASE_OPTION_COLLECTION, config, writer).output();
             }
         }
     }
 
     private static void printUsage(final Options opts) {
         HelpFormatter f = new HelpFormatter();
-        f.setOptionComparator(OptionCollection.OPTION_COMPARATOR);
+        f.setOptionComparator(OptionCollectionParser.OPTION_COMPARATOR);
         f.setWidth(AbstractHelp.HELP_WIDTH);
         String header = "\nAvailable options";
         String footer = "";

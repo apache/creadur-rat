@@ -103,8 +103,7 @@ public class ReporterTest {
     void testExecuteNoSource() throws RatException, TransformerException {
         File output = testPath.resolve("testExecuteNoSource").toFile();
         ArgumentContext context = collectionParser.parseCommands(new File("."), new String[]{"--output-style", "xml", "--output-file", output.getPath()});
-        ReportConfiguration config = OptionCollection.createConfiguration(context);
-        Reporter.Output result = new Reporter(config).execute();
+        Reporter.Output result = new Reporter(context.getConfiguration()).execute();
         assertThat(StandardXmlFactory.serializeDocument(result.getDocument())).isEmpty();
         ClaimStatisticTest.assertSame(result.getStatistic(), new ClaimStatistic());
     }

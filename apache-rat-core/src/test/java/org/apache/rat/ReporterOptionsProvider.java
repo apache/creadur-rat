@@ -70,7 +70,9 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
 /**
  * A class to provide the Options and tests to the testOptionsUpdateConfig.
+ * Use
  */
+@Deprecated
 class ReporterOptionsProvider extends AbstractOptionsProvider implements ArgumentsProvider {
     static File sourceDir;
 
@@ -109,7 +111,7 @@ class ReporterOptionsProvider extends AbstractOptionsProvider implements Argumen
         ReportConfiguration config = OptionCollection.parseCommands(sourceDir, extractArgs(args), o -> helpCalled.set(true), true);
         assertThat(helpCalled.get()).as("Help was called").isEqualTo(helpExpected);
         if (config != null && !config.hasSource()) {
-            config.addSource(OptionCollection.getReportable(sourceDir, config));
+            config.addSource(OptionCollectionParser.getReportable(sourceDir, config));
         }
         return config;
     }
