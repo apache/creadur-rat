@@ -1,10 +1,13 @@
 package ReportTest.RAT_14
 
-import org.apache.rat.OptionCollection
-import org.apache.rat.ReportConfiguration
+import org.apache.rat.CLIOption
+import org.apache.rat.OptionCollectionParser
+import org.apache.rat.CLIOptionCollection
 import org.apache.rat.Reporter
+import org.apache.rat.commandline.ArgumentContext
 import org.apache.rat.report.claim.ClaimStatistic
 import org.apache.rat.testhelpers.TextUtils
+import org.apache.rat.ui.UIOptionCollection
 import org.apache.rat.utils.DefaultLog
 
 import static org.junit.jupiter.api.Assertions.assertEquals
@@ -64,10 +67,11 @@ myArgs[1] = "UNAPPROVED:-1"
 myArgs[2] = "--"
 myArgs[3] = src.getAbsolutePath()
 
-ReportConfiguration configuration = OptionCollection.parseCommands(src, myArgs, { opts -> })
-assertNotNull(configuration)
-configuration.validate(DefaultLog.getInstance().&error)
-Reporter reporter = new Reporter(configuration)
+OptionCollectionParser<?> cliOptionParser = new OptionCollectionParser<>(new CLIOptionCollection());
+ArgumentContext context = cliOptionParser.parseCommands(src, myArgs)
+assertNotNull(context.getConfiguration())
+context.getConfiguration().validate(DefaultLog.getInstance().&error)
+Reporter reporter = new Reporter(context.getConfiguration())
 Reporter.Output output = reporter.execute()
 ClaimStatistic statistic = output.getStatistic()
 
