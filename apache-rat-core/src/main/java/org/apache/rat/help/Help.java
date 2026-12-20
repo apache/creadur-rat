@@ -25,8 +25,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import org.apache.commons.cli.Options;
-import org.apache.rat.ui.ArgumentType;
 import org.apache.rat.config.exclusion.StandardCollection;
+import org.apache.rat.ui.ArgumentType;
 import org.apache.rat.ui.UIOptionCollection;
 
 import static java.lang.String.format;

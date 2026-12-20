@@ -32,9 +32,9 @@ import java.util.stream.Collectors;
 import org.apache.commons.cli.Option;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.text.WordUtils;
-import org.apache.rat.ui.ArgumentType;
 import org.apache.rat.commandline.Arg;
 import org.apache.rat.document.DocumentName;
+import org.apache.rat.ui.ArgumentType;
 import org.apache.rat.ui.UIOptionCollection;
 
 import static java.lang.String.format;
