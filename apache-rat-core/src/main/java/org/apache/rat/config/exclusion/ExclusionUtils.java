@@ -29,6 +29,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 
 import org.apache.commons.collections4.iterators.ExtendedIterator;
 import org.apache.commons.io.IOUtils;
@@ -214,11 +215,9 @@ public final class ExclusionUtils {
         StringBuilder sb = new StringBuilder(prefix ? NEGATION_PREFIX : "");
         if (SelectorUtils.isRegexPrefixedPattern(workingPattern)) {
             MatchPattern matchPattern = MatchPattern.fromString(normalizedPattern, "/");
-            String joinStr = "\\Q" + directoryName.getDirectorySeparator() + "\\E";
+            String joinStr = Pattern.quote(directoryName.getDirectorySeparator());
             sb.append(SelectorUtils.REGEX_HANDLER_PREFIX)
-                    .append("\\Q")
-                    .append(directoryName.getName())
-                    .append("\\E");
+                    .append(Pattern.quote(directoryName.getName()));
             for (String s : matchPattern.getTokenizedPathString()) {
                 sb.append(joinStr).append(s);
             }
