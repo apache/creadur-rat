@@ -41,8 +41,6 @@ import org.apache.rat.testhelpers.XmlUtils;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.CleanupMode;
-import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -57,7 +55,6 @@ public final class ReporterOptionsTest {
      */
     private static Path tempPath;
 
-    private static final OptionTestDataProvider optionTestDataProvider = new OptionTestDataProvider();
     private final OptionCollectionParser collectionParser = new OptionCollectionParser(BaseOptionCollection.builder().build());
 
     @BeforeAll
@@ -71,9 +68,8 @@ public final class ReporterOptionsTest {
         org.apache.commons.io.FileUtils.deleteDirectory(tempPath.toFile());
     }
 
-
     static Stream<Arguments> getTestData() {
-        return optionTestDataProvider.getOptionTests(BaseOptionCollection.builder().build()).stream().map(testData ->
+        return new OptionTestDataProvider().getOptionTests(BaseOptionCollection.builder().build()).stream().map(testData ->
                 Arguments.of(testData.getTestName(), testData));
     }
 
@@ -115,5 +111,4 @@ public final class ReporterOptionsTest {
             fail(e);
         }
     }
-
 }

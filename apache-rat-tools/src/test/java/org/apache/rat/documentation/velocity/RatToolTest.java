@@ -25,7 +25,6 @@ import org.apache.commons.cli.Option;
 import org.apache.rat.CLIOption;
 import org.apache.rat.CLIOptionCollection;
 import org.apache.rat.Defaults;
-//import org.apache.rat.OptionCollection;
 import org.apache.rat.OptionCollection;
 import org.apache.rat.api.EnvVar;
 import org.apache.rat.commandline.StyleSheets;
