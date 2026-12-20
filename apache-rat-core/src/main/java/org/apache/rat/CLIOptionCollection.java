@@ -68,7 +68,7 @@ public class CLIOptionCollection extends UIOptionCollection<CLIOption> {
     @Override
     public boolean beforeConfigure(final ArgumentContext argumentContext) {
         if (argumentContext.hasOption(HELP)) {
-            new Help(this, System.out).printUsage(argumentContext.getOptions());
+            new Help(this, System.out).printUsage(argumentContext.getOptions()); // NOSONAR must write to output.
             return true;
         }
         return false;

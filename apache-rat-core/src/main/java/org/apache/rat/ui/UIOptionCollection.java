@@ -95,7 +95,8 @@ public class UIOptionCollection<T extends UIOption<T>> {
 
     /**
      * Method to run before the configuration is developed but after logging level has been set.  This is generally to allow a short circuit for items
-     * like a help option,
+     * like a help option.
+     * The default implementation of this method returns @{code false}.
      *
      * @param argumentContext The argument context that contains the command line, etc.  Configure is not populated.
      * @return {@code true} if execution should be halted, {@code false} to continue execution.
@@ -106,11 +107,13 @@ public class UIOptionCollection<T extends UIOption<T>> {
 
     /**
      * Method to run after the configuration is developed but before it is returned during command parsing.
+     * The default implementation of this method does nothing.
      *
      * @param argumentContext The argument context that contains the command line, etc.  Configure is populated
      * @throws RatException on error.
      */
     public void afterConfigure(final ArgumentContext argumentContext) throws RatException {
+        // does nothing by defalt.
     }
 
     /**
