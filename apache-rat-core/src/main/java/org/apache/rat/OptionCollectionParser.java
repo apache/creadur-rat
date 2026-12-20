@@ -161,9 +161,9 @@ public final class OptionCollectionParser<T extends UIOption<T>> {
             uiOptionCollection.resetSelected();
             ArgumentContext argumentContext = new ArgumentContext(workingDirectory, options, args);
             Arg.processLogLevel(argumentContext, uiOptionCollection);
-            populateConfiguration(argumentContext);
-            if (uiOptionCollection.isSelected(Arg.HELP_LICENSES)) {
-                printHelp(argumentContext);
+            if (!uiOptionCollection.beforeConfigure(argumentContext)) {
+                populateConfiguration(argumentContext);
+                uiOptionCollection.afterConfigure(argumentContext);
             }
             return argumentContext;
         } catch (ParseException e) {

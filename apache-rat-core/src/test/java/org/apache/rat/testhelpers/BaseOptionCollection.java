@@ -18,7 +18,15 @@
  */
 package org.apache.rat.testhelpers;
 
+import org.apache.rat.api.RatException;
+import org.apache.rat.commandline.Arg;
+import org.apache.rat.commandline.ArgumentContext;
+import org.apache.rat.help.Licenses;
 import org.apache.rat.ui.UIOptionCollection;
+
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
 
 /**
  * A UIOptionCollection for testing purposes. The contained UIOptions are not UI limited or adjusted.
@@ -45,6 +53,20 @@ public final class BaseOptionCollection extends UIOptionCollection<BaseOption> {
      */
     public BaseOptionCollection(Builder builder) {
         super(builder);
+    }
+
+    @Override
+    public void afterConfigure(final ArgumentContext argumentContext) throws RatException {
+        if (isSelected(Arg.HELP_LICENSES)) {
+            try {
+                new Licenses(this,
+                        argumentContext.getConfiguration(),
+                        new PrintWriter(argumentContext.getConfiguration().getOutput().get(),
+                                false, StandardCharsets.UTF_8)).printHelp();
+            } catch (IOException e) {
+                throw new RatException("Unable to print help: " + e.getMessage(), e);
+            }
+        }
     }
 
     /**

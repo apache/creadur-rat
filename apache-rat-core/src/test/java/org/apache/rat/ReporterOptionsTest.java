@@ -19,6 +19,8 @@
 package org.apache.rat;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -27,6 +29,7 @@ import javax.xml.xpath.XPathExpressionException;
 
 import org.apache.commons.xml.secure.SecureXPathFactory;
 import org.apache.rat.api.RatException;
+import org.apache.rat.commandline.Arg;
 import org.apache.rat.commandline.ArgumentContext;
 import org.apache.rat.report.claim.ClaimStatistic;
 import org.apache.rat.testhelpers.BaseOptionCollection;
@@ -35,6 +38,8 @@ import org.apache.rat.testhelpers.data.TestData;
 import org.apache.rat.testhelpers.data.ValidatorData;
 import org.apache.rat.utils.FileUtils;
 import org.apache.rat.testhelpers.XmlUtils;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.CleanupMode;
 import org.junit.jupiter.api.io.TempDir;
@@ -47,11 +52,25 @@ import static org.assertj.core.api.Fail.fail;
 
 public final class ReporterOptionsTest {
 
-    @TempDir(cleanup = CleanupMode.NEVER)
-    static Path testPath;
+    /**
+     * Temporary file. Not using tempDir because it does not always work properly.
+     */
+    private static Path tempPath;
 
     private static final OptionTestDataProvider optionTestDataProvider = new OptionTestDataProvider();
     private final OptionCollectionParser collectionParser = new OptionCollectionParser(BaseOptionCollection.builder().build());
+
+    @BeforeAll
+    static void setUp() throws IOException {
+        tempPath = Files.createTempDirectory("ReporterOptionsTest");
+        Arg.reset();
+    }
+
+    @AfterAll
+    static void cleanup() throws IOException {
+        org.apache.commons.io.FileUtils.deleteDirectory(tempPath.toFile());
+    }
+
 
     static Stream<Arguments> getTestData() {
         return optionTestDataProvider.getOptionTests(BaseOptionCollection.builder().build()).stream().map(testData ->
@@ -66,7 +85,7 @@ public final class ReporterOptionsTest {
     @MethodSource("getTestData")
     void testOptionsUpdateConfig(String name, TestData test) throws Exception { // NOSONAR
         // this method either succeeds or throws an exception during the validation.
-        Path basePath = testPath.resolve(test.getTestName());
+        Path basePath = tempPath.resolve(test.getTestName());
         test.setupFiles(basePath);
         ArgumentContext ctxt = collectionParser.parseCommands(basePath.toFile(), test.getCommandLine());
         Reporter.Output output = new Reporter(ctxt.getConfiguration()).execute();
@@ -76,7 +95,7 @@ public final class ReporterOptionsTest {
 
     @Test
     void testRat362() {
-        File testDir = new File(testPath.toFile(), "RAT_362");
+        File testDir = new File(tempPath.toFile(), "RAT_362");
         String[] args = {"--output-style", "xml", "--input-exclude-parsed-scm", "GIT", "--", testDir.getAbsolutePath()};
         try {
             FileUtils.mkDir(testDir);
