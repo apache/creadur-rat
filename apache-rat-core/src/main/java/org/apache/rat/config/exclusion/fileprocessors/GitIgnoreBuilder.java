@@ -31,7 +31,11 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
+import org.apache.commons.lang3.CharUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.rat.api.EnvVar;
 import org.apache.rat.config.exclusion.ExclusionUtils;
 import org.apache.rat.config.exclusion.MatcherSet;
@@ -41,6 +45,7 @@ import org.apache.rat.document.DocumentNameMatcher;
 import org.apache.rat.utils.DefaultLog;
 import org.codehaus.plexus.util.MatchPatterns;
 
+import static java.lang.String.format;
 import static org.apache.rat.config.exclusion.ExclusionUtils.NEGATION_PREFIX;
 
 /**
@@ -58,6 +63,15 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
     private static final String ESCAPED_NEGATION = "\\!";
     /** The slash string */
     private static final String SLASH = "/";
+    /** A POSIX class in a bracket expression, such as {@code [:digit:]} */
+    private static final String POSIX_CLASS = "\\[:(alnum|alpha|blank|cntrl|digit|graph|lower|print|punct|space|upper|xdigit):]";
+    /** A bracket expression: an optional negation, and the items; a POSIX class can only follow a "-" that comes first */
+    private static final Pattern BRACKET = Pattern.compile("\\[([!^]?+)((?:]|-" + POSIX_CLASS + ")?+(?:(?<!-)" + POSIX_CLASS
+            + "|\\\\.|(?!\\[:)[^]\\\\])*+)]", Pattern.DOTALL);
+    /** An item of a bracket expression: a POSIX class, a character or a range */
+    private static final Pattern BRACKET_ITEM = Pattern.compile(POSIX_CLASS + "|\\\\?(.)(?:-\\\\?(.))?", Pattern.DOTALL);
+    /** A regex that matches nothing */
+    private static final String NOTHING = "(?!)";
 
     /**
      * Constructs a file processor that processes a {@code .gitignore} file and ignores any lines starting with {@value #COMMENT_PREFIX}.
@@ -70,7 +84,7 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
         final MatcherSet.Builder matcherSetBuilder = new MatcherSet.Builder();
         final List<String> iterable = new ArrayList<>();
         ExclusionUtils.asIterator(globalGitIgnore.asFile(), commentFilter)
-                .map(entry -> modifyEntry(matcherSetConsumer, globalGitIgnore, entry).orElse(null))
+                .map(entry -> modifyEntry(matcherSetConsumer, root, entry).orElse(null))
                 .filter(Objects::nonNull)
                 .map(entry -> ExclusionUtils.qualifyPattern(root, entry))
                 .forEachRemaining(iterable::add);
@@ -137,9 +151,11 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
             String name = prefix ? NEGATION_PREFIX + pattern : pattern;
             DocumentName matcherPattern = DocumentName.builder(documentName).setName(name.replace(SLASH, documentName.getDirectorySeparator()))
                     .build();
+            String source = pattern.contains("[")
+                    ? ExclusionUtils.qualifyPattern(documentName.getBaseDocumentName(), toRegex(pattern, prefix, documentName.isCaseSensitive()))
+                    : matcherPattern.localized(documentName.getDirectorySeparator());
             DocumentNameMatcher matcher = DocumentNameMatcher.and(new DocumentNameMatcher("isDirectory", File::isDirectory),
-                    new DocumentNameMatcher(name, MatchPatterns.withSeparator(documentName.getDirectorySeparator(),
-                            matcherPattern.localized(documentName.getDirectorySeparator()))));
+                    new DocumentNameMatcher(name, MatchPatterns.withSeparator(documentName.getDirectorySeparator(), source)));
 
             MatcherSet.Builder builder = new MatcherSet.Builder();
             if (prefix) {
@@ -150,7 +166,107 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
             matcherSetConsumer.accept(builder.build());
             return Optional.empty();
         }
+        if (pattern.contains("[")) {
+            pattern = toRegex(pattern, prefix, documentName.isCaseSensitive());
+        }
         return Optional.of(prefix ? NEGATION_PREFIX + pattern : pattern);
+    }
+
+    /**
+     * Translates a pattern with a bracket expression, such as {@code *.[oa]}, to a {@code %regex[]} pattern, as the
+     * glob matcher compares brackets literally.
+     * @param glob the gitignore pattern.
+     * @param reInclude {@code true} if the pattern re-includes files.
+     * @param caseSensitive {@code false} to ignore the case.
+     * @return the {@code %regex[]} pattern.
+     */
+    private static String toRegex(final String glob, final boolean reInclude, final boolean caseSensitive) {
+        StringBuilder sb = new StringBuilder(caseSensitive ? "(?s)" : "(?si)");
+        Matcher bracket = BRACKET.matcher(glob);
+        // git compares bytes, so there "?" or a bracket never matches a whole non-ASCII character;
+        // a re-including pattern may match one, so that RAT scans a file too many rather than too few
+        String single = reInclude ? "[^/]" : "[^/\\x80-\\x{10ffff}]";
+        // each "*" is an atomic group up to the next "*" or "/", and each "**/" one up to the next "**/",
+        // as many of them would backtrack for too long
+        boolean starOpen = false;
+        boolean starsOpen = false;
+        int i = 0;
+        while (i < glob.length()) {
+            char c = glob.charAt(i);
+            boolean segmentStart = i == 0 || glob.charAt(i - 1) == '/';
+            if (segmentStart && glob.startsWith("**/", i)) {
+                sb.append(starsOpen ? ")" : "").append("(?>(?:.*?/)??");
+                starsOpen = true;
+                i += 3;
+            } else if (segmentStart && glob.substring(i).equals("**")) {
+                sb.append(".*");
+                i += 2;
+            } else if (c == '*') {
+                sb.append(starOpen ? ")" : "").append("(?>[^/]*?");
+                starOpen = true;
+                i++;
+            } else if (c == '?') {
+                sb.append(single);
+                i++;
+            } else if (c == '/') {
+                if (segmentStart || i == glob.length() - 1) {
+                    // like git, an empty segment matches nothing
+                    return format(REGEX_FMT, NOTHING);
+                }
+                sb.append(starOpen ? "(?![^/]))/" : "/");
+                starOpen = false;
+                i++;
+            } else if (c == '[') {
+                if (!bracket.region(i, glob.length()).lookingAt()) {
+                    return format(REGEX_FMT, NOTHING);
+                }
+                sb.append("(?=").append(single).append(')').append(characterClass(!bracket.group(1).isEmpty(), bracket.group(2)));
+                i = bracket.end();
+            } else {
+                if (c == '\\' && ++i == glob.length()) {
+                    // like git, a trailing backslash matches nothing
+                    return format(REGEX_FMT, NOTHING);
+                }
+                sb.append(quote(glob.charAt(i)));
+                i++;
+            }
+        }
+        return format(REGEX_FMT, sb.append(starOpen ? "(?![^/]))" : "").append(starsOpen ? "\\z)" : ""));
+    }
+
+    /**
+     * Translates a bracket expression to a character class.
+     * @param negated {@code true} if the bracket expression starts with {@code !} or {@code ^}.
+     * @param items the items of the bracket expression.
+     * @return the character class.
+     */
+    private static String characterClass(final boolean negated, final String items) {
+        StringBuilder sb = new StringBuilder();
+        Matcher item = BRACKET_ITEM.matcher(items);
+        while (item.find()) {
+            if (item.group(1) != null) {
+                sb.append("\\p{").append("xdigit".equals(item.group(1)) ? "XDigit" : StringUtils.capitalize(item.group(1))).append('}');
+            } else {
+                String first = item.group(2);
+                String last = Objects.toString(item.group(3), first);
+                // like git, a range that runs backwards matches only its first character
+                sb.append(quote(first.charAt(0)));
+                if (first.charAt(0) < last.charAt(0)) {
+                    sb.append('-').append(quote(last.charAt(0)));
+                }
+            }
+        }
+        return (negated ? "[^" : "[") + sb + "]";
+    }
+
+    /**
+     * Quotes a character for a regex. A {@code /} is written as {@code \x2f}, because
+     * {@link ExclusionUtils#qualifyPattern} splits the regex at each {@code /}.
+     * @param c the character.
+     * @return the quoted character.
+     */
+    private static String quote(final char c) {
+        return CharUtils.isAsciiAlphanumeric(c) || !CharUtils.isAscii(c) ? String.valueOf(c) : format("\\x%02x", (int) c);
     }
 
     /**
