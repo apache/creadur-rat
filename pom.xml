@@ -62,7 +62,6 @@ agnostic home for software distribution comprehension and audit tools.
     <velocity.tools.version>3.1</velocity.tools.version>
     <xmlunit.version>2.14.0</xmlunit.version>
     <!-- maven plugin versions -->
-    <mavenPluginTestingVersion>3.5.1</mavenPluginTestingVersion>
     <mavenChangesVersion>3.0.0-M3</mavenChangesVersion>
     <mavenPmdPluginVersion>3.28.0</mavenPmdPluginVersion>
     <!-- Used to generate download page for RAT during site builds, please adapt versions manually BEFORE doing a release -->
@@ -214,12 +213,6 @@ agnostic home for software distribution comprehension and audit tools.
         <artifactId>maven-plugin-annotations</artifactId>
         <version>${version.maven-plugin-tools}</version>
         <scope>provided</scope>
-      </dependency>
-      <dependency>
-        <groupId>org.apache.maven.plugin-testing</groupId>
-        <artifactId>maven-plugin-testing-harness</artifactId>
-        <version>${mavenPluginTestingVersion}</version>
-        <scope>test</scope>
       </dependency>
       <dependency>
         <groupId>org.apache.maven</groupId>
