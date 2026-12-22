@@ -43,7 +43,6 @@ import org.apache.rat.utils.DefaultLog;
 import org.apache.tools.ant.BuildEvent;
 import org.apache.tools.ant.BuildListener;
 import org.apache.tools.ant.MagicNames;
-import org.apache.tools.ant.MagicTestNames;
 import org.apache.tools.ant.Project;
 import org.apache.tools.ant.ProjectHelper;
 import org.apache.tools.ant.util.ProcessUtil;
@@ -140,8 +139,8 @@ public class GeneratedReportTest {
         Project project = new Project();
         project.init();
         project.setBaseDir(antFile.getParentFile());
-        project.setProperty(MagicTestNames.TEST_PROCESS_ID, ProcessUtil.getProcessId("<Process>"));
-        project.setProperty(MagicTestNames.TEST_THREAD_NAME, Thread.currentThread().getName());
+        project.setProperty(AntBuildFile.TEST_PROCESS_ID, ProcessUtil.getProcessId("<Process>"));
+        project.setProperty(AntBuildFile.TEST_THREAD_NAME, Thread.currentThread().getName());
         project.setUserProperty(MagicNames.ANT_FILE, antFile.getAbsolutePath());
         AntTestListener listener = new AntTestListener(option.getName(), fullLogBuffer, Project.MSG_DEBUG);
         project.addBuildListener(listener);

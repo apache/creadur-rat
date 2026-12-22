@@ -18,7 +18,6 @@ package org.apache.rat.anttasks;
 
 import java.util.regex.Matcher;
 import org.apache.commons.io.IOUtils;
-import org.apache.tools.ant.BuildFileRule;
 import org.apache.tools.ant.MagicNames;
 
 import java.io.File;
@@ -33,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 public abstract class AbstractRatAntTaskTest {
     private static final File tempDir = new File("target/anttasks");
 
-    public final BuildFileRule buildRule = new BuildFileRule();
+    public final AntBuildFile buildRule = new AntBuildFile();
     private String originalBaseDir;
 
     @AfterEach
