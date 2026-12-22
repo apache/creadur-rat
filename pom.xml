@@ -209,12 +209,6 @@ agnostic home for software distribution comprehension and audit tools.
         <scope>test</scope>
       </dependency>
       <dependency>
-        <groupId>org.apache.ant</groupId>
-        <artifactId>ant-testutil</artifactId>
-        <version>${ant.version}</version>
-        <scope>test</scope>
-      </dependency>
-      <dependency>
         <!-- version defined in parent pom -->
         <groupId>org.apache.maven.plugin-tools</groupId>
         <artifactId>maven-plugin-annotations</artifactId>
