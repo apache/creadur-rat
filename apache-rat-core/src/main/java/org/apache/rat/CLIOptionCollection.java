@@ -19,6 +19,7 @@
 package org.apache.rat;
 
 import java.io.IOException;
+import java.io.PrintStream;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 
@@ -68,8 +69,13 @@ public class CLIOptionCollection extends UIOptionCollection<CLIOption> {
     @Override
     public boolean beforeConfigure(final ArgumentContext argumentContext) {
         if (argumentContext.hasOption(HELP)) {
-            new Help(this, System.out).printUsage(argumentContext.getOptions()); // NOSONAR must write to output.
-            return true;
+            try {
+                PrintStream printStream = new PrintStream(argumentContext.getConfiguration().getOutput().get());
+                new Help(this, printStream).printUsage(this.getOptions());
+                return true;
+            } catch (IOException e) {
+                throw new ConfigurationException(e);
+            }
         }
         return false;
     }
