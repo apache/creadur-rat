@@ -68,8 +68,13 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
     /** A bracket expression: an optional negation, and the items; a POSIX class can only follow a "-" that comes first */
     private static final Pattern BRACKET = Pattern.compile("\\[([!^]?+)((?:]|-" + POSIX_CLASS + ")?+(?:(?<!-)" + POSIX_CLASS
             + "|\\\\.|(?!\\[:)[^]\\\\])*+)]", Pattern.DOTALL);
-    /** An item of a bracket expression: a POSIX class, a character or a range */
-    private static final Pattern BRACKET_ITEM = Pattern.compile(POSIX_CLASS + "|\\\\?(.)(?:-\\\\?(.))?", Pattern.DOTALL);
+    /**
+     * An item of a bracket expression: a POSIX class, a character or a range. If a range ends with a non-ASCII character,
+     * the next item starts with that character, because git compares bytes and only the first one belongs to the range.
+     * A byte that isn't valid UTF-8 is read as U+FFFD, and the range includes it.
+     */
+    private static final Pattern BRACKET_ITEM = Pattern.compile(POSIX_CLASS
+            + "|\\\\?(.)(?:-\\\\?(?=(.))[\\p{ASCII}\\x{fffd}]?)?", Pattern.DOTALL);
     /** A regex that matches nothing */
     private static final String NOTHING = "(?!)";
 

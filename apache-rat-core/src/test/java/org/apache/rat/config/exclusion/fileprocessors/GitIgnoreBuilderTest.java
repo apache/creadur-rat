@@ -385,6 +385,7 @@ public class GitIgnoreBuilderTest extends AbstractIgnoreBuilderTest {
                 {"a[.-0]b", "a.b", "true"}, {"a[.-0]b", "a/b", "false"}, {"a[/-z]b", "a5b", "true"}, {"a[/-z]b", "a/b", "false"},
                 {"rev[z-a]", "revz", "true"}, {"rev[z-a]", "revb", "false"}, {"x[]y", "xy", "false"}, {"a//[b]", "a/b", "false"},
                 {"[!a]b", "\u00e9b", "false"}, {"[\u00e9]b", "\u00e9b", "false"}, {"?[b]", "\u00e9b", "false"}, {"![!a]b", "\u00e9b", "true"},
+                {"log[a-\u00e9-0-9].txt", "log5.txt", "false"}, {"log[a-\u00e9-0-9].txt", "log9.txt", "true"},
                 {"foo[bar", "foob", "false"}, {"foo[bar", "foo[bar", "false"},
                 {"[a]\\[b\\]", "a[b]", "true"}, {"[a]\\", "a", "false"}, {"\\#[a]", "#a", "true"}};
         for (String[] c : cases) {
@@ -393,6 +394,17 @@ public class GitIgnoreBuilderTest extends AbstractIgnoreBuilderTest {
             DocumentName name = directory.resolve(c[1].replace("/", directory.getDirectorySeparator()));
             assertThat(matcher.matches(name.getName(), true)).as(c[0] + " " + c[1]).isEqualTo(Boolean.parseBoolean(c[2]));
         }
+    }
+
+    @Test
+    public void test_RAT_606_notUtf8() throws IOException {
+        Files.write(tmpPath.resolve(".gitignore"), Arrays.asList("log[a-\u00e9-0-9-z].txt"), StandardCharsets.ISO_8859_1);
+        assertCorrect(new GitIgnoreBuilder() {
+            @Override
+            protected Optional<File> globalGitIgnore() {
+                return Optional.empty();
+            }
+        }, Arrays.asList("log5.txt", "log9.txt"), Arrays.asList("log=.txt"));
     }
 
     @Test
