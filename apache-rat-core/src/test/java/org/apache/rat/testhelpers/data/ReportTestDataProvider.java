@@ -33,16 +33,17 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import javax.xml.xpath.XPath;
-import javax.xml.xpath.XPathExpressionException;
 import javax.xml.xpath.XPathFactory;
 import org.apache.commons.cli.Option;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.tuple.ImmutablePair;
+import org.apache.commons.xml.secure.SecureXPathFactory;
 import org.apache.rat.ReportConfiguration;
 import org.apache.rat.api.RatException;
 import org.apache.rat.commandline.Arg;
@@ -101,12 +102,8 @@ public class ReportTestDataProvider extends AbstractTestDataProvider {
      * @param fname the file name to locate.
      */
     private void assertStandardFile(Document document, String fname) {
-        try {
             XmlUtils.assertIsPresent(document, xpath,
                     String.format("/rat-report/resource[@name='/%s'][@type='STANDARD']", fname));
-        } catch (XPathExpressionException e) {
-            throw new RuntimeException(e);
-        }
     }
 
     /**
@@ -115,12 +112,8 @@ public class ReportTestDataProvider extends AbstractTestDataProvider {
      * @param fname the file name to locate.
      */
     private void assertIgnoredFile(Document document, String fname) {
-        try {
             XmlUtils.assertIsPresent(document, xpath,
                     String.format("/rat-report/resource[@name='/%s'][@type='IGNORED']", fname));
-        } catch (XPathExpressionException e) {
-            throw new RuntimeException(e);
-        }
     }
 
     /**
@@ -213,7 +206,7 @@ public class ReportTestDataProvider extends AbstractTestDataProvider {
                     }
                 }));
 
-        result.add(new TestData("", Collections.singletonList(ImmutablePair.of(option, args)),
+        result.add(new TestData("Maven", Collections.singletonList(ImmutablePair.of(option, args)),
                 setup,
                 validatorData -> {
                     assertCounter(validatorData, ClaimStatistic.Counter.STANDARDS, defaultIncluded.length);
@@ -281,6 +274,24 @@ public class ReportTestDataProvider extends AbstractTestDataProvider {
                     // .gitignore is ignored by default as it is hidden
                     assertCounter(validatorData, ClaimStatistic.Counter.IGNORED, 8);
                 }));
+
+        result.add(new TestData("RAT-362", List.of(ImmutablePair.of(option, new String[]{"GIT"}),
+                ImmutablePair.of(Arg.OUTPUT_STYLE.option(), new String[]{"xml"})),
+                path -> {
+                    File testDir = path.toFile();
+                    FileUtils.writeFile(testDir, ".gitignore", "/foo.md");
+                    FileUtils.writeFile(testDir, "foo.md");
+                },
+                validatorData -> {
+                    XmlUtils.printDocument(System.out, validatorData.getOutput().getDocument());
+                    XPath xpath = SecureXPathFactory.newInstance().newXPath();
+                    XmlUtils.assertIsPresent(validatorData.getOutput().getDocument(), xpath, "/rat-report/resource[@name='/foo.md']");
+                    XmlUtils.assertAttributes(validatorData.getOutput().getDocument(), xpath, "/rat-report/resource[@name='/foo.md']",
+                            Map.of("type", "IGNORED"));
+                    assertThat(validatorData.getOutput().getStatistic().getCounter(ClaimStatistic.Counter.STANDARDS)).isEqualTo(0);
+                    assertThat(validatorData.getOutput().getStatistic().getCounter(ClaimStatistic.Counter.IGNORED)).isEqualTo(2);
+                }));
+
     }
 
     @Override
@@ -957,26 +968,22 @@ public class ReportTestDataProvider extends AbstractTestDataProvider {
                     },
                     validatorData -> {
                         Document document = validatorData.getDocument();
-                        try {
-                            XmlUtils.assertIsPresent(processing.name(), document, xpath, "/rat-report/resource[@name='/dummy.jar']");
-                            switch (processing) {
-                                case ABSENCE:
-                                    XmlUtils.assertIsPresent(processing.name(), document, xpath, "/rat-report/resource[@name='/dummy.jar']/license[@family='AL   ']");
-                                    XmlUtils.assertIsPresent(processing.name(), document, xpath, "/rat-report/resource[@name='/dummy.jar']/license[@family='?????']");
-                                    break;
-                                case PRESENCE:
-                                    XmlUtils.assertIsPresent(processing.name(), document, xpath, "/rat-report/resource[@name='/dummy.jar']/license[@family='AL   ']");
-                                    XmlUtils.assertIsNotPresent(processing.name(), document, xpath, "/rat-report/resource[@name='/dummy.jar']/license[@family='?????']");
-                                    break;
-                                case NOTIFICATION:
-                                    XmlUtils.assertIsNotPresent(processing.name(), document, xpath, "/rat-report/resource[@name='/dummy.jar']/license[@family='AL   ']");
-                                    XmlUtils.assertIsNotPresent(processing.name(), document, xpath, "/rat-report/resource[@name='/dummy.jar']/license[@family='?????']");
-                                    break;
-                                default:
-                                    throw new IllegalArgumentException("Unexpected processing " + processing);
-                            }
-                        } catch (XPathExpressionException e) {
-                            throw new RuntimeException(e);
+                        XmlUtils.assertIsPresent(processing.name(), document, xpath, "/rat-report/resource[@name='/dummy.jar']");
+                        switch (processing) {
+                            case ABSENCE:
+                                XmlUtils.assertIsPresent(processing.name(), document, xpath, "/rat-report/resource[@name='/dummy.jar']/license[@family='AL   ']");
+                                XmlUtils.assertIsPresent(processing.name(), document, xpath, "/rat-report/resource[@name='/dummy.jar']/license[@family='?????']");
+                                break;
+                            case PRESENCE:
+                                XmlUtils.assertIsPresent(processing.name(), document, xpath, "/rat-report/resource[@name='/dummy.jar']/license[@family='AL   ']");
+                                XmlUtils.assertIsNotPresent(processing.name(), document, xpath, "/rat-report/resource[@name='/dummy.jar']/license[@family='?????']");
+                                break;
+                            case NOTIFICATION:
+                                XmlUtils.assertIsNotPresent(processing.name(), document, xpath, "/rat-report/resource[@name='/dummy.jar']/license[@family='AL   ']");
+                                XmlUtils.assertIsNotPresent(processing.name(), document, xpath, "/rat-report/resource[@name='/dummy.jar']/license[@family='?????']");
+                                break;
+                            default:
+                                throw new IllegalArgumentException("Unexpected processing " + processing);
                         }
                     })
             );
@@ -991,25 +998,21 @@ public class ReportTestDataProvider extends AbstractTestDataProvider {
                     NO_SETUP,
                     validatorData -> {
                         Document document = validatorData.getDocument();
-                        try {
-                            switch (filter) {
-                                case ALL:
-                                    XmlUtils.assertIsPresent(filter.name(), document, xpath, "/rat-report/rat-config/families/family[@id='AL']");
-                                    XmlUtils.assertIsPresent(filter.name(), document, xpath, "/rat-report/rat-config/families/family[@id='GPL']");
-                                    break;
-                                case APPROVED:
-                                    XmlUtils.assertIsPresent(filter.name(), document, xpath, "/rat-report/rat-config/families/family[@id='AL']");
-                                    XmlUtils.assertIsNotPresent(filter.name(), document, xpath, "/rat-report/rat-config/families/family[@id='GPL']");
-                                    break;
-                                case NONE:
-                                    XmlUtils.assertIsNotPresent(filter.name(), document, xpath, "/rat-report/rat-config/families/family[@id='AL']");
-                                    XmlUtils.assertIsNotPresent(filter.name(), document, xpath, "/rat-report/rat-config/families/family[@id='GPL']");
-                                    break;
-                                default:
-                                    throw new IllegalArgumentException("Unexpected filter: " + filter);
-                            }
-                        } catch (XPathExpressionException e) {
-                            throw new RuntimeException(e);
+                        switch (filter) {
+                            case ALL:
+                                XmlUtils.assertIsPresent(filter.name(), document, xpath, "/rat-report/rat-config/families/family[@id='AL']");
+                                XmlUtils.assertIsPresent(filter.name(), document, xpath, "/rat-report/rat-config/families/family[@id='GPL']");
+                                break;
+                            case APPROVED:
+                                XmlUtils.assertIsPresent(filter.name(), document, xpath, "/rat-report/rat-config/families/family[@id='AL']");
+                                XmlUtils.assertIsNotPresent(filter.name(), document, xpath, "/rat-report/rat-config/families/family[@id='GPL']");
+                                break;
+                            case NONE:
+                                XmlUtils.assertIsNotPresent(filter.name(), document, xpath, "/rat-report/rat-config/families/family[@id='AL']");
+                                XmlUtils.assertIsNotPresent(filter.name(), document, xpath, "/rat-report/rat-config/families/family[@id='GPL']");
+                                break;
+                            default:
+                                throw new IllegalArgumentException("Unexpected filter: " + filter);
                         }
                     })
             );
@@ -1047,25 +1050,21 @@ public class ReportTestDataProvider extends AbstractTestDataProvider {
                     NO_SETUP,
                     validatorData -> {
                         Document document = validatorData.getDocument();
-                        try {
-                            switch (filter) {
-                                case ALL:
-                                    XmlUtils.assertIsPresent(filter.name(), document, xpath, "/rat-report/rat-config/licenses/license[@id='AL2.0']");
-                                    XmlUtils.assertIsPresent(filter.name(), document, xpath, "/rat-report/rat-config/licenses/license[@id='GPL1']");
-                                    break;
-                                case APPROVED:
-                                    XmlUtils.assertIsPresent(filter.name(), document, xpath, "/rat-report/rat-config/licenses/license[@id='AL2.0']");
-                                    XmlUtils.assertIsNotPresent(filter.name(), document, xpath, "/rat-report/rat-config/licenses/license[@id='GPL1']");
-                                    break;
-                                case NONE:
-                                    XmlUtils.assertIsNotPresent(filter.name(), document, xpath, "/rat-report/rat-config/licenses/license[@id='AL2.0']");
-                                    XmlUtils.assertIsNotPresent(filter.name(), document, xpath, "/rat-report/rat-config/licenses/license[@id='GPL1']");
-                                    break;
-                                default:
-                                    throw new IllegalArgumentException("Unexpected filter: " + filter);
-                            }
-                        } catch (XPathExpressionException e) {
-                            throw new RuntimeException(e);
+                        switch (filter) {
+                            case ALL:
+                                XmlUtils.assertIsPresent(filter.name(), document, xpath, "/rat-report/rat-config/licenses/license[@id='AL2.0']");
+                                XmlUtils.assertIsPresent(filter.name(), document, xpath, "/rat-report/rat-config/licenses/license[@id='GPL1']");
+                                break;
+                            case APPROVED:
+                                XmlUtils.assertIsPresent(filter.name(), document, xpath, "/rat-report/rat-config/licenses/license[@id='AL2.0']");
+                                XmlUtils.assertIsNotPresent(filter.name(), document, xpath, "/rat-report/rat-config/licenses/license[@id='GPL1']");
+                                break;
+                            case NONE:
+                                XmlUtils.assertIsNotPresent(filter.name(), document, xpath, "/rat-report/rat-config/licenses/license[@id='AL2.0']");
+                                XmlUtils.assertIsNotPresent(filter.name(), document, xpath, "/rat-report/rat-config/licenses/license[@id='GPL1']");
+                                break;
+                            default:
+                                throw new IllegalArgumentException("Unexpected filter: " + filter);
                         }
                     }));
         }
@@ -1085,28 +1084,24 @@ public class ReportTestDataProvider extends AbstractTestDataProvider {
                         Document document = validatorData.getDocument();
                         String testDoc = "/rat-report/resource[@name='/Test.java']";
                         String missingDoc = "/rat-report/resource[@name='/Missing.java']";
-                        try {
-                            XmlUtils.assertIsPresent(proc.name(), document, xpath, testDoc);
-                            XmlUtils.assertIsPresent(proc.name(), document, xpath, missingDoc);
+                        XmlUtils.assertIsPresent(proc.name(), document, xpath, testDoc);
+                        XmlUtils.assertIsPresent(proc.name(), document, xpath, missingDoc);
 
-                            switch (proc) {
-                                case ABSENCE:
-                                    XmlUtils.assertIsPresent(proc.name(), document, xpath, testDoc + "/license[@family='AL   ']");
-                                    XmlUtils.assertIsPresent(proc.name(), document, xpath, missingDoc + "/license[@family='?????']");
-                                    break;
-                                case PRESENCE:
-                                    XmlUtils.assertIsPresent(proc.name(), document, xpath, testDoc + "/license[@family='AL   ']");
-                                    XmlUtils.assertIsNotPresent(proc.name(), document, xpath, missingDoc + "/license[@family='?????']");
-                                    break;
-                                case NOTIFICATION:
-                                    XmlUtils.assertIsNotPresent(proc.name(), document, xpath, testDoc + "/license[@family='AL   ']");
-                                    XmlUtils.assertIsNotPresent(proc.name(), document, xpath, missingDoc + "/license[@family='?????']");
-                                    break;
-                                default:
-                                    throw new IllegalArgumentException("Unexpected processing " + proc);
-                            }
-                        } catch (XPathExpressionException ex) {
-                            throw new RuntimeException(ex);
+                        switch (proc) {
+                            case ABSENCE:
+                                XmlUtils.assertIsPresent(proc.name(), document, xpath, testDoc + "/license[@family='AL   ']");
+                                XmlUtils.assertIsPresent(proc.name(), document, xpath, missingDoc + "/license[@family='?????']");
+                                break;
+                            case PRESENCE:
+                                XmlUtils.assertIsPresent(proc.name(), document, xpath, testDoc + "/license[@family='AL   ']");
+                                XmlUtils.assertIsNotPresent(proc.name(), document, xpath, missingDoc + "/license[@family='?????']");
+                                break;
+                            case NOTIFICATION:
+                                XmlUtils.assertIsNotPresent(proc.name(), document, xpath, testDoc + "/license[@family='AL   ']");
+                                XmlUtils.assertIsNotPresent(proc.name(), document, xpath, missingDoc + "/license[@family='?????']");
+                                break;
+                            default:
+                                throw new IllegalArgumentException("Unexpected processing " + proc);
                         }
                     }));
         }

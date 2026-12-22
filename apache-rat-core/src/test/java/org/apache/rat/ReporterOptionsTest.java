@@ -18,36 +18,28 @@
  */
 package org.apache.rat;
 
-import java.io.File;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Map;
 import java.util.stream.Stream;
-import javax.xml.xpath.XPath;
-import javax.xml.xpath.XPathExpressionException;
 
-import org.apache.commons.xml.secure.SecureXPathFactory;
-import org.apache.rat.api.RatException;
+
 import org.apache.rat.commandline.Arg;
 import org.apache.rat.commandline.ArgumentContext;
-import org.apache.rat.report.claim.ClaimStatistic;
 import org.apache.rat.testhelpers.BaseOptionCollection;
 import org.apache.rat.testhelpers.data.OptionTestDataProvider;
 import org.apache.rat.testhelpers.data.TestData;
 import org.apache.rat.testhelpers.data.ValidatorData;
-import org.apache.rat.utils.FileUtils;
-import org.apache.rat.testhelpers.XmlUtils;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Fail.fail;
-
+/**
+ * Tests that the options on the command line are properly interpreted into to the configuration.
+ */
 public final class ReporterOptionsTest {
 
     /**
@@ -83,32 +75,10 @@ public final class ReporterOptionsTest {
         // this method either succeeds or throws an exception during the validation.
         Path basePath = tempPath.resolve(test.getTestName());
         test.setupFiles(basePath);
-        ArgumentContext ctxt = collectionParser.parseCommands(basePath.toFile(), test.getCommandLine());
-        Reporter.Output output = new Reporter(ctxt.getConfiguration()).execute();
-        ValidatorData data = new ValidatorData(output, basePath.toString());
-        test.getValidator().accept(data);
-    }
+        ArgumentContext ctxt = collectionParser.parseCommands(basePath.toFile(), test.getCommandLine(basePath.toString()));
+        ValidatorData data = new ValidatorData(Reporter.Output.builder().configuration(ctxt.getConfiguration()).build(),
+                basePath.toString());
+            test.getValidator().accept(data);
 
-    @Test
-    void testRat362() {
-        File testDir = new File(tempPath.toFile(), "RAT_362");
-        String[] args = {"--output-style", "xml", "--input-exclude-parsed-scm", "GIT", "--", testDir.getAbsolutePath()};
-        try {
-            FileUtils.mkDir(testDir);
-            FileUtils.writeFile(testDir, ".gitignore", "/foo.md");
-            FileUtils.writeFile(testDir, "foo.md");
-            ArgumentContext ctxt = collectionParser.parseCommands(testDir, args);
-            Reporter reporter = new Reporter(ctxt.getConfiguration());
-            Reporter.Output output = reporter.execute();
-            XmlUtils.printDocument(System.out, output.getDocument());
-            XPath xpath = SecureXPathFactory.newInstance().newXPath();
-            XmlUtils.assertIsPresent(output.getDocument(), xpath, "/rat-report/resource[@name='/foo.md']");
-            XmlUtils.assertAttributes(output.getDocument(), xpath, "/rat-report/resource[@name='/foo.md']",
-                    Map.of("type", "IGNORED"));
-            assertThat(output.getStatistic().getCounter(ClaimStatistic.Counter.STANDARDS)).isEqualTo(0);
-            assertThat(output.getStatistic().getCounter(ClaimStatistic.Counter.IGNORED)).isEqualTo(2);
-        } catch (RatException | XPathExpressionException e) {
-            fail(e);
-        }
     }
 }

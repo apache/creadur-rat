@@ -63,7 +63,8 @@ import static org.assertj.core.api.Fail.fail;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
 /**
- * Generates a list of TestData for options.
+ * Generates a list of TestData for options to ensure that the configuration is properly generated.
+ * These tests do not verify the output of an execution, just that the configuration is correct.
  * Use of this interface ensures consistent testing across the UIs. Each method
  * tests an Option from {@link OptionCollectionParser} that must be implemented in the UI.
  */
