@@ -31,6 +31,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -43,6 +44,7 @@ import org.apache.rat.document.DocumentName;
 import org.apache.rat.document.DocumentName.FSInfo;
 import org.apache.rat.document.DocumentNameMatcher;
 import org.apache.rat.utils.DefaultLog;
+import org.apache.rat.utils.Log;
 import org.codehaus.plexus.util.MatchPatterns;
 
 import static java.lang.String.format;
@@ -125,6 +127,7 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
      * Convert the string entry.
      * If the string ends with a slash an {@link DocumentNameMatcher#and} is constructed from a directory check and the file
      * name matcher. In this case an empty Optional is returned.
+     * If the string contains a bracket expression a custom matcher is constructed and an empty Optional is returned.
      * If the string starts with {@value ExclusionUtils#NEGATION_PREFIX} then the entry is placed in the include list, otherwise
      * the entry is placed in the exclude list and the name of the check returned.
      * @param documentName The name of the document being processed.
@@ -153,37 +156,63 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
         // otherwise the pattern can match both files and directories.
         if (pattern.endsWith(SLASH)) {
             pattern = pattern.substring(0, pattern.length() - 1);
-            String name = prefix ? NEGATION_PREFIX + pattern : pattern;
-            DocumentName matcherPattern = DocumentName.builder(documentName).setName(name.replace(SLASH, documentName.getDirectorySeparator()))
-                    .build();
-            String source = pattern.contains("[")
-                    ? ExclusionUtils.qualifyPattern(documentName.getBaseDocumentName(), toRegex(pattern, prefix, documentName.isCaseSensitive()))
-                    : matcherPattern.localized(documentName.getDirectorySeparator());
-            DocumentNameMatcher matcher = DocumentNameMatcher.and(new DocumentNameMatcher("isDirectory", File::isDirectory),
-                    new DocumentNameMatcher(name, MatchPatterns.withSeparator(documentName.getDirectorySeparator(), source)));
-
-            MatcherSet.Builder builder = new MatcherSet.Builder();
-            if (prefix) {
-                builder.addIncluded(matcher);
+            DocumentNameMatcher nameMatcher;
+            if (pattern.contains("[")) {
+                nameMatcher = bracketMatcher(documentName, pattern, prefix);
             } else {
-                builder.addExcluded(matcher);
+                String name = prefix ? NEGATION_PREFIX + pattern : pattern;
+                DocumentName matcherPattern = DocumentName.builder(documentName).setName(name.replace(SLASH, documentName.getDirectorySeparator()))
+                        .build();
+                nameMatcher = new DocumentNameMatcher(name, MatchPatterns.withSeparator(documentName.getDirectorySeparator(),
+                        matcherPattern.localized(documentName.getDirectorySeparator())));
             }
-            matcherSetConsumer.accept(builder.build());
+            addMatcher(matcherSetConsumer, prefix,
+                    DocumentNameMatcher.and(new DocumentNameMatcher("isDirectory", File::isDirectory), nameMatcher));
             return Optional.empty();
         }
         if (pattern.contains("[")) {
-            pattern = toRegex(pattern, prefix, documentName.isCaseSensitive());
+            addMatcher(matcherSetConsumer, prefix, bracketMatcher(documentName, pattern, prefix));
+            return Optional.empty();
         }
         return Optional.of(prefix ? NEGATION_PREFIX + pattern : pattern);
     }
 
+    private static void addMatcher(final Consumer<MatcherSet> matcherSetConsumer, final boolean reInclude, final DocumentNameMatcher matcher) {
+        MatcherSet.Builder builder = new MatcherSet.Builder();
+        matcherSetConsumer.accept((reInclude ? builder.addIncluded(matcher) : builder.addExcluded(matcher)).build());
+    }
+
     /**
-     * Translates a pattern with a bracket expression, such as {@code *.[oa]}, to a {@code %regex[]} pattern, as the
-     * glob matcher compares brackets literally.
+     * Creates the matcher for a pattern with a bracket expression, such as {@code *.[oa]}, as the glob matcher compares
+     * brackets literally.
+     * @param documentName the name of the document being processed.
+     * @param glob the gitignore pattern.
+     * @param reInclude {@code true} if the pattern re-includes files.
+     * @return the matcher.
+     */
+    private static DocumentNameMatcher bracketMatcher(final DocumentName documentName, final String glob, final boolean reInclude) {
+        String name = reInclude ? NEGATION_PREFIX + glob : glob;
+        String separator = documentName.getDirectorySeparator();
+        String baseName = documentName.getBaseDocumentName().getName();
+        String directory = baseName.endsWith(separator) ? baseName : baseName + separator;
+        Pattern regex = Pattern.compile(toRegex(glob, reInclude, documentName.isCaseSensitive()));
+        Predicate<DocumentName> predicate = candidate -> {
+            boolean result = candidate.getName().regionMatches(!documentName.isCaseSensitive(), 0, directory, 0, directory.length())
+                    && regex.matcher(candidate.getName().substring(directory.length()).replace(separator, SLASH)).matches();
+            if (result && DefaultLog.getInstance().isEnabled(Log.Level.DEBUG)) {
+                DefaultLog.getInstance().debug(directory + name + " match " + candidate.getName());
+            }
+            return result;
+        };
+        return new DocumentNameMatcher(name, predicate);
+    }
+
+    /**
+     * Translates a pattern with a bracket expression to a regex.
      * @param glob the gitignore pattern.
      * @param reInclude {@code true} if the pattern re-includes files.
      * @param caseSensitive {@code false} to ignore the case.
-     * @return the {@code %regex[]} pattern.
+     * @return the regex.
      */
     private static String toRegex(final String glob, final boolean reInclude, final boolean caseSensitive) {
         StringBuilder sb = new StringBuilder(caseSensitive ? "(?s)" : "(?si)");
@@ -216,27 +245,27 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
             } else if (c == '/') {
                 if (segmentStart || i == glob.length() - 1) {
                     // like git, an empty segment matches nothing
-                    return format(REGEX_FMT, NOTHING);
+                    return NOTHING;
                 }
                 sb.append(starOpen ? "(?![^/]))/" : "/");
                 starOpen = false;
                 i++;
             } else if (c == '[') {
                 if (!bracket.region(i, glob.length()).lookingAt()) {
-                    return format(REGEX_FMT, NOTHING);
+                    return NOTHING;
                 }
                 sb.append("(?=").append(single).append(')').append(characterClass(!bracket.group(1).isEmpty(), bracket.group(2)));
                 i = bracket.end();
             } else {
                 if (c == '\\' && ++i == glob.length()) {
                     // like git, a trailing backslash matches nothing
-                    return format(REGEX_FMT, NOTHING);
+                    return NOTHING;
                 }
                 sb.append(quote(glob.charAt(i)));
                 i++;
             }
         }
-        return format(REGEX_FMT, sb.append(starOpen ? "(?![^/]))" : "").append(starsOpen ? "\\z)" : ""));
+        return sb.append(starOpen ? "(?![^/]))" : "").append(starsOpen ? "\\z)" : "").toString();
     }
 
     /**
@@ -265,8 +294,7 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
     }
 
     /**
-     * Quotes a character for a regex. A {@code /} is written as {@code \x2f}, because
-     * {@link ExclusionUtils#qualifyPattern} splits the regex at each {@code /}.
+     * Quotes a character for a regex.
      * @param c the character.
      * @return the quoted character.
      */

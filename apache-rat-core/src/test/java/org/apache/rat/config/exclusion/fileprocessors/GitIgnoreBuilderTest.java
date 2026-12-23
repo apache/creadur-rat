@@ -31,15 +31,14 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-import org.apache.rat.config.exclusion.ExclusionUtils;
 import org.apache.rat.config.exclusion.MatcherSet;
 import org.apache.rat.document.DocumentName;
 import org.apache.rat.document.DocumentNameMatcher;
 import org.apache.rat.document.FSInfoTest;
-import org.codehaus.plexus.util.MatchPatterns;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -377,6 +376,8 @@ public class GitIgnoreBuilderTest extends AbstractIgnoreBuilderTest {
                 {"log[0-9].txt", "log1.txt", "true"}, {"log[0-9].txt", "logA.txt", "false"},
                 {"[!a]b", "cb", "true"}, {"[!a]b", "ab", "false"}, {"[^a]b", "ab", "false"}, {"x[!a]b", "x/b", "false"},
                 {"n[[:digit:]]", "n7", "true"}, {"n[[:digit:]]", "nA", "false"}, {"n[[:nope:]]", "nn", "false"},
+                {"n[[:xdigit:]]", "nF", "true"}, {"n[[:xdigit:]]", "nG", "false"},
+                {"[a]b", "AB", String.valueOf(!directory.isCaseSensitive())},
                 {"n[-[:digit:]]", "n7", "true"}, {"n[a-[:digit:]]", "na", "false"},
                 {"/root[]]", "root]", "true"}, {"/root[]]", "sub/root]", "false"}, {"a[]-]b", "a-b", "true"},
                 {"sub/*.[ch]", "sub/x.c", "true"}, {"sub/*.[ch]", "sub/deeper/x.c", "false"}, {"sub/*.[ch]", "x.c", "false"},
@@ -389,11 +390,19 @@ public class GitIgnoreBuilderTest extends AbstractIgnoreBuilderTest {
                 {"foo[bar", "foob", "false"}, {"foo[bar", "foo[bar", "false"},
                 {"[a]\\[b\\]", "a[b]", "true"}, {"[a]\\", "a", "false"}, {"\\#[a]", "#a", "true"}};
         for (String[] c : cases) {
-            String pattern = new GitIgnoreBuilder().modifyEntry(new ArrayList<MatcherSet>()::add, directory, c[0]).get().replaceFirst("^!", "");
-            MatchPatterns matcher = MatchPatterns.withSeparator(directory.getDirectorySeparator(), ExclusionUtils.qualifyPattern(directory, pattern));
+            List<MatcherSet> matcherSets = new ArrayList<>();
+            assertThat(new GitIgnoreBuilder().modifyEntry(matcherSets::add, directory, c[0])).isEmpty();
+            MatcherSet matcherSet = matcherSets.get(0);
+            DocumentNameMatcher matcher = c[0].startsWith("!") ? matcherSet.includes().get() : matcherSet.excludes().get();
             DocumentName name = directory.resolve(c[1].replace("/", directory.getDirectorySeparator()));
-            assertThat(matcher.matches(name.getName(), true)).as(c[0] + " " + c[1]).isEqualTo(Boolean.parseBoolean(c[2]));
+            assertThat(matcher.matches(name)).as(c[0] + " " + c[1]).isEqualTo(Boolean.parseBoolean(c[2]));
         }
+        // the directory of the name can differ in case, as for the other entries
+        List<MatcherSet> matcherSets = new ArrayList<>();
+        new GitIgnoreBuilder().modifyEntry(matcherSets::add, directory, "*.[oa]");
+        String upperCaseDir = dir.toUpperCase(Locale.ROOT);
+        DocumentName name = builder.setName(upperCaseDir).setBaseName(upperCaseDir).build().resolve("foo.o");
+        assertThat(matcherSets.get(0).excludes().get().matches(name)).as(name.getName()).isEqualTo(!directory.isCaseSensitive());
     }
 
     @Test
@@ -415,13 +424,15 @@ public class GitIgnoreBuilderTest extends AbstractIgnoreBuilderTest {
         assertThat(new File(tmpPath.toFile(), "sub/Obj").mkdirs()).isTrue();
         assertThat(new File(tmpPath.toFile(), "sub/tmp").mkdirs()).isTrue();
         writeFile(".gitignore", Arrays.asList("*.[oa]", "!keep.[o]", "[Bb]in/", "/out[0-9]/", "file[0-9]/", "[k]ept//"));
-        Path globalIgnore = Files.write(globalDir.resolve("ignore"), Arrays.asList("[Oo]bj/", "tmp/"));
+        writeFile("sub/.gitignore", Arrays.asList("*.[x]"));
+        Path globalIgnore = Files.write(globalDir.resolve("ignore"), Arrays.asList("[Oo]bj/", "tmp/", "*.[t]mp"));
         writeFile("file1", Arrays.asList("not a directory"));
         assertCorrect(new GitIgnoreBuilder() {
             @Override
             protected Optional<File> globalGitIgnore() {
                 return Optional.of(globalIgnore.toFile());
             }
-        }, Arrays.asList("foo.o", "dir/bar.a", "sub/Bin", "out1", "sub/Obj", "sub/tmp"), Arrays.asList("foo.c", "keep.o", "file1", "kept"));
+        }, Arrays.asList("foo.o", "dir/bar.a", "sub/Bin", "out1", "sub/Obj", "sub/tmp", "a.tmp", "sub/a.x"),
+                Arrays.asList("foo.c", "keep.o", "file1", "kept", "a.x", "out/a.x"));
     }
 }
