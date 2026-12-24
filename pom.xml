@@ -49,7 +49,7 @@ agnostic home for software distribution comprehension and audit tools.
     <project.build.outputTimestamp>2026-03-11T23:25:45Z</project.build.outputTimestamp>
     <ant.version>1.10.18</ant.version>
     <assertj.version>4.0.0-M1</assertj.version>
-    <groovy.version>6.0.1</groovy.version>
+    <groovy.version>6.0.2</groovy.version>
     <!-- this is the target Java version that this project supports at runtime -->
     <javaVersion>17</javaVersion>
     <tika.version>4.3.0</tika.version>
@@ -60,7 +60,7 @@ agnostic home for software distribution comprehension and audit tools.
     <creadur.jira.id>RAT</creadur.jira.id>
     <velocity.core.version>2.5</velocity.core.version>
     <velocity.tools.version>3.1</velocity.tools.version>
-    <xmlunit.version>2.14.0</xmlunit.version>
+    <xmlunit.version>2.14.1</xmlunit.version>
     <!-- maven plugin versions -->
     <mavenChangesVersion>3.0.0-M3</mavenChangesVersion>
     <mavenPmdPluginVersion>3.28.0</mavenPmdPluginVersion>
