@@ -115,8 +115,8 @@ How to define licenses in Apache RAT
 * Approved 
  
  Approved element lists the approved licenses from this configuration. It is possible to define licenses
- that you want to detect but not allow. If the "approved" element is not present all defined families
- are considered to be approved. The approved entry has "family" child entries that have "license_ref"
+ that you want to detect but not allow. If the "approved" element is not present the file approves
+ no license families. The approved entry has "family" child entries that have "license_ref"
  properties that reference the "id" of the family being approved.
  
 +------------------------------------------+
