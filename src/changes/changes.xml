@@ -275,6 +275,9 @@ in order to be properly linked in site reports.
       <action issue="RAT-520" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         A custom matcher without a "name" attribute in the configuration file is now also registered with the name from the ConfigComponent annotation of the matcher class, unless another matcher has that name. RAT uses that name when it writes a configuration.
       </action>
+      <action issue="RAT-518" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        A configuration file without an approved section no longer approves every license it defines; only explicitly approved licenses are approved. Builds that passed before may now fail with unapproved licenses. To approve such a license, add its family to an approved section of the configuration file, for example &lt;approved&gt;&lt;family license_ref="ID"/&gt;&lt;/approved&gt;, or approve the family with --license-families-approved on the command line or licenseFamiliesApproved in the Maven plugin configuration.
+      </action>
       <action issue="RAT-517" type="add" dev="pottlinger">
         Add license headers to Markdown and AsciiDoc documents without disrupting their document metadata.
         YAML, TOML and JSON front matter stays at the beginning of both Markdown and AsciiDoc files, so site generators can still recognize it;
