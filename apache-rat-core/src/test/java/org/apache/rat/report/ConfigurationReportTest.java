@@ -46,7 +46,7 @@ import org.w3c.dom.Node;
 public class ConfigurationReportTest {
 
     private ReportConfiguration reportConfiguration;
-    private final String[] FAMILY_IDS = { "AL", "BSD-3", "CDDL1", "GPL", "MIT", "OASIS", "W3C", "W3CD", };
+    private final String[] FAMILY_IDS = { "AL", "BSD-3", "CDDL1", "EUPL", "GPL", "MIT", "OASIS", "W3C", "W3CD", };
 
     @BeforeEach
     public void setup() {

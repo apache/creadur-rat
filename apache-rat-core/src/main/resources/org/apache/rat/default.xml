@@ -20,6 +20,7 @@
 		<family id="AL" name="Apache License" />
 		<family id="CDDL1"
 			name="COMMON DEVELOPMENT AND DISTRIBUTION LICENSE Version 1.0" />
+		<family id="EUPL" name="European Union Public Licence" />
 		<family id="GPL" name="GNU General Public License family" />
 		<family id="MIT" name="The MIT License" />
 		<family id="OASIS" name="OASIS Open License" />
@@ -82,6 +83,16 @@
 
 		<license family="BSD-3" id="DOJO" name="DOJO License">
 			<text>http://dojotoolkit.org/community/licensing.shtml</text>
+		</license>
+
+		<license family="EUPL">
+			<any>
+				<text>Licensed under the EUPL</text>
+				<text>Licensed under the European Union Public Licence (EUPL)</text>
+				<spdx name='EUPL-1.0' />
+				<spdx name='EUPL-1.1' />
+				<spdx name='EUPL-1.2' />
+			</any>
 		</license>
 
 		<license family="GPL" id="GPL1" name="GNU General Public License V1.0">

@@ -150,9 +150,14 @@ public class DocumentAnalyserTest {
         );
     }
 
+    private static ILicenseFamily gplLicenseFamily() {
+        return ILicenseFamily.builder().setLicenseFamilyCategory("GPL").setLicenseFamilyName("GNU General Public License family").build();
+    }
+
     private static List<ILicenseFamily> defaultAllLicenseFamilies() {
         List<ILicenseFamily> result = new ArrayList<>(defaultApprovedLicenseFamilies());
-        result.add(ILicenseFamily.builder().setLicenseFamilyCategory("GPL").setLicenseFamilyName("GNU General Public License family").build());
+        result.add(ILicenseFamily.builder().setLicenseFamilyCategory("EUPL").setLicenseFamilyName("European Union Public Licence").build());
+        result.add(gplLicenseFamily());
         return result;
     }
 
@@ -175,7 +180,8 @@ public class DocumentAnalyserTest {
 
     private static List<ILicense> defaultAllLicenses() {
         List<ILicense> result = new ArrayList<>(defaultApprovedLicenses());
-        result.addAll(Arrays.asList(new TestingLicense("GPL", "GPL1"),
+        result.addAll(Arrays.asList(new TestingLicense("EUPL", "EUPL"),
+                new TestingLicense("GPL", "GPL1"),
                 new TestingLicense("GPL", "GPL2"),
                 new TestingLicense("GPL", "GPL3")));
         return result;
@@ -222,7 +228,9 @@ public class DocumentAnalyserTest {
         config.addApprovedLicenseCategory(ILicenseFamily.makeCategory("GPL"));
 
         licenseFamilies = new HashMap<>();
-        licenseFamilies.put(LicenseFilter.APPROVED, defaultAllLicenseFamilies());
+        List<ILicenseFamily> approvedWithGpl = new ArrayList<>(defaultApprovedLicenseFamilies());
+        approvedWithGpl.add(gplLicenseFamily());
+        licenseFamilies.put(LicenseFilter.APPROVED, approvedWithGpl);
         licenseFamilies.put(LicenseFilter.ALL, defaultAllLicenseFamilies());
 
         licenses = new HashMap<>();
