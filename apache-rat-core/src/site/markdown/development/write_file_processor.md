@@ -41,7 +41,7 @@ Multiple DocumentNameMatchers may be combined together using the `DocumentNameMa
 
 In many cases a file processor should process multiple files in the source tree. For example the `.gitignore` or `.hgignore` files. To implement a file processor that performs a walk down the source tree the `AbstractFileProcessorBuilder` is used.
 
-The `AbstractFileProcessorBuilder` constructor takes a file name, one or more comment prefixes, and a flag to indicate whether the file name should be listed in the exclude list.  The file name normally is a file that is generally hidden on Linux systems like ".gitignore" or ".hgignore".  The `AbstractFileProcessorBuilder` will scan the directories looking for files with the specified name. If one is found it is passed to the `process(DocumentName)` method which reads the document and returns a MatcherSet.
+The `AbstractFileProcessorBuilder` constructor takes a file name, one or more comment prefixes, and a flag to indicate whether the file name should be listed in the exclude list.  The file name normally is a file that is generally hidden on Linux systems like ".gitignore" or ".hgignore".  The `AbstractFileProcessorBuilder` will scan the directories looking for files with the specified name. If one is found it is passed to the `process(DocumentName)` method which reads the document and returns a MatcherSet. Symbolic links that lead back to a directory on the path to them are skipped, because following them may never end; other links to directories are followed.
 
 Classes that extend the `AbstractFileProcessorBuilder` have two main extension points: `modifyEntry(DocumentName, String)` and `process(DocumentName)`.
 
