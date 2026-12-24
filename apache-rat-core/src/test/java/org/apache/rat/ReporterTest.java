@@ -262,6 +262,23 @@ public class ReporterTest {
     }
 
     @Test
+    void missingInputSourceEntryFailsTheRun(@TempDir final Path directory) throws Exception {
+        Files.writeString(directory.resolve("approved.txt"), "SPDX-License-Identifier: Apache-2.0");
+        final Path list = Files.writeString(directory.resolve("list.txt"),
+                String.join(System.lineSeparator(), "approved.txt", "missing.txt"));
+        final ArgumentContext context = collectionParser.parseCommands(directory.toFile(),
+                new String[]{"--input-source", list.toString()});
+        final Reporter reporter = new Reporter(context.getConfiguration());
+
+        assertThatThrownBy(reporter::execute)
+                .isInstanceOf(RatException.class)
+                .hasMessageStartingWith("Error processing ")
+                .hasMessageContaining("list.txt")
+                .hasStackTraceContaining("Error reading file `missing.txt`");
+        assertThat(reporter.getOutput()).isNull();
+    }
+
+    @Test
     @DisabledOnOs(WINDOWS)
     void testExecuteNoSource() throws RatException, TransformerException {
         File output = testPath.resolve("testExecuteNoSource").toFile();
