@@ -22,13 +22,16 @@ import java.io.File;
 import java.io.FileFilter;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Collections;
 import java.util.SortedSet;
 import java.util.TreeSet;
 
 import org.apache.rat.api.Document;
 import org.apache.rat.config.exclusion.ExclusionUtils;
+import org.apache.rat.utils.DefaultLog;
 
 /**
  * Document wrapping a File object.
@@ -72,13 +75,56 @@ public class FileDocument extends Document {
             if (files != null) {
                 FileFilter fileFilter = ExclusionUtils.asFileFilter(name, nameMatcher);
                 for (File child : files) {
-                    Document childDoc = fileFilter.accept(child) ? new FileDocument(name, child, nameMatcher) : new IgnoredDocument(name, child, nameMatcher);
-                    result.add(childDoc);
+                    result.add(createChild(fileFilter, child));
                 }
             }
             return result;
         }
         return Collections.emptySortedSet();
+    }
+
+    /**
+     * Creates the document for a child of this directory. Excluded files, symbolic links that do not resolve,
+     * which have no content to check, and links that lead back to a directory being walked are ignored.
+     * @param fileFilter the exclusion filter.
+     * @param child the child file.
+     * @return the document for the child.
+     */
+    private Document createChild(final FileFilter fileFilter, final File child) {
+        if (!fileFilter.accept(child)) {
+            return new IgnoredDocument(name, child, nameMatcher);
+        }
+        if (Files.isSymbolicLink(child.toPath())) {
+            if (!child.exists()) {
+                DefaultLog.getInstance().warn(String.format("Ignoring broken symbolic link: %s", child));
+                return new IgnoredDocument(name, child, nameMatcher);
+            }
+            if (child.isDirectory() && leadsToAncestor(child)) {
+                DefaultLog.getInstance().warn(String.format("Ignoring symbolic link cycle: %s", child));
+                return new IgnoredDocument(name, child, nameMatcher);
+            }
+        }
+        return new FileDocument(name, child, nameMatcher);
+    }
+
+    /**
+     * Determines whether a symbolic link to a directory leads to one of the directories on the path to the link.
+     * Following such a link would walk the same files again, without end if there is more than one.
+     * @param link the symbolic link.
+     * @return {@code true} if the target of the link is a directory that contains the link.
+     */
+    private static boolean leadsToAncestor(final File link) {
+        try {
+            Path target = link.toPath().toRealPath();
+            for (File parent = link.getAbsoluteFile().getParentFile(); parent != null; parent = parent.getParentFile()) {
+                if (target.equals(parent.toPath().toRealPath())) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (IOException e) {
+            throw new UncheckedIOException(String.format("Cannot resolve symbolic link %s", link), e);
+        }
     }
 
     @Override

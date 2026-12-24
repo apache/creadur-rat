@@ -80,7 +80,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInfo;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -192,6 +194,45 @@ public class ReporterTest {
             actual.put(licenseCategory, statistic.getLicenseCategoryCount(licenseCategory));
         }
         assertThat(actual).isEqualTo(expected);
+    }
+
+    @Test
+    @DisabledOnOs(value = WINDOWS, disabledReason = "creating symbolic links needs a privilege on Windows")
+    void brokenSymbolicLinkDoesNotStopTheRun(@TempDir final Path directory) throws Exception {
+        // "broken" sorts before "unlicensed.java", so the walk meets it first
+        Files.createSymbolicLink(directory.resolve("broken"), Path.of("missing"));
+        Files.writeString(directory.resolve("unlicensed.java"), "class Unlicensed {}");
+        final ReportConfiguration configuration = new ReportConfiguration();
+        configuration.setFrom(Defaults.builder().build());
+        final DocumentName name = DocumentName.builder(directory.toFile()).build();
+        configuration.addSource(new DirectoryWalker(new FileDocument(name, directory.toFile(),
+                configuration.getDocumentExcluder(name))));
+
+        final ClaimStatistic statistic = new Reporter(configuration).execute().getStatistic();
+
+        assertThat(statistic.getCounter(ClaimStatistic.Counter.IGNORED)).isEqualTo(1);
+        assertThat(statistic.getCounter(ClaimStatistic.Counter.UNAPPROVED)).isEqualTo(1);
+    }
+
+    @Test
+    @Timeout(60)
+    @DisabledOnOs(value = WINDOWS, disabledReason = "creating symbolic links needs a privilege on Windows")
+    void symbolicLinkCyclesAreNotFollowed(@TempDir final Path directory) throws Exception {
+        final Path nested = Files.createDirectory(directory.resolve("nested"));
+        Files.createSymbolicLink(directory.resolve("self1"), Path.of("."));
+        Files.createSymbolicLink(directory.resolve("self2"), Path.of("."));
+        Files.createSymbolicLink(nested.resolve("parent"), Path.of(".."));
+        Files.writeString(directory.resolve("unlicensed.java"), "class Unlicensed {}");
+        final ReportConfiguration configuration = new ReportConfiguration();
+        configuration.setFrom(Defaults.builder().build());
+        final DocumentName name = DocumentName.builder(directory.toFile()).build();
+        configuration.addSource(new DirectoryWalker(new FileDocument(name, directory.toFile(),
+                configuration.getDocumentExcluder(name))));
+
+        final ClaimStatistic statistic = new Reporter(configuration).execute().getStatistic();
+
+        assertThat(statistic.getCounter(ClaimStatistic.Counter.IGNORED)).isEqualTo(3);
+        assertThat(statistic.getCounter(ClaimStatistic.Counter.UNAPPROVED)).isEqualTo(1);
     }
 
     @Test
