@@ -68,6 +68,9 @@ in order to be properly linked in site reports.
     </release>
     -->
     <release version="0.19-SNAPSHOT" date="xxxx-yy-zz" description="Current SNAPSHOT - release to be done">
+      <action issue="RAT-616" type="update" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        GitHub CI no longer builds with JDK 20, and builds on macOS with JDK 27 only.
+      </action>
       <action issue="RAT-238" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         A broken symbolic link found while walking a directory no longer stops the run, which left the remaining files unchecked while the command line could still exit successfully. Broken links, and links that lead back to a directory containing them, are now ignored with a warning.
       </action>
