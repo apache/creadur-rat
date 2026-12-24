@@ -24,18 +24,19 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.IntPredicate;
 import java.util.function.Predicate;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 
-import org.apache.commons.lang3.CharUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.rat.api.EnvVar;
 import org.apache.rat.config.exclusion.ExclusionUtils;
@@ -44,10 +45,8 @@ import org.apache.rat.document.DocumentName;
 import org.apache.rat.document.DocumentName.FSInfo;
 import org.apache.rat.document.DocumentNameMatcher;
 import org.apache.rat.utils.DefaultLog;
-import org.apache.rat.utils.Log;
 import org.codehaus.plexus.util.MatchPatterns;
 
-import static java.lang.String.format;
 import static org.apache.rat.config.exclusion.ExclusionUtils.NEGATION_PREFIX;
 
 /**
@@ -65,20 +64,8 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
     private static final String ESCAPED_NEGATION = "\\!";
     /** The slash string */
     private static final String SLASH = "/";
-    /** A POSIX class in a bracket expression, such as {@code [:digit:]} */
-    private static final String POSIX_CLASS = "\\[:(alnum|alpha|blank|cntrl|digit|graph|lower|print|punct|space|upper|xdigit):]";
-    /** A bracket expression: an optional negation, and the items; a POSIX class can only follow a "-" that comes first */
-    private static final Pattern BRACKET = Pattern.compile("\\[([!^]?+)((?:]|-" + POSIX_CLASS + ")?+(?:(?<!-)" + POSIX_CLASS
-            + "|\\\\.|(?!\\[:)[^]\\\\])*+)]", Pattern.DOTALL);
-    /**
-     * An item of a bracket expression: a POSIX class, a character or a range. If a range ends with a non-ASCII character,
-     * the next item starts with that character, because git compares bytes and only the first one belongs to the range.
-     * A byte that isn't valid UTF-8 is read as U+FFFD, and the range includes it.
-     */
-    private static final Pattern BRACKET_ITEM = Pattern.compile(POSIX_CLASS
-            + "|\\\\?(.)(?:-\\\\?(?=(.))[\\p{ASCII}\\x{fffd}]?)?", Pattern.DOTALL);
-    /** A regex that matches nothing */
-    private static final String NOTHING = "(?!)";
+    /** The start of a bracket expression */
+    private static final String BRACKET = "[";
 
     /**
      * Constructs a file processor that processes a {@code .gitignore} file and ignores any lines starting with {@value #COMMENT_PREFIX}.
@@ -87,22 +74,47 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
         super(IGNORE_FILE, COMMENT_PREFIX, true);
     }
 
-    private MatcherSet processGlobalIgnore(final Consumer<MatcherSet> matcherSetConsumer, final DocumentName root, final DocumentName globalGitIgnore) {
+    /**
+     * Creates the MatcherSet for the entries of a gitignore file. The glob matcher compares brackets literally, so an entry
+     * with a bracket expression gets a {@link RangePredicate}.
+     * @param matcherSetConsumer the consumer to add the custom matcher sets to.
+     * @param entries the entries of the file.
+     * @param documentName the name of the file.
+     * @param directory the directory that the entries are relative to.
+     * @param displayName the name to display for the file.
+     * @return A matcher set based on the entries.
+     */
+    MatcherSet processEntries(final Consumer<MatcherSet> matcherSetConsumer, final Iterator<String> entries, final DocumentName documentName,
+                              final DocumentName directory, final DocumentName displayName) {
         final MatcherSet.Builder matcherSetBuilder = new MatcherSet.Builder();
         final List<String> iterable = new ArrayList<>();
-        ExclusionUtils.asIterator(globalGitIgnore.asFile(), commentFilter)
-                .map(entry -> modifyEntry(matcherSetConsumer, root, entry).orElse(null))
-                .filter(Objects::nonNull)
-                .map(entry -> ExclusionUtils.qualifyPattern(root, entry))
-                .forEachRemaining(iterable::add);
+        // the global gitignore isn't in the directory that its entries are relative to, so a RangePredicate needs that directory
+        entries.forEachRemaining(entry -> modifyEntry(matcherSetConsumer, entry.contains(BRACKET) ? directory : documentName, entry).ifPresent(pattern -> {
+            if (!pattern.contains(BRACKET)) {
+                iterable.add(ExclusionUtils.qualifyPattern(directory, pattern));
+            } else if (entry.startsWith(NEGATION_PREFIX)) { // not the pattern, as "\!" is an escaped "!"
+                matcherSetBuilder.addIncluded(new DocumentNameMatcher(pattern, new RangePredicate(pattern.substring(1), directory)));
+            } else {
+                matcherSetBuilder.addExcluded(new DocumentNameMatcher(pattern, new RangePredicate(pattern, directory)));
+            }
+        }));
 
         Set<String> included = new HashSet<>();
         Set<String> excluded = new HashSet<>();
         MatcherSet.Builder.segregateList(excluded, included, iterable);
-        DocumentName displayName = DocumentName.builder(root).setName("global gitignore").build();
         matcherSetBuilder.addExcluded(displayName, excluded);
         matcherSetBuilder.addIncluded(displayName, included);
         return matcherSetBuilder.build();
+    }
+
+    private MatcherSet processFile(final Consumer<MatcherSet> matcherSetConsumer, final DocumentName root, final DocumentName documentName) {
+        return processEntries(matcherSetConsumer, ExclusionUtils.asIterator(documentName.asFile(), commentFilter), documentName,
+                documentName.getBaseDocumentName(), DocumentName.builder(root).setName(documentName.getName()).build());
+    }
+
+    private MatcherSet processGlobalIgnore(final Consumer<MatcherSet> matcherSetConsumer, final DocumentName root, final DocumentName globalGitIgnore) {
+        return processEntries(matcherSetConsumer, ExclusionUtils.asIterator(globalGitIgnore.asFile(), commentFilter), globalGitIgnore,
+                root, DocumentName.builder(root).setName("global gitignore").build());
     }
 
     @Override
@@ -110,7 +122,7 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
       if (root.equals(documentName.getBaseDocumentName())) {
           Optional<File> globalGitIgnore = globalGitIgnore();
           List<MatcherSet> matcherSets = new ArrayList<>();
-          matcherSets.add(super.process(matcherSetConsumer, root, documentName));
+          matcherSets.add(processFile(matcherSetConsumer, root, documentName));
           if (globalGitIgnore.isPresent()) {
               DefaultLog.getInstance().info(String.format("Default global gitignore found: %s", globalGitIgnore.get()));
               LevelBuilder levelBuilder = getLevelBuilder(Integer.MAX_VALUE);
@@ -119,7 +131,7 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
           }
           return MatcherSet.merge(matcherSets);
       } else {
-          return super.process(matcherSetConsumer, root, documentName);
+          return processFile(matcherSetConsumer, root, documentName);
       }
     }
 
@@ -127,7 +139,6 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
      * Convert the string entry.
      * If the string ends with a slash an {@link DocumentNameMatcher#and} is constructed from a directory check and the file
      * name matcher. In this case an empty Optional is returned.
-     * If the string contains a bracket expression a custom matcher is constructed and an empty Optional is returned.
      * If the string starts with {@value ExclusionUtils#NEGATION_PREFIX} then the entry is placed in the include list, otherwise
      * the entry is placed in the exclude list and the name of the check returned.
      * @param documentName The name of the document being processed.
@@ -156,150 +167,28 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
         // otherwise the pattern can match both files and directories.
         if (pattern.endsWith(SLASH)) {
             pattern = pattern.substring(0, pattern.length() - 1);
+            String name = prefix ? NEGATION_PREFIX + pattern : pattern;
             DocumentNameMatcher nameMatcher;
-            if (pattern.contains("[")) {
-                nameMatcher = bracketMatcher(documentName, pattern, prefix);
+            if (pattern.contains(BRACKET)) {
+                nameMatcher = new DocumentNameMatcher(name, new RangePredicate(pattern, documentName.getBaseDocumentName()));
             } else {
-                String name = prefix ? NEGATION_PREFIX + pattern : pattern;
                 DocumentName matcherPattern = DocumentName.builder(documentName).setName(name.replace(SLASH, documentName.getDirectorySeparator()))
                         .build();
                 nameMatcher = new DocumentNameMatcher(name, MatchPatterns.withSeparator(documentName.getDirectorySeparator(),
                         matcherPattern.localized(documentName.getDirectorySeparator())));
             }
-            addMatcher(matcherSetConsumer, prefix,
-                    DocumentNameMatcher.and(new DocumentNameMatcher("isDirectory", File::isDirectory), nameMatcher));
-            return Optional.empty();
-        }
-        if (pattern.contains("[")) {
-            addMatcher(matcherSetConsumer, prefix, bracketMatcher(documentName, pattern, prefix));
+            DocumentNameMatcher matcher = DocumentNameMatcher.and(new DocumentNameMatcher("isDirectory", File::isDirectory), nameMatcher);
+
+            MatcherSet.Builder builder = new MatcherSet.Builder();
+            if (prefix) {
+                builder.addIncluded(matcher);
+            } else {
+                builder.addExcluded(matcher);
+            }
+            matcherSetConsumer.accept(builder.build());
             return Optional.empty();
         }
         return Optional.of(prefix ? NEGATION_PREFIX + pattern : pattern);
-    }
-
-    private static void addMatcher(final Consumer<MatcherSet> matcherSetConsumer, final boolean reInclude, final DocumentNameMatcher matcher) {
-        MatcherSet.Builder builder = new MatcherSet.Builder();
-        matcherSetConsumer.accept((reInclude ? builder.addIncluded(matcher) : builder.addExcluded(matcher)).build());
-    }
-
-    /**
-     * Creates the matcher for a pattern with a bracket expression, such as {@code *.[oa]}, as the glob matcher compares
-     * brackets literally.
-     * @param documentName the name of the document being processed.
-     * @param glob the gitignore pattern.
-     * @param reInclude {@code true} if the pattern re-includes files.
-     * @return the matcher.
-     */
-    private static DocumentNameMatcher bracketMatcher(final DocumentName documentName, final String glob, final boolean reInclude) {
-        String name = reInclude ? NEGATION_PREFIX + glob : glob;
-        String separator = documentName.getDirectorySeparator();
-        String baseName = documentName.getBaseDocumentName().getName();
-        String directory = baseName.endsWith(separator) ? baseName : baseName + separator;
-        Pattern regex = Pattern.compile(toRegex(glob, reInclude, documentName.isCaseSensitive()));
-        Predicate<DocumentName> predicate = candidate -> {
-            boolean result = candidate.getName().regionMatches(!documentName.isCaseSensitive(), 0, directory, 0, directory.length())
-                    && regex.matcher(candidate.getName().substring(directory.length()).replace(separator, SLASH)).matches();
-            if (result && DefaultLog.getInstance().isEnabled(Log.Level.DEBUG)) {
-                DefaultLog.getInstance().debug(directory + name + " match " + candidate.getName());
-            }
-            return result;
-        };
-        return new DocumentNameMatcher(name, predicate);
-    }
-
-    /**
-     * Translates a pattern with a bracket expression to a regex.
-     * @param glob the gitignore pattern.
-     * @param reInclude {@code true} if the pattern re-includes files.
-     * @param caseSensitive {@code false} to ignore the case.
-     * @return the regex.
-     */
-    private static String toRegex(final String glob, final boolean reInclude, final boolean caseSensitive) {
-        StringBuilder sb = new StringBuilder(caseSensitive ? "(?s)" : "(?si)");
-        Matcher bracket = BRACKET.matcher(glob);
-        // git compares bytes, so there "?" or a bracket never matches a whole non-ASCII character;
-        // a re-including pattern may match one, so that RAT scans a file too many rather than too few
-        String single = reInclude ? "[^/]" : "[^/\\x80-\\x{10ffff}]";
-        // each "*" is an atomic group up to the next "*" or "/", and each "**/" one up to the next "**/",
-        // as many of them would backtrack for too long
-        boolean starOpen = false;
-        boolean starsOpen = false;
-        int i = 0;
-        while (i < glob.length()) {
-            char c = glob.charAt(i);
-            boolean segmentStart = i == 0 || glob.charAt(i - 1) == '/';
-            if (segmentStart && glob.startsWith("**/", i)) {
-                sb.append(starsOpen ? ")" : "").append("(?>(?:.*?/)??");
-                starsOpen = true;
-                i += 3;
-            } else if (segmentStart && glob.substring(i).equals("**")) {
-                sb.append(".*");
-                i += 2;
-            } else if (c == '*') {
-                sb.append(starOpen ? ")" : "").append("(?>[^/]*?");
-                starOpen = true;
-                i++;
-            } else if (c == '?') {
-                sb.append(single);
-                i++;
-            } else if (c == '/') {
-                if (segmentStart || i == glob.length() - 1) {
-                    // like git, an empty segment matches nothing
-                    return NOTHING;
-                }
-                sb.append(starOpen ? "(?![^/]))/" : "/");
-                starOpen = false;
-                i++;
-            } else if (c == '[') {
-                if (!bracket.region(i, glob.length()).lookingAt()) {
-                    return NOTHING;
-                }
-                sb.append("(?=").append(single).append(')').append(characterClass(!bracket.group(1).isEmpty(), bracket.group(2)));
-                i = bracket.end();
-            } else {
-                if (c == '\\' && ++i == glob.length()) {
-                    // like git, a trailing backslash matches nothing
-                    return NOTHING;
-                }
-                sb.append(quote(glob.charAt(i)));
-                i++;
-            }
-        }
-        return sb.append(starOpen ? "(?![^/]))" : "").append(starsOpen ? "\\z)" : "").toString();
-    }
-
-    /**
-     * Translates a bracket expression to a character class.
-     * @param negated {@code true} if the bracket expression starts with {@code !} or {@code ^}.
-     * @param items the items of the bracket expression.
-     * @return the character class.
-     */
-    private static String characterClass(final boolean negated, final String items) {
-        StringBuilder sb = new StringBuilder();
-        Matcher item = BRACKET_ITEM.matcher(items);
-        while (item.find()) {
-            if (item.group(1) != null) {
-                sb.append("\\p{").append("xdigit".equals(item.group(1)) ? "XDigit" : StringUtils.capitalize(item.group(1))).append('}');
-            } else {
-                String first = item.group(2);
-                String last = Objects.toString(item.group(3), first);
-                // like git, a range that runs backwards matches only its first character
-                sb.append(quote(first.charAt(0)));
-                if (first.charAt(0) < last.charAt(0)) {
-                    sb.append('-').append(quote(last.charAt(0)));
-                }
-            }
-        }
-        return (negated ? "[^" : "[") + sb + "]";
-    }
-
-    /**
-     * Quotes a character for a regex.
-     * @param c the character.
-     * @return the quoted character.
-     */
-    private static String quote(final char c) {
-        return CharUtils.isAsciiAlphanumeric(c) || !CharUtils.isAscii(c) ? String.valueOf(c) : format("\\x%02x", (int) c);
     }
 
     /**
@@ -360,6 +249,227 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
         // a configured but missing file yields an empty ignore (no fall back to the default),
         // matching git behavior
         return new GitConfig().coreExcludesFile().filter(File::isFile);
+    }
+
+    /**
+     * Matches the names for a pattern with a bracket expression, such as {@code *.[oa]}. Like git, it compares bytes, so
+     * {@code ?} and a bracket expression match one byte of a non-ASCII character.
+     */
+    static final class RangePredicate implements Predicate<DocumentName> {
+        /** The number of values that a byte can have. */
+        private static final int BYTE_VALUES = 256;
+        /** The last ASCII character. */
+        private static final int DELETE = 127;
+        /** The base of hexadecimal numbers. */
+        private static final int HEX = 16;
+        /** The character classes, such as {@code [:digit:]}, with a test for the ASCII characters in them. */
+        private static final Map<String, IntPredicate> CLASSES = Map.ofEntries(
+                Map.entry("alnum", Character::isLetterOrDigit),
+                Map.entry("alpha", Character::isLetter),
+                Map.entry("blank", c -> c == ' ' || c == '\t'),
+                Map.entry("cntrl", Character::isISOControl),
+                Map.entry("digit", Character::isDigit),
+                Map.entry("graph", c -> c > ' ' && c < DELETE),
+                Map.entry("lower", Character::isLowerCase),
+                Map.entry("print", c -> c >= ' ' && c < DELETE),
+                Map.entry("punct", c -> c > ' ' && c < DELETE && !Character.isLetterOrDigit(c)),
+                Map.entry("space", c -> " \t\n\r".indexOf(c) >= 0),
+                Map.entry("upper", Character::isUpperCase),
+                Map.entry("xdigit", c -> Character.digit(c, HEX) >= 0));
+        /** The step for {@code *}: any number of bytes, but no slash. */
+        private static final BitSet STAR = new BitSet();
+        /** The step for {@code **} before a slash or at the end: any number of directories. */
+        private static final BitSet DIRECTORIES = new BitSet();
+
+        /** The pattern, relative to the base directory. */
+        private final String pattern;
+        /** The directory that the pattern is relative to. */
+        private final DocumentName basedir;
+        /** The steps of the pattern: {@link #STAR}, {@link #DIRECTORIES} or the values that the next byte can have. */
+        private final List<BitSet> steps;
+
+        RangePredicate(final String pattern, final DocumentName basedir) {
+            this.pattern = pattern;
+            this.basedir = basedir;
+            this.steps = parse(toBytes(pattern), basedir.isCaseSensitive());
+        }
+
+        @Override
+        public String toString() {
+            return basedir.getName() + basedir.getDirectorySeparator() + pattern;
+        }
+
+        @Override
+        public boolean test(final DocumentName documentName) {
+            String separator = basedir.getDirectorySeparator();
+            String name = documentName.getName();
+            // the name of a root directory ends with the separator
+            int start = StringUtils.removeEnd(basedir.getName(), separator).length();
+            boolean result = name.regionMatches(!basedir.isCaseSensitive(), 0, basedir.getName(), 0, start) && name.startsWith(separator, start)
+                    && matches(toBytes(name.substring(start + 1).replace(separator, SLASH)));
+            return DocumentNameMatcher.logMatch(result, this, documentName);
+        }
+
+        /**
+         * Converts a text to a string with one character for each of its UTF-8 bytes.
+         * @param text the text.
+         * @return the converted text.
+         */
+        private static String toBytes(final String text) {
+            return new String(text.getBytes(StandardCharsets.UTF_8), StandardCharsets.ISO_8859_1);
+        }
+
+        /**
+         * Matches a name step by step. On a mismatch, the last {@code *} takes one more byte, or else the last {@code **} takes
+         * one more directory. Going back any further can't help, so this stays fast for patterns with many of them.
+         * @param name the name, relative to the base directory.
+         * @return {@code true} if the pattern matches the name.
+         */
+        private boolean matches(final String name) {
+            int step = 0;
+            int position = 0;
+            int afterStar = -1;
+            int starEnd = 0;
+            int afterDirectories = -1;
+            int directoriesEnd = 0;
+            while (position < name.length()) {
+                BitSet current = step < steps.size() ? steps.get(step) : null;
+                if (current == DIRECTORIES) {
+                    afterDirectories = ++step;
+                    directoriesEnd = position;
+                } else if (current == STAR) {
+                    afterStar = ++step;
+                    starEnd = position;
+                } else if (current != null && current.get(name.charAt(position))) {
+                    step++;
+                    position++;
+                } else if (afterStar >= 0 && name.charAt(starEnd) != '/') {
+                    step = afterStar;
+                    position = ++starEnd;
+                } else if (afterDirectories >= 0 && name.indexOf('/', directoriesEnd) >= 0) {
+                    step = afterDirectories;
+                    directoriesEnd = name.indexOf('/', directoriesEnd) + 1;
+                    position = directoriesEnd;
+                } else {
+                    return false;
+                }
+            }
+            while (step < steps.size() && steps.get(step) == STAR) {
+                step++;
+            }
+            return step == steps.size();
+        }
+
+        /**
+         * Splits a pattern into steps.
+         * @param glob the pattern.
+         * @param caseSensitive {@code false} to ignore the case of ASCII letters.
+         * @return the steps. If the pattern isn't valid, there is one step that no byte matches.
+         */
+        private static List<BitSet> parse(final String glob, final boolean caseSensitive) {
+            List<BitSet> result = new ArrayList<>();
+            int i = 0;
+            while (i < glob.length()) {
+                boolean segmentStart = i == 0 || glob.charAt(i - 1) == '/';
+                int end = i;
+                while (glob.startsWith("*", end)) {
+                    end++;
+                }
+                if (segmentStart && end > i + 1 && (end == glob.length() || glob.charAt(end) == '/')) {
+                    result.add(DIRECTORIES);
+                    // "**" at the end also needs a name, as "**/*" does
+                    i = end == glob.length() ? end - 1 : end + 1;
+                } else if (end > i) {
+                    result.add(STAR);
+                    i = end;
+                } else {
+                    BitSet bytes = new BitSet(BYTE_VALUES);
+                    i = parseByte(glob, i, bytes, caseSensitive);
+                    if (i < 0) {
+                        return List.of(new BitSet());
+                    }
+                    result.add(bytes);
+                }
+            }
+            return result;
+        }
+
+        /**
+         * Reads the part of a pattern that matches one byte.
+         * @param glob the pattern.
+         * @param start the index of the part.
+         * @param bytes receives the values that the byte can have.
+         * @param caseSensitive {@code false} to ignore the case of ASCII letters.
+         * @return the index after the part, or -1 if the part isn't valid.
+         */
+        private static int parseByte(final String glob, final int start, final BitSet bytes, final boolean caseSensitive) {
+            char c = glob.charAt(start);
+            boolean negated = glob.startsWith("[!", start) || glob.startsWith("[^", start);
+            int end = start + 1;
+            if (c == '[') {
+                end = parseBracket(glob, negated ? end + 1 : end, bytes);
+            } else if (c == '?') {
+                bytes.set(0, BYTE_VALUES);
+            } else if (c != '\\') {
+                bytes.set(c);
+            } else if (end < glob.length()) {
+                bytes.set(glob.charAt(end++));
+            }
+            for (char lower = 'a'; !caseSensitive && lower <= 'z'; lower++) {
+                char upper = Character.toUpperCase(lower);
+                if (bytes.get(lower) || bytes.get(upper)) {
+                    bytes.set(lower);
+                    bytes.set(upper);
+                }
+            }
+            if (negated) {
+                bytes.flip(0, BYTE_VALUES);
+            }
+            if (c == '[' || c == '?') {
+                bytes.clear('/');
+            }
+            return end;
+        }
+
+        /**
+         * Reads the items of a bracket expression.
+         * @param glob the pattern.
+         * @param start the index of the first item, which can be a "]".
+         * @param bytes receives the items.
+         * @return the index after the closing "]", or -1 if the bracket expression isn't valid.
+         */
+        private static int parseBracket(final String glob, final int start, final BitSet bytes) {
+            int rangeStart = -1;
+            int close = -1;
+            int i = start;
+            while (i == start || !glob.startsWith("]", i)) {
+                if (close < i) {
+                    close = glob.indexOf(']', i);
+                }
+                if (close < 0) {
+                    return -1;
+                }
+                if (glob.startsWith("[:", i) && close > i + 2 && glob.charAt(close - 1) == ':') {
+                    IntPredicate characterClass = CLASSES.get(glob.substring(i + 2, close - 1));
+                    if (characterClass == null) {
+                        return -1;
+                    }
+                    IntStream.rangeClosed(0, DELETE).filter(characterClass).forEach(bytes::set);
+                    rangeStart = -1;
+                    i = close;
+                } else {
+                    boolean range = rangeStart >= 0 && glob.startsWith("-", i) && !glob.startsWith("]", i + 1);
+                    i += range ? 1 : 0;
+                    i += glob.startsWith("\\", i) ? 1 : 0;
+                    char c = glob.charAt(i);
+                    // a range that runs backwards adds nothing
+                    bytes.set(range ? Math.min(rangeStart, c + 1) : c, c + 1);
+                    rangeStart = range ? -1 : c;
+                }
+                i++;
+            }
+            return i + 1;
+        }
     }
 
     /**

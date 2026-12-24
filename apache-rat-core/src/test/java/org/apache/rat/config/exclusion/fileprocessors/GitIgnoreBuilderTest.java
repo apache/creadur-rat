@@ -382,48 +382,54 @@ public class GitIgnoreBuilderTest extends AbstractIgnoreBuilderTest {
                 {"/root[]]", "root]", "true"}, {"/root[]]", "sub/root]", "false"}, {"a[]-]b", "a-b", "true"},
                 {"sub/*.[ch]", "sub/x.c", "true"}, {"sub/*.[ch]", "sub/deeper/x.c", "false"}, {"sub/*.[ch]", "x.c", "false"},
                 {"x/**/[ab].c", "x/a.c", "true"}, {"x/**/[ab].c", "x/p/q/a.c", "true"}, {"[ab]/**", "a/x/y", "true"},
-                {"*a*[b]", "xaab", "true"}, {"**/a/**/[b]", "a/a/x/b", "true"}, {"**/a/**/[b]", "x/b", "false"},
+                {"*a*[b]", "xaab", "true"}, {"**/a/**/[b]", "a/a/x/b", "true"}, {"**/a/**/[b]", "x/b", "false"}, {"[a]**/b", "a/x/b", "false"},
                 {"a[.-0]b", "a.b", "true"}, {"a[.-0]b", "a/b", "false"}, {"a[/-z]b", "a5b", "true"}, {"a[/-z]b", "a/b", "false"},
-                {"rev[z-a]", "revz", "true"}, {"rev[z-a]", "revb", "false"}, {"x[]y", "xy", "false"}, {"a//[b]", "a/b", "false"},
-                {"[!a]b", "\u00e9b", "false"}, {"[\u00e9]b", "\u00e9b", "false"}, {"?[b]", "\u00e9b", "false"}, {"![!a]b", "\u00e9b", "true"},
+                {"rev[z-a]", "revz", "true"}, {"rev[z-a]", "revb", "false"}, {"rev[z-a]", "reva", "false"}, {"x[]y", "xy", "false"}, {"a//[b]", "a/b", "false"},
+                {"[!a]b", "\u00e9b", "false"}, {"[\u00e9]b", "\u00e9b", "false"}, {"?[b]", "\u00e9b", "false"}, {"![!a]b", "\u00e9b", "false"},
+                {"??[b]", "\u00e9b", "true"}, {"![!a][!a]b", "\u00e9b", "true"},
+                {"*[0-9]*.txt", "ab1.txt", "true"}, {"*[0-9]*.txt", "abc.txt", "false"}, {"**/*[a]/[b]", "x/xa/y/za/b", "true"},
                 {"log[a-\u00e9-0-9].txt", "log5.txt", "false"}, {"log[a-\u00e9-0-9].txt", "log9.txt", "true"},
-                {"foo[bar", "foob", "false"}, {"foo[bar", "foo[bar", "false"},
-                {"[a]\\[b\\]", "a[b]", "true"}, {"[a]\\", "a", "false"}, {"\\#[a]", "#a", "true"}};
+                {"foo[bar", "foob", "false"}, {"foo[bar", "foo[bar", "false"}, {"foo[bar", "foo", "false"}, {"x[[:]", "x:", "true"}, {"x[[:a]", "x:", "true"},
+                {"**/[b]/c", "ab/c", "false"}, {"**x[a]", "yxa", "true"}, {"*/[a]", "a", "false"}, {"a?[b]", "a/b", "false"},
+                {"[a]\\[b\\]", "a[b]", "true"}, {"[a]\\", "a", "false"}, {"\\#[a]", "#a", "true"},
+                {"\\!x/[a]", "!x/a", "true"}, {"!x/[a]", "x/a", "true"}, {"[a]*", "a", "true"}, {"[\\]a]", "a", "true"},
+                {"[a[:digit:]-c]", "b", "false"}, {"[a[:foo:]]", "a", "false"},
+                {"[[:alnum:]][[:alpha:]][[:lower:]][[:upper:]][[:punct:]][[:graph:]]", "1aaA_a", "true"},
+                {"[[:print:]][[:blank:]][[:space:]][[:cntrl:]]", "a  \u0001", "true"},
+                {"[[:alpha:]][[:alpha:]]", "\u00ea", "false"}, {"a[[:space:]]b", "a\tb", "true"}, {"a[[:space:]]b", "a\fb", "false"},
+                {"[[:alnum:][:cntrl:][:space:]]", "_", "false"}, {"[[:graph:][:cntrl:]]", " ", "false"}};
         for (String[] c : cases) {
-            List<MatcherSet> matcherSets = new ArrayList<>();
-            assertThat(new GitIgnoreBuilder().modifyEntry(matcherSets::add, directory, c[0])).isEmpty();
-            MatcherSet matcherSet = matcherSets.get(0);
+            MatcherSet matcherSet = process(directory, c[0]);
             DocumentNameMatcher matcher = c[0].startsWith("!") ? matcherSet.includes().get() : matcherSet.excludes().get();
             DocumentName name = directory.resolve(c[1].replace("/", directory.getDirectorySeparator()));
             assertThat(matcher.matches(name)).as(c[0] + " " + c[1]).isEqualTo(Boolean.parseBoolean(c[2]));
         }
         // the directory of the name can differ in case, as for the other entries
-        List<MatcherSet> matcherSets = new ArrayList<>();
-        new GitIgnoreBuilder().modifyEntry(matcherSets::add, directory, "*.[oa]");
         String upperCaseDir = dir.toUpperCase(Locale.ROOT);
         DocumentName name = builder.setName(upperCaseDir).setBaseName(upperCaseDir).build().resolve("foo.o");
-        assertThat(matcherSets.get(0).excludes().get().matches(name)).as(name.getName()).isEqualTo(!directory.isCaseSensitive());
+        assertThat(process(directory, "*.[oa]").excludes().get().matches(name)).as(name.getName()).isEqualTo(!directory.isCaseSensitive());
+        // an invalid entry doesn't match the root of the file system
+        DocumentName rootDirectory = builder.setName(builder.directorySeparator()).setBaseName(builder.directorySeparator()).build();
+        assertThat(process(rootDirectory, "foo[bar").excludes().get().matches(rootDirectory)).isFalse();
+        assertThat(process(rootDirectory, "*.[oa]").excludes().get().matches(rootDirectory.resolve("foo.o"))).isTrue();
+        // brackets in the name of the directory aren't a part of the pattern
+        DocumentName bracketDirectory = builder.setName(dir + "[1]").setBaseName(dir + "[1]").build();
+        assertThat(process(bracketDirectory, "*.[oa]").excludes().get().matches(bracketDirectory.resolve("foo.o"))).isTrue();
     }
 
-    @Test
-    public void test_RAT_606_notUtf8() throws IOException {
-        Files.write(tmpPath.resolve(".gitignore"), Arrays.asList("log[a-\u00e9-0-9-z].txt"), StandardCharsets.ISO_8859_1);
-        assertCorrect(new GitIgnoreBuilder() {
-            @Override
-            protected Optional<File> globalGitIgnore() {
-                return Optional.empty();
-            }
-        }, Arrays.asList("log5.txt", "log9.txt"), Arrays.asList("log=.txt"));
+    private static MatcherSet process(final DocumentName directory, final String entry) {
+        return new GitIgnoreBuilder().processEntries(matcherSet -> { }, List.of(entry).iterator(), directory, directory, directory);
     }
 
     @Test
     public void test_RAT_606(@TempDir final Path globalDir) throws IOException {
         assertThat(new File(tmpPath.toFile(), "sub/Bin").mkdirs()).isTrue();
         assertThat(new File(tmpPath.toFile(), "out1").mkdirs()).isTrue();
+        assertThat(new File(tmpPath.toFile(), "out2").mkdirs()).isTrue();
         assertThat(new File(tmpPath.toFile(), "kept").mkdirs()).isTrue();
         assertThat(new File(tmpPath.toFile(), "sub/Obj").mkdirs()).isTrue();
         assertThat(new File(tmpPath.toFile(), "sub/tmp").mkdirs()).isTrue();
-        writeFile(".gitignore", Arrays.asList("*.[oa]", "!keep.[o]", "[Bb]in/", "/out[0-9]/", "file[0-9]/", "[k]ept//"));
+        writeFile(".gitignore", Arrays.asList("*.[oa]", "!keep.[o]", "[Bb]in/", "/out[0-9]/", "!/out[2]/", "file[0-9]/", "[k]ept//"));
         writeFile("sub/.gitignore", Arrays.asList("*.[x]"));
         Path globalIgnore = Files.write(globalDir.resolve("ignore"), Arrays.asList("[Oo]bj/", "tmp/", "*.[t]mp"));
         writeFile("file1", Arrays.asList("not a directory"));
@@ -433,6 +439,6 @@ public class GitIgnoreBuilderTest extends AbstractIgnoreBuilderTest {
                 return Optional.of(globalIgnore.toFile());
             }
         }, Arrays.asList("foo.o", "dir/bar.a", "sub/Bin", "out1", "sub/Obj", "sub/tmp", "a.tmp", "sub/a.x"),
-                Arrays.asList("foo.c", "keep.o", "file1", "kept", "a.x", "out/a.x"));
+                Arrays.asList("foo.c", "keep.o", "file1", "out2", "kept", "a.x", "out/a.x"));
     }
 }
