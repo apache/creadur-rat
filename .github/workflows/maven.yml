@@ -94,5 +94,18 @@ jobs:
           path: |
             **/target/surefire-reports
 
+      # The site build includes the aggregated Javadoc, so one job builds the site
+      # and the other Linux jobs only the Javadoc: it is checked once with every JDK.
       - name: Build site
+        if: ${{ matrix.os == 'ubuntu-latest' && matrix.java == 21 }}
         run: ./mvnw -e -B -V -ntp site site:stage
+
+      - name: Build Javadoc
+        if: ${{ matrix.os == 'ubuntu-latest' && matrix.java != 21 }}
+        run: ./mvnw -e -B -V -ntp javadoc:aggregate
+
+      # The site build also runs the packaged apache-rat jar, which no test does.
+      # Jobs that skip the site run only that part.
+      - name: Run packaged jar
+        if: ${{ !(matrix.os == 'ubuntu-latest' && matrix.java == 21) }}
+        run: ./mvnw -e -B -V -ntp -pl apache-rat pre-site
