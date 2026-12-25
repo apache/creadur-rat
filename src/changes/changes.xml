@@ -68,6 +68,9 @@ in order to be properly linked in site reports.
     </release>
     -->
     <release version="0.19-SNAPSHOT" date="xxxx-yy-zz" description="Current SNAPSHOT - release to be done">
+      <action issue="RAT-615" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        A zip file with an entry compressed with zstd or xz, which RAT cannot decompress, no longer ends the run with an uncaught error. The archive is now reported with a warning and its entries are not checked.
+      </action>
       <action issue="RAT-511" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         Tar archives compressed with gzip or bzip2 (tar.gz, tar.bz2) are now decompressed and their entries checked, instead of being reported with "No Archiver found for the stream signature". A damaged archive is now reported with a warning and no longer stops the walk of the files around it.
       </action>
