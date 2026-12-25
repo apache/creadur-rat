@@ -18,6 +18,7 @@
  */
 package org.apache.rat.walker;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -31,10 +32,14 @@ import java.util.zip.ZipOutputStream;
 
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
 import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream;
+import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
+import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
+import org.apache.commons.compress.archivers.zip.ZipMethod;
 import org.apache.commons.compress.compressors.CompressorException;
 import org.apache.commons.compress.compressors.CompressorStreamFactory;
 import org.apache.rat.api.Document;
 import org.apache.rat.api.RatException;
+import org.apache.rat.document.DocumentName;
 import org.apache.rat.document.DocumentNameMatcher;
 import org.apache.rat.document.FileDocument;
 import org.apache.rat.testhelpers.TestingLog;
@@ -44,6 +49,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -189,5 +195,44 @@ class ArchiveWalkerTest {
         Files.write(file, Arrays.copyOf(Files.readAllBytes(file), 40));
 
         assertReportsNothingButAWarning(file);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ZipMethod.class, names = {"ZSTD", "XZ"})
+    void reportsNothingForZipWithUnsupportedCompression(final ZipMethod method) throws IOException, RatException {
+        assertReportsNothingButAWarning(createZip(ZipMethod.STORED, method));
+    }
+
+    @Test
+    void checksOtherEntriesWhenEntryWithUnsupportedCompressionIsExcluded() throws IOException, RatException {
+        Path file = createZip(ZipMethod.XZ, ZipMethod.STORED);
+
+        DocumentNameMatcher matcher = new DocumentNameMatcher("no xz",
+                (DocumentName name) -> !name.getName().endsWith("XZ.java"));
+        ArchiveWalker underTest = new ArchiveWalker(new FileDocument(file.toFile(), matcher));
+
+        assertThat(underTest.getDocuments()).extracting((Document d) -> d.getName().getShortName())
+                .containsExactly("STORED.java");
+    }
+
+    /**
+     * Creates a zip file with one entry for each compression method.
+     */
+    private Path createZip(final ZipMethod... methods) throws IOException {
+        Path file = directory.resolve("test.zip");
+        try (ZipArchiveOutputStream zip = new ZipArchiveOutputStream(file)) {
+            for (ZipMethod entryMethod : methods) {
+                // the content is not compressed, as the tests never read an entry that has to be decompressed
+                byte[] content = "class A {}".getBytes(StandardCharsets.UTF_8);
+                ZipArchiveEntry entry = new ZipArchiveEntry(entryMethod + ".java");
+                entry.setMethod(entryMethod.getCode());
+                entry.setSize(content.length);
+                entry.setCompressedSize(content.length);
+                entry.setCrc(0);
+                zip.addRawArchiveEntry(entry, new ByteArrayInputStream(content));
+            }
+        }
+
+        return file;
     }
 }
