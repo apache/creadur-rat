@@ -99,13 +99,15 @@ ${esc.hash}${esc.hash} \<${type.displayName}\>
 
 ${esc.hash}${esc.hash} Styling output
 
-RAT allows you to style the output as you see fit. Three stylesheets are included in the "rat" package.
+RAT allows you to style the output as you see fit. The "rat" [package](https://gitbox.apache.org/repos/asf?p=creadur-rat.git;a=tree;f=apache-rat-core/src/main/resources/org/apache/rat;hb=refs/heads/master) includes these stylesheets, among others.
 
 * The [default stylesheet](https://gitbox.apache.org/repos/asf/creadur-rat/blob/master/apache-rat-core/src/main/resources/org/apache/rat/plain-rat.xsl}plain-rat).
 
 * Lists only the files with [unapproved licenses]()https://gitbox.apache.org/repos/asf/creadur-rat/blob/master/apache-rat-core/src/main/resources/org/apache/rat/unapproved-licenses.xsl}unapproved-licenses).
 
 * List only files that are [missing headers](https://gitbox.apache.org/repos/asf/creadur-rat/blob/master/apache-rat-core/src/main/resources/org/apache/rat/missing-headers.xsl}missing-headers).
+
+* A report in [Markdown](https://gitbox.apache.org/repos/asf/creadur-rat/blob/master/apache-rat-core/src/main/resources/org/apache/rat/markdown.xsl).
 
 These stylesheets can be specified using options in the command line, Maven or Ant clients.
 
