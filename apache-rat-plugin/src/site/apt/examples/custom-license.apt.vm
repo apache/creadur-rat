@@ -37,6 +37,11 @@ Custom License Matchers
 
   The easiest solution for defining custom licenses is to use the <<<config>>> option. For this option write your custom configuration like you would for the command line and then include it. In the example below the custom configuration is called <<<myConfig.xml>>>
 
+  A license defined in a configuration file is approved only if its family is listed in the "approved"
+  section of a configuration file, or approved with <<<--license-families-approved>>> on the command
+  line or <<<licenseFamiliesApproved>>> in the plugin configuration.
+  This also applies to files added with <<<additionalLicenseFiles>>>.
+
 ------------------------------------------------------------------
   <build>
     <plugins>
