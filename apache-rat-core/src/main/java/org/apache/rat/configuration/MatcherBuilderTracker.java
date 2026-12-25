@@ -21,6 +21,7 @@ package org.apache.rat.configuration;
 import java.lang.reflect.InvocationTargetException;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -29,6 +30,9 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.text.WordUtils;
 import org.apache.rat.ConfigurationException;
 import org.apache.rat.Defaults;
+import org.apache.rat.config.parameters.ComponentType;
+import org.apache.rat.config.parameters.ConfigComponent;
+import org.apache.rat.config.parameters.DescriptionBuilder;
 import org.apache.rat.configuration.builders.AbstractBuilder;
 
 /**
@@ -57,7 +61,8 @@ public final class MatcherBuilderTracker {
 
     /**
      * Adds a builder to the tracker.
-     * If the {@code name} is null then the builder class name simple is used with the "Builder" suffix removed.
+     * If the {@code name} is blank then the simple class name of the builder is used with the "Builder" suffix removed. The
+     * name that the matcher declares with {@link ConfigComponent} is added as a second name, unless another builder has it.
      * @param className the Class name for the builder.
      * @param name the short name for the builder.
      */
@@ -92,11 +97,23 @@ public final class MatcherBuilderTracker {
     }
 
     /**
-     * Gets a collection of classes that are recognized as builders.
+     * Gets a collection of classes that are recognized as builders. A class with several names is contained once.
      * @return the collection of builder classes
      */
     public Collection<Class<? extends AbstractBuilder>> getClasses() {
-        return Collections.unmodifiableCollection(matcherBuilders.values());
+        return Collections.unmodifiableSet(new LinkedHashSet<>(matcherBuilders.values()));
+    }
+
+    /**
+     * Adds the builder under the name that its matcher declares with {@link ConfigComponent}, unless that name is taken.
+     * The annotation of a superclass does not count, as it names a different matcher.
+     * @param builder the class of the builder.
+     */
+    private void addDeclaredName(final Class<? extends AbstractBuilder> builder) {
+        ConfigComponent component = DescriptionBuilder.getBuiltClass(builder).getDeclaredAnnotation(ConfigComponent.class);
+        if (component != null && component.type() == ComponentType.MATCHER && StringUtils.isNotBlank(component.name())) {
+            matcherBuilders.putIfAbsent(component.name(), builder);
+        }
     }
 
     private void addBuilderImpl(final String className, final String name) {
@@ -125,6 +142,9 @@ public final class MatcherBuilderTracker {
                 workingName = WordUtils.uncapitalize(workingName);
             }
             matcherBuilders.put(workingName, candidate);
+            if (StringUtils.isBlank(name)) {
+                addDeclaredName(candidate);
+            }
         } else {
             throw new ConfigurationException("Class " + clazz.getName() + " does not extend " + AbstractBuilder.class);
         }
