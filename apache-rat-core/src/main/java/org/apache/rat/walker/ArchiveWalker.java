@@ -35,6 +35,9 @@ import org.apache.commons.compress.archivers.ArchiveEntry;
 import org.apache.commons.compress.archivers.ArchiveException;
 import org.apache.commons.compress.archivers.ArchiveInputStream;
 import org.apache.commons.compress.archivers.ArchiveStreamFactory;
+import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
+import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
+import org.apache.commons.compress.archivers.zip.ZipMethod;
 import org.apache.commons.compress.compressors.CompressorException;
 import org.apache.commons.compress.compressors.CompressorStreamFactory;
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream;
@@ -118,7 +121,17 @@ public class ArchiveWalker extends Walker {
     }
 
     /**
-     * Retrieves the documents from the archive. A file that is damaged or is not an archive is logged as a warning.
+     * Checks for a link in a tar archive. Its content is that of its target, which is another entry or not in the archive.
+     * @param entry the entry to check.
+     * @return {@code true} if the entry is a symbolic or a hard link.
+     */
+    private static boolean isLink(final ArchiveEntry entry) {
+        return entry instanceof TarArchiveEntry tarEntry && (tarEntry.isSymbolicLink() || tarEntry.isLink());
+    }
+
+    /**
+     * Retrieves the documents from the archive. A file that is damaged, is not an archive or needs a decompression
+     * library that RAT does not ship is logged as a warning.
      * @return A collection of documents that pass the file filter, empty if the content of the archive cannot be read.
      * @throws RatException if the file cannot be opened.
      */
@@ -129,11 +142,15 @@ public class ArchiveWalker extends Walker {
              ArchiveInputStream<? extends ArchiveEntry> input = new ArchiveStreamFactory().createArchiveInputStream(stream)) {
             ArchiveEntry entry;
             while ((entry = input.getNextEntry()) != null) {
-                if (!entry.isDirectory() && input.canReadEntryData(entry)) {
+                if (!entry.isDirectory() && !isLink(entry) && input.canReadEntryData(entry)) {
                     final DocumentName innerName = DocumentName.builder().setName(entry.getName())
                             .setBaseName(".").build();
                     final DocumentNameMatcher documentNameMatcher = getDocument().getNameMatcher();
                     if (documentNameMatcher.matches(innerName)) {
+                        if (entry instanceof ZipArchiveEntry zipEntry && zipEntry.getMethod() == ZipMethod.XZ.getCode()) {
+                            // the archive reader claims to support xz, but then fails with a NullPointerException
+                            throw new IOException("zip entries compressed with xz are not supported");
+                        }
                         ArchiveEntryName entryName = new ArchiveEntryName(getDocument().getName(), entry.getName());
                         ByteArrayOutputStream baos = new ByteArrayOutputStream();
                         IOUtils.copy(input, baos);
@@ -162,6 +179,11 @@ public class ArchiveWalker extends Walker {
             // a damaged archive is reported, without stopping the walk of the files around it;
             // log the exception with its type, as an EOFException may have no message
             DefaultLog.getInstance().warn(format("Unable to process %s: %s", getDocument().getName(), e));
+            result.clear();
+        } catch (NoClassDefFoundError e) {
+            // the libraries for some compression methods of zip entries, such as zstd, are optional
+            DefaultLog.getInstance().warn(format("Unable to process %s: no library to decompress an entry: %s",
+                    getDocument().getName(), e));
             result.clear();
         }
         return result;
