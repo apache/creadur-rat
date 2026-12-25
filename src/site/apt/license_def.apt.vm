@@ -51,8 +51,11 @@ How to define licenses in Apache RAT
  Matchers define tests that check the contents of files for specific patterns. Matchers are defined in Java
  code and are required to have Builder classes that build them. There is {{{./matcher_def.html}additional documentation
  explaining how to create new Matchers}}. In the XML document Matchers are identified by the "matcher" element that has
- a single "class" property. The value of the "class" property is the fully qualified class name that
- identifies a Builder class. An example of a matchers entry is
+ a "class" property and an optional "name" property. The value of the "class" property is the fully qualified class name
+ that identifies a Builder class. The "name" property sets the name of the matcher in license definitions. If it is not
+ specified the class name of the Builder without the "Builder" suffix and with a lowercase first letter is used, for
+ example "any" for AnyBuilder. The name that the matcher class declares can be used as well, unless another matcher has
+ that name. An example of a matchers entry is
  
 +------------------------------------------+
  <rat-config>

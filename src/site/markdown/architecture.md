@@ -65,7 +65,7 @@ Matchers are classes that implement specific tests. They are created by builders
 
 New matcher builders may be defined within the `o.a.r.default.xml` file and then used in the license definitions within the file.
 
-Matcher builder class names must be of the form `<name>Builder` where `<name>` becomes the name of the matcher and is used in identifying the matcher to use (e.g. as a tag in the License section of the `o.a.r.default.xml` file). They must also implement the `o.a.r.analysis.IHeaderMatcher.Builder` interface.
+Matcher builder class names must be of the form `<name>Builder` where `<name>` becomes the name of the matcher and is used in identifying the matcher to use (e.g. as a tag in the License section of the `o.a.r.default.xml` file). The name in the `ConfigComponent` annotation of the matcher class can be used as well, unless another matcher has that name. A `name` attribute in the `matcher` element replaces both names, and the class name then does not have to end with `Builder`. Builders must also extend `o.a.r.configuration.builders.AbstractBuilder`.
 
 ## Flags to add licenses and copyrights to files
 
