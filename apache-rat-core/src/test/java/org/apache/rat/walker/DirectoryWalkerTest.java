@@ -38,6 +38,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class DirectoryWalkerTest {
 
@@ -154,6 +155,23 @@ public class DirectoryWalkerTest {
         for (String ex : expected) {
             assertThat(actual).as(()-> String.format("Missing %s", ex)).contains(ex);
         }
+    }
+
+    @Test
+    void directoryThatCannotBeListedFailsTheWalk() {
+        File unreadable = new File(tempDir, "regular") {
+            @Override
+            public File[] listFiles() {
+                return null;
+            }
+        };
+        DocumentName documentName = DocumentName.builder(tempDir).build();
+        DirectoryWalker walker = new DirectoryWalker(new FileDocument(documentName, unreadable,
+                reportConfiguration.getDocumentExcluder(documentName)));
+
+        assertThatThrownBy(() -> walker.run(new TestRatReport(new ArrayList<>())))
+                .isInstanceOf(RatException.class)
+                .hasMessage("Cannot list directory " + unreadable);
     }
 
     static class TestRatReport implements RatReport {

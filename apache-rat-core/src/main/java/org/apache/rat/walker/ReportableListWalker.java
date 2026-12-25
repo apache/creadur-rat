@@ -26,7 +26,6 @@ import org.apache.rat.api.RatException;
 import org.apache.rat.document.DocumentName;
 import org.apache.rat.report.RatReport;
 import org.apache.rat.report.Reportable;
-import org.apache.rat.utils.DefaultLog;
 
 /**
  * A Reportable that walks a list of Reportables and executes the run on each.
@@ -55,13 +54,18 @@ public final class ReportableListWalker implements Reportable {
         this.reportables = builder.reportables;
     }
 
+    /**
+     * Runs each reportable in order and stops at the first one that fails.
+     * @param report the report to run the reportables against.
+     * @throws RatException if a reportable fails; the message names that reportable and the reason.
+     */
     @Override
-    public void run(final RatReport report) {
+    public void run(final RatReport report) throws RatException {
         for (Reportable reportable : reportables) {
             try {
                 reportable.run(report);
             } catch (RatException e) {
-                DefaultLog.getInstance().error("Error processing " + reportable.name(), e);
+                throw new RatException("Error processing " + reportable.name() + ": " + e.getMessage(), e);
             }
         }
     }
