@@ -24,6 +24,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.Map;
 import java.util.Optional;
 
@@ -80,7 +81,7 @@ public final class MavenGenerator {
         String pkgName = String.join(File.separator, new CasedString(StringCase.DOT, packageName).getSegments());
         File file = new File(new File(new File(destDir), pkgName), className + ".java");
         System.out.println("Creating " + file);
-        file.getParentFile().mkdirs();
+        Files.createDirectories(file.getParentFile().toPath());
         try (InputStream template = MavenGenerator.class.getResourceAsStream("/Maven.tpl");
              FileWriter writer = new FileWriter(file, StandardCharsets.UTF_8)) {
             if (template == null) {
@@ -110,8 +111,8 @@ public final class MavenGenerator {
                         break;
                     case "${constructor}":
                         writer.append(format("""
-                                    protected %s() {
-                                        setDeprecationReporter();
+                                    protected %s() {%n\
+                                        setDeprecationReporter();%n\
                                     }%n""", className));
                         break;
                     case "${class}":
