@@ -57,20 +57,31 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import static org.apache.rat.utils.FileUtils.writeFile;
+import static org.apache.rat.testhelpers.data.DataUtils.NO_SETUP;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Fail.fail;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
 /**
- * Generates a list of TestData for options.
+ * Generates a list of TestData for options to ensure that the configuration is properly generated.
+ * These tests do not verify the output of an execution, just that the configuration is correct.
  * Use of this interface ensures consistent testing across the UIs. Each method
- * tests an option from {@link OptionCollectionParser} that must be implemented in the UI.
+ * tests an Option from {@link OptionCollectionParser} that must be implemented in the UI.
  */
 public class OptionTestDataProvider extends AbstractTestDataProvider {
 
-    static String dump(final Option option, final String fname, final DocumentNameMatcher matcher, final DocumentName name) {
+    /**
+     * Creates a logging statement for a matcher.
+     * @param option the option that is being tested.
+     * @param pattern the pattern being matched.
+     * @param matcher the DocuemntNameMatcher to test.
+     * @param name The document name being tested.
+     * @return A string that describes the test decomposition and status for each step.
+     */
+    static String dump(final Option option, final String pattern, final DocumentNameMatcher matcher, final DocumentName name) {
         StringBuilder sb = new StringBuilder();
         matcher.decompose(name).forEach(s -> sb.append(s).append("\n"));
-        return String.format("Argument and Name: %s %s%nMatcher decomposition:%n%s", option.getLongOpt(), fname, sb);
+        return String.format("Argument and Name: %s %s%nMatcher decomposition:%n%s", option.getLongOpt(), pattern, sb);
     }
 
     /**
@@ -213,7 +224,7 @@ setup,
 
         result.add(new TestData(StandardCollection.MISC.name(),
                 Collections.singletonList(ImmutablePair.of(option, new String[]{StandardCollection.MISC.name()})),
-                DataUtils.NO_SETUP,
+                NO_SETUP,
                 validatorData -> {
                     DocumentNameMatcher excluder = validatorData.getConfiguration().getDocumentExcluder(validatorData.getBaseName());
                     for (String fname : excluded) {
@@ -312,7 +323,7 @@ setup,
         String[] notExcluded = {"afile~", ".#afile", "%afile%", "._afile", "what.#afile", "%afile%withMore", "well._afile"};
 
         result.add(new TestData("", Arrays.asList(excludes, ImmutablePair.of(option, args)),
-                DataUtils.NO_SETUP,
+                NO_SETUP,
                 validatorData -> {
                     DocumentNameMatcher excluder = validatorData.getConfiguration().getDocumentExcluder(validatorData.getBaseName());
                     for (String fname : excluded) {
@@ -363,12 +374,12 @@ setup,
 
     @Override
     protected void licensesApprovedTest(final Set<TestData> result, final Option option) {
-        execLicensesApprovedTest(result, option, new String[]{"one, two"}, DataUtils.NO_SETUP);
+        execLicensesApprovedTest(result, option, new String[]{"one, two"}, NO_SETUP);
     }
 
     @Override
     protected void licensesDeniedTest(final Set<TestData> result, final Option option) {
-        result.add(execLicensesDeniedTest(option, new String[]{"ILLUMOS"}, DataUtils.NO_SETUP));
+        result.add(execLicensesDeniedTest(option, new String[]{"ILLUMOS"}, NO_SETUP));
     }
 
     @Override
@@ -385,7 +396,7 @@ setup,
 
     @Override
     protected void licenseFamiliesApprovedTest(final Set<TestData> result, final Option option) {
-        execLicenseFamiliesApprovedTest(result, option, new String[]{"catz"}, DataUtils.NO_SETUP);
+        execLicenseFamiliesApprovedTest(result, option, new String[]{"catz"}, NO_SETUP);
     }
 
     @Override
@@ -396,19 +407,19 @@ setup,
 
     @Override
     protected void licenseFamiliesDeniedTest(final Set<TestData> result, final Option option) {
-        result.add(execLicenseFamiliesDeniedTest(option, new String[]{"GPL"}, DataUtils.NO_SETUP));
+        result.add(execLicenseFamiliesDeniedTest(option, new String[]{"GPL"}, NO_SETUP));
     }
 
     @Override
     protected void counterMaxTest(final Set<TestData> result, final Option option) {
-        result.add(new TestData(DataUtils.asDirName(option), Collections.singletonList(ImmutablePair.nullPair()),
-                DataUtils.NO_SETUP,
+        result.add(new TestData(defaultSetupTestName(option), NO_OPTIONS,
+                NO_SETUP,
                 validatorData -> assertThat(validatorData.getConfiguration().getClaimValidator().getMin(ClaimStatistic.Counter.UNAPPROVED)).isZero()));
 
 
         result.add(new TestData("negativeValue", Collections.singletonList(ImmutablePair.of(option,
                 new String[]{"Unapproved:-1", "ignored:1"})),
-                DataUtils.NO_SETUP,
+                NO_SETUP,
                 validatorData -> {
                     assertThat(validatorData.getConfiguration().getClaimValidator().getMax(ClaimStatistic.Counter.UNAPPROVED)).isEqualTo(Integer.MAX_VALUE);
                     assertThat(validatorData.getConfiguration().getClaimValidator().getMax(ClaimStatistic.Counter.IGNORED)).isEqualTo(1);
@@ -416,7 +427,7 @@ setup,
 
         result.add(new TestData("standardValue", Collections.singletonList(ImmutablePair.of(option,
                 new String[]{"Unapproved:5", "ignored:0"})),
-                DataUtils.NO_SETUP,
+                NO_SETUP,
                 validatorData -> {
                     assertThat(validatorData.getConfiguration().getClaimValidator().getMax(ClaimStatistic.Counter.UNAPPROVED)).isEqualTo(5);
                     assertThat(validatorData.getConfiguration().getClaimValidator().getMax(ClaimStatistic.Counter.IGNORED)).isZero();
@@ -425,13 +436,13 @@ setup,
 
     @Override
     protected void counterMinTest(final Set<TestData> result, final Option option) {
-        result.add(new TestData(DataUtils.asDirName(option), Collections.singletonList(ImmutablePair.nullPair()),
-                DataUtils.NO_SETUP,
+        result.add(new TestData(defaultSetupTestName(option), NO_OPTIONS,
+                NO_SETUP,
                 validatorData -> assertThat(validatorData.getConfiguration().getClaimValidator().getMin(ClaimStatistic.Counter.UNAPPROVED)).isZero()));
 
         String[] args = {"Unapproved:1", "ignored:1"};
         result.add(new TestData("capitalized", Collections.singletonList(ImmutablePair.of(option, args)),
-                DataUtils.NO_SETUP,
+                NO_SETUP,
                 validatorData -> {
                     assertThat(validatorData.getConfiguration().getClaimValidator().getMin(ClaimStatistic.Counter.UNAPPROVED)).isEqualTo(1);
                     assertThat(validatorData.getConfiguration().getClaimValidator().getMin(ClaimStatistic.Counter.IGNORED)).isEqualTo(1);
@@ -439,7 +450,7 @@ setup,
 
         args = new String[]{"unapproved:5", "ignored:0"};
         result.add(new TestData("lowerCase", Collections.singletonList(ImmutablePair.of(option, args)),
-                DataUtils.NO_SETUP,
+                NO_SETUP,
                 validatorData -> {
                     assertThat(validatorData.getConfiguration().getClaimValidator().getMin(ClaimStatistic.Counter.UNAPPROVED)).isEqualTo(5);
                     assertThat(validatorData.getConfiguration().getClaimValidator().getMin(ClaimStatistic.Counter.IGNORED)).isZero();
@@ -447,7 +458,7 @@ setup,
 
         args = new String[]{"unapproved:-5", "ignored:0"};
         result.add(new TestData("negativeValue", Collections.singletonList(ImmutablePair.of(option, args)),
-                DataUtils.NO_SETUP,
+                NO_SETUP,
                 validatorData -> {
                     assertThat(validatorData.getConfiguration().getClaimValidator().getMin(ClaimStatistic.Counter.UNAPPROVED)).isEqualTo(-5);
                     assertThat(validatorData.getConfiguration().getClaimValidator().getMin(ClaimStatistic.Counter.IGNORED)).isZero();
@@ -493,22 +504,22 @@ setup,
     @Override
     protected void configurationNoDefaultsTest(final Set<TestData> result, final Option option) {
         result.add(new TestData("", Collections.singletonList(ImmutablePair.of(option, null)),
-                DataUtils.NO_SETUP,
+                NO_SETUP,
                 validatorData -> assertThat(validatorData.getConfiguration().getLicenses(LicenseSetFactory.LicenseFilter.ALL)).isEmpty()));
 
-        result.add(new TestData(DataUtils.asDirName(option), Collections.singletonList(ImmutablePair.nullPair()),
-                DataUtils.NO_SETUP,
+        result.add(new TestData(defaultSetupTestName(option), NO_OPTIONS,
+                NO_SETUP,
                 validatorData -> assertThat(validatorData.getConfiguration().getLicenses(LicenseSetFactory.LicenseFilter.ALL)).isNotEmpty()));
     }
 
     @Override
     protected void dryRunTest(final Set<TestData> result, final Option option) {
         result.add(new TestData("stdRun", Collections.singletonList(ImmutablePair.of(option, null)),
-                DataUtils.NO_SETUP,
+                NO_SETUP,
                 validatorData -> assertThat(validatorData.getConfiguration().isDryRun()).isTrue()));
 
-        result.add(new TestData(DataUtils.asDirName(option), Collections.singletonList(ImmutablePair.nullPair()),
-                DataUtils.NO_SETUP,
+        result.add(new TestData(defaultSetupTestName(option), NO_OPTIONS,
+                NO_SETUP,
                 validatorData -> assertThat(validatorData.getConfiguration().isDryRun()).isFalse()));
     }
 
@@ -518,39 +529,39 @@ setup,
             throw new RuntimeException(String.format("%s can not be tested without a valid EDIT_ADD option", option.getKey()));
         }
         result.add(new TestData("noEditLicense", Collections.singletonList(ImmutablePair.of(option, new String[]{"MyCopyright"})),
-                DataUtils.NO_SETUP,
+                NO_SETUP,
                 validatorData -> assertThat(validatorData.getConfiguration().getCopyrightMessage()).as("Copyright without --edit-license should not work").isNull()));
 
         result.add(new TestData("MyCopyright", Arrays.asList(ImmutablePair.of(option, new String[]{"MyCopyright"}),
                 ImmutablePair.of(Arg.EDIT_ADD.option(), null)),
-                DataUtils.NO_SETUP,
+                NO_SETUP,
                 validatorData -> assertThat(validatorData.getConfiguration().getCopyrightMessage()).isEqualTo("MyCopyright")));
     }
 
     @Override
     protected void editLicenseTest(final Set<TestData> result, final Option option) {
         result.add(new TestData("", Collections.singletonList(ImmutablePair.of(option, null)),
-                DataUtils.NO_SETUP,
+                NO_SETUP,
                 validatorData -> assertThat(validatorData.getConfiguration().isAddingLicenses()).isTrue()));
 
-        result.add(new TestData(DataUtils.asDirName(option), Collections.singletonList(ImmutablePair.nullPair()),
-                DataUtils.NO_SETUP,
+        result.add(new TestData(defaultSetupTestName(option), NO_OPTIONS,
+                NO_SETUP,
                 validatorData -> assertThat(validatorData.getConfiguration().isAddingLicenses()).isFalse()));
     }
 
     @Override
     protected void editOverwriteTest(final Set<TestData> result, final Option option) {
         result.add(new TestData("noEditLicense", Collections.singletonList(ImmutablePair.of(option, null)),
-                DataUtils.NO_SETUP,
+                NO_SETUP,
                 validatorData -> assertThat(validatorData.getConfiguration().isAddingLicensesForced())
                         .describedAs("Without edit-license should be false").isFalse()));
 
         if (Arg.EDIT_ADD.isEmpty()) {
             throw new RuntimeException(String.format("%s can not be tested without a valid EDIT_ADD option", option.getKey()));
         }
-        result.add(new TestData("", Arrays.asList(ImmutablePair.of(option, null),
+        result.add(new TestData("noArgs", Arrays.asList(ImmutablePair.of(option, null),
                 ImmutablePair.of(Arg.EDIT_ADD.option(), null)),
-                DataUtils.NO_SETUP,
+                NO_SETUP,
                 validatorData -> assertThat(validatorData.getConfiguration().isAddingLicensesForced()).isTrue()));
     }
 
@@ -561,7 +572,7 @@ setup,
         for (final Log.Level level : Log.Level.values()) {
             TestData testData = new TestData(level.name(),
                     Collections.singletonList(ImmutablePair.of(option, new String[]{level.name()})),
-                    DataUtils.NO_SETUP,
+                    NO_SETUP,
                     validatorData -> {
                         try {
                             assertThat(DefaultLog.getInstance().getLevel()).isEqualTo(level);
@@ -578,7 +589,7 @@ setup,
         for (ReportConfiguration.Processing processing : ReportConfiguration.Processing.values()) {
             TestData test = new TestData(processing.name(),
                     Collections.singletonList(ImmutablePair.of(option, new String[]{processing.name()})),
-                    DataUtils.NO_SETUP,
+                    NO_SETUP,
                     validatorData -> assertThat(validatorData.getConfiguration().getArchiveProcessing()).isEqualTo(processing));
             result.add(test);
         }
@@ -589,7 +600,7 @@ setup,
         for (LicenseSetFactory.LicenseFilter filter : LicenseSetFactory.LicenseFilter.values()) {
             TestData test = new TestData(filter.name(),
                     Collections.singletonList(ImmutablePair.of(option, new String[]{filter.name()})),
-                    DataUtils.NO_SETUP,
+                    NO_SETUP,
                     validatorData -> assertThat(validatorData.getConfiguration().listFamilies()).isEqualTo(filter));
             result.add(test);
         }
@@ -599,7 +610,7 @@ setup,
     protected void outputFileTest(final Set<TestData> result, final Option option) {
         String[] args = {"outexample"};
         result.add(new TestData("", Collections.singletonList(ImmutablePair.of(option, args)),
-                DataUtils.NO_SETUP,
+                NO_SETUP,
                 validatorData -> {
                     try (OutputStream os = validatorData.getConfiguration().getOutput().get()) {
                         os.write("Hello world".getBytes());
@@ -616,7 +627,7 @@ setup,
     protected void outputLicensesTest(final Set<TestData> result, final Option option) {
         for (LicenseSetFactory.LicenseFilter filter : LicenseSetFactory.LicenseFilter.values()) {
             TestData test = new TestData(filter.name(), Collections.singletonList(ImmutablePair.of(option, new String[]{filter.name()})),
-                    DataUtils.NO_SETUP,
+                    NO_SETUP,
                     validatorData -> assertThat(validatorData.getConfiguration().listLicenses()).isEqualTo(filter));
             result.add(test);
         }
@@ -626,7 +637,7 @@ setup,
     protected void outputStandardTest(final Set<TestData> result, final Option option) {
         for (ReportConfiguration.Processing proc : ReportConfiguration.Processing.values()) {
             TestData test = new TestData(proc.name(), Collections.singletonList(ImmutablePair.of(option, new String[]{proc.name()})),
-                    DataUtils.NO_SETUP,
+                    NO_SETUP,
                     validatorData -> assertThat(validatorData.getConfiguration().getStandardProcessing()).isEqualTo(proc));
             result.add(test);
         }
@@ -635,8 +646,8 @@ setup,
     @Override
     protected void outputStyleTest(final Set<TestData> result, final Option option) {
         if (!option.hasArg()) {
-            result.add(new TestData("", Collections.singletonList(ImmutablePair.of(option, null)),
-                    DataUtils.NO_SETUP,
+            result.add(new TestData("noArgs", Collections.singletonList(ImmutablePair.of(option, null)),
+                    NO_SETUP,
                     validatorData -> {
                         try (InputStream expected = StyleSheets.XML.getStyleSheet().ioSupplier().get();
                              InputStream actual = validatorData.getConfiguration().getStyleSheet().get()) {
@@ -648,7 +659,7 @@ setup,
         } else {
             for (StyleSheets sheet : StyleSheets.values()) {
                 result.add(new TestData(sheet.name(), Collections.singletonList(ImmutablePair.of(option, new String[]{sheet.arg()})),
-                        DataUtils.NO_SETUP,
+                        NO_SETUP,
                         validatorData -> {
                             try (InputStream expected = sheet.getStyleSheet().ioSupplier().get();
                                  InputStream actual = validatorData.getConfiguration().getStyleSheet().get()) {
@@ -664,20 +675,20 @@ setup,
                         FileUtils.mkDir(basePath.toFile());
                         DocumentName name = DocumentName.builder().setName("fileStyleSheet.xslt")
                                 .setBaseName(basePath.toString()).build();
-                        assertDoesNotThrow(() -> {
-                            try (FileWriter fileWriter = new FileWriter(name.asFile());
-                                 XmlWriter writer = new XmlWriter(fileWriter)) {
-                                writer.startDocument()
-                                        .comment(DataUtils.ASF_TEXT)
-                                        .startElement("xsl:stylesheet")
-                                        .attribute("version", "1.0")
-                                        .attribute("xmlns:xsl", "http://www.w3.org/1999/XSL/Transform")
-                                        .startElement("xsl:template")
-                                        .attribute("match", "@*|node()")
-                                        .startElement("xsl:copy")
-                                        .closeDocument();
-                            }
-                        });
+                        try (FileWriter fileWriter = new FileWriter(name.asFile());
+                             XmlWriter writer = new XmlWriter(fileWriter)) {
+                            writer.startDocument()
+                                    .comment(DataUtils.ASF_TEXT)
+                                    .startElement("xsl:stylesheet")
+                                    .attribute("version", "1.0")
+                                    .attribute("xmlns:xsl", "http://www.w3.org/1999/XSL/Transform")
+                                    .startElement("xsl:template")
+                                    .attribute("match", "@*|node()")
+                                    .startElement("xsl:copy")
+                                    .closeDocument();
+                        } catch (IOException e) {
+                            fail(e.getMessage(), e); // NOSONAR -- can not use assertDoesNotThrow() because code may execute in non-test environment.
+                        }
                     },
 
                     validatorData -> {

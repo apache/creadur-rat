@@ -71,6 +71,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
  * tests an Option from OptionCollection that must be implemented in the UI.
  * Each method in this interface tests an Option in {@link org.apache.rat.OptionCollection}.
  */
+@Deprecated
 public abstract class AbstractConfigurationOptionsProvider extends AbstractOptionsProvider {
 
     /**

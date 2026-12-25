@@ -38,11 +38,20 @@ public final class ValidatorData {
     /**
      * Constructor.
      * @param output The report output.
-     * @param baseDir the directory where the test setup was created.
+     * @param baseDir the directory name where the test setup was created.
      */
     public ValidatorData(final Reporter.Output output, final String baseDir) {
+        this(output, Paths.get(baseDir));
+    }
+
+    /**
+     * Constructor.
+     * @param output The report output.
+     * @param baseDir the path where the test setup was created.
+     */
+    private ValidatorData(final Reporter.Output output, final Path baseDir) {
         this.output = output;
-        this.baseDir = Paths.get(baseDir);
+        this.baseDir = baseDir;
     }
 
     /**
@@ -54,7 +63,7 @@ public final class ValidatorData {
     }
 
     /**
-     * Creates a DocumentName for a file name.  The root of the document Name will be the baseDir.
+     * Creates a DocumentName for a file name. The root of the document name will be the baseDir.
      * @param fileName the file name to create a document name for.
      * @return the Document name for the file.
      */
@@ -79,7 +88,7 @@ public final class ValidatorData {
     }
 
     /**
-     * Gets the claim statistics from the run
+     * Gets the claim statistics from the run.
      * @return the ClaimStatistic from the run.
      */
     public ClaimStatistic getStatistic() {
@@ -102,4 +111,80 @@ public final class ValidatorData {
         return baseDir;
     }
 
+    /**
+     * Gets an editor populated with the values from the ValidatorData
+     * @return the ValidatorData.Editor
+     */
+    public Editor editor() {
+        return new Editor();
+    }
+
+    /**
+     * An editor for validation data.
+     */
+    public final class Editor {
+        private Reporter.Output.Builder builder;
+        private final ClaimStatistic statistic;
+
+        private Editor() {
+            statistic = new ClaimStatistic(output.getStatistic());
+            builder = output.builder()
+            .configuration(output.getConfiguration())
+                    .document(output.getDocument())
+                    .statistic(statistic);
+        }
+
+        /**
+         * Get the edited ValidatorData.
+         * @return the edited ValidatorData.
+         */
+        public ValidatorData getData() {
+            return new ValidatorData(builder.build(), baseDir);
+       }
+
+        /*
+        The methods below are incrementX() but are coded as decrements.  This is because when editing the checks we can not increase the
+        expected number in the test, but we can decrease the number of recorded values.
+         */
+
+        /**
+         * Increments a counter value by 1
+         * @param counter the counter to increment.
+         * @return this
+         */
+        public Editor increment(ClaimStatistic.Counter counter) {
+            return increment(counter, 1);
+        }
+
+        /**
+         * Increments a counter value by the specified adjustment.
+         * @param counter the counter to increment.
+         * @param adjustment the value to add to the counter, may be negative.
+         * @return this
+         */
+        public Editor increment(ClaimStatistic.Counter counter, int adjustment) {
+            statistic.incCounter(counter, -adjustment);
+            return this;
+        }
+
+        /**
+         * increments a type value by one.
+         * @param type the type to increment.
+         * @return this
+         */
+        public Editor increment(org.apache.rat.api.Document.Type type) {
+            return increment(type, 1);
+        }
+
+        /**
+         * increments a type value by the specified adjustment.
+         * @param type the type to increment.
+         * @param adjustment the value to add to the counter, may be negative.
+         * @return this
+         */
+        public Editor increment(org.apache.rat.api.Document.Type type, int adjustment) {
+            statistic.incCounter(type, -adjustment);
+            return this;
+        }
+    }
 }

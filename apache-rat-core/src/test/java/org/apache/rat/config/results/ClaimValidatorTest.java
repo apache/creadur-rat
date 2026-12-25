@@ -117,7 +117,7 @@ class ClaimValidatorTest {
             DefaultLog.setInstance(log);
             Map<ClaimStatistic.Counter, String> required = new HashMap<>();
             getRequiredCounters().forEach(counter ->
-                    required.put(counter, format("ERROR: Unexpected count for %s, limit is [%s,%s].  Count: 0",
+                    required.put(counter, format("ERROR: Unexpected count for %s, limit is [%s, %s].  Count: 0",
                             counter, counter.getDefaultMinValue(),
                             counter.getDefaultMaxValue() == -1 ? Integer.MAX_VALUE : counter.getDefaultMaxValue())));
 
@@ -136,7 +136,7 @@ class ClaimValidatorTest {
                 }
                 statistic.incCounter(counter, 1);
                 validator.logIssues(statistic);
-                String expectedStr = format("ERROR: Unexpected count for %s, limit is [%s,5].  Count: 6", counter,
+                String expectedStr = format("ERROR: Unexpected count for %s, limit is [%s, 5].  Count: 6", counter,
                         counter.getDefaultMinValue());
                 assertThat(log.getCaptured()).contains(expectedStr);
                 log.clear();

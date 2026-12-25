@@ -68,6 +68,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Fail.fail;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
+@Deprecated
 public class OptionCollectionTest {
     @TempDir(cleanup = CleanupMode.NEVER)
     static Path testPath;
@@ -245,7 +246,7 @@ public class OptionCollectionTest {
         DocumentName.FSInfo fsInfo = new DocumentName.FSInfo(testPath.getFileSystem());
         String expected = fsInfo.normalize(base.getAbsolutePath());
         ReportConfiguration config = OptionCollection.parseCommands(testPath.toFile(), new String[]{fName}, o -> fail("Help called"), false);
-        Reportable reportable = OptionCollection.getReportable(base, config);
+        Reportable reportable = OptionCollectionParser.getReportable(base, config);
         assertThat(reportable).as(() -> format("'%s' returned null", fName)).isNotNull();
         assertThat(reportable.name().getName()).isEqualTo(expected);
     }
@@ -253,23 +254,23 @@ public class OptionCollectionTest {
     @Test
     void getReportable() throws IOException {
         File dir1 = testPath.resolve("dir1").toFile();
-        assertThat(OptionCollection.getReportable(dir1, new ReportConfiguration())).isNull();
+        assertThat(OptionCollectionParser.getReportable(dir1, new ReportConfiguration())).isNull();
 
         assertThat(dir1.mkdir()).isTrue();
         ReportConfiguration reportConfiguration = new ReportConfiguration();
 
         File dir2 = testPath.resolve("dir2").toFile();
         reportConfiguration.addExcludedPatterns(List.of(dir2.getName()));
-        assertThat(OptionCollection.getReportable(dir2, reportConfiguration)).isNull();
+        assertThat(OptionCollectionParser.getReportable(dir2, reportConfiguration)).isNull();
 
-        Reportable reportable = OptionCollection.getReportable(dir1, new ReportConfiguration());
+        Reportable reportable = OptionCollectionParser.getReportable(dir1, new ReportConfiguration());
         assertThat(reportable).isInstanceOf(DirectoryWalker.class);
 
         File file1 = new File(dir1, "file1");
         try (FileOutputStream fos = new FileOutputStream(file1)) {
             fos.write("Hello world".getBytes(StandardCharsets.UTF_8));
         }
-        reportable = OptionCollection.getReportable(file1, new ReportConfiguration());
+        reportable = OptionCollectionParser.getReportable(file1, new ReportConfiguration());
         assertThat(reportable).isInstanceOf(ArchiveWalker.class);
     }
 
