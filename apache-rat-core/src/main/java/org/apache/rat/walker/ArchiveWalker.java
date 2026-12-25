@@ -35,6 +35,7 @@ import org.apache.commons.compress.archivers.ArchiveEntry;
 import org.apache.commons.compress.archivers.ArchiveException;
 import org.apache.commons.compress.archivers.ArchiveInputStream;
 import org.apache.commons.compress.archivers.ArchiveStreamFactory;
+import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipMethod;
 import org.apache.commons.compress.compressors.CompressorException;
@@ -120,6 +121,15 @@ public class ArchiveWalker extends Walker {
     }
 
     /**
+     * Checks for a link in a tar archive. Its content is that of its target, which is another entry or not in the archive.
+     * @param entry the entry to check.
+     * @return {@code true} if the entry is a symbolic or a hard link.
+     */
+    private static boolean isLink(final ArchiveEntry entry) {
+        return entry instanceof TarArchiveEntry tarEntry && (tarEntry.isSymbolicLink() || tarEntry.isLink());
+    }
+
+    /**
      * Retrieves the documents from the archive. A file that is damaged, is not an archive or needs a decompression
      * library that RAT does not ship is logged as a warning.
      * @return A collection of documents that pass the file filter, empty if the content of the archive cannot be read.
@@ -132,7 +142,7 @@ public class ArchiveWalker extends Walker {
              ArchiveInputStream<? extends ArchiveEntry> input = new ArchiveStreamFactory().createArchiveInputStream(stream)) {
             ArchiveEntry entry;
             while ((entry = input.getNextEntry()) != null) {
-                if (!entry.isDirectory() && input.canReadEntryData(entry)) {
+                if (!entry.isDirectory() && !isLink(entry) && input.canReadEntryData(entry)) {
                     final DocumentName innerName = DocumentName.builder().setName(entry.getName())
                             .setBaseName(".").build();
                     final DocumentNameMatcher documentNameMatcher = getDocument().getNameMatcher();

@@ -32,6 +32,7 @@ import java.util.zip.ZipOutputStream;
 
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
 import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream;
+import org.apache.commons.compress.archivers.tar.TarConstants;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
 import org.apache.commons.compress.archivers.zip.ZipMethod;
@@ -162,6 +163,23 @@ class ArchiveWalkerTest {
         }
 
         assertThat(walker(file).getDocuments()).hasSize(1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(bytes = {TarConstants.LF_SYMLINK, TarConstants.LF_LINK})
+    void ignoresLinksInTar(final byte linkFlag) throws IOException, RatException {
+        Path file = directory.resolve("test.tar");
+        try (TarArchiveOutputStream tar = new TarArchiveOutputStream(Files.newOutputStream(file))) {
+            tar.putArchiveEntry(new TarArchiveEntry("A.java"));
+            tar.closeArchiveEntry();
+            TarArchiveEntry link = new TarArchiveEntry("link.java", linkFlag);
+            link.setLinkName("A.java");
+            tar.putArchiveEntry(link);
+            tar.closeArchiveEntry();
+        }
+
+        assertThat(walker(file).getDocuments()).extracting((Document d) -> d.getName().getShortName())
+                .containsExactly("A.java");
     }
 
     @ParameterizedTest
