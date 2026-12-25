@@ -68,6 +68,9 @@ in order to be properly linked in site reports.
     </release>
     -->
     <release version="0.19-SNAPSHOT" date="xxxx-yy-zz" description="Current SNAPSHOT - release to be done">
+      <action issue="RAT-263" type="add" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        Add the output style "markdown", which writes the report as Markdown.
+      </action>
       <action issue="RAT-584" type="update" dev="pottlinger" due-to="Sylwester Lachiewicz">
         The migration guide for release 0.17 now mentions that the Maven option excludesFile was removed and replaced by inputExcludeFile.
       </action>

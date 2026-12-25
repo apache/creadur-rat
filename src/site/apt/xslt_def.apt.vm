@@ -25,7 +25,7 @@ How to define new RAT reports
  {{{https://gitbox.apache.org/repos/asf/creadur-rat/blob/master/apache-rat-core/src/main/resources/org/apache/rat/rat-report.xsd}
 core resources rat-report.xsd file.}}
 
- There are three internal reports in the same directory that can also be used as examples:
+ These internal reports in the same directory can also be used as examples:
 
  * {{{https://gitbox.apache.org/repos/asf/creadur-rat/blob/master/apache-rat-core/src/main/resources/org/apache/rat/plain-rat.xsl}
 plain-rat.xsl}}: The default report.
@@ -35,6 +35,9 @@ missing-headers.xsl}}: A report that lists files that do not have headers.
 
  * {{{https://gitbox.apache.org/repos/asf/creadur-rat/blob/master/apache-rat-core/src/main/resources/org/apache/rat/unapproved-licenses.xsl}
 unapproved-licenses.xsl}}: A report that lists files with unapproved licenses.
+
+ * {{{https://gitbox.apache.org/repos/asf/creadur-rat/blob/master/apache-rat-core/src/main/resources/org/apache/rat/markdown.xsl}
+markdown.xsl}}: A report in Markdown, for example for a pull request comment or a CI job summary.
 
 * The Report XML
 

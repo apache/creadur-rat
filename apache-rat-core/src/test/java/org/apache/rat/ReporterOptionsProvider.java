@@ -885,6 +885,11 @@ class ReporterOptionsProvider extends AbstractOptionsProvider implements Argumen
                     case UNAPPROVED_LICENSES:
                         assertThat(actualText).containsOnlyOnce("Files with unapproved licenses:" + System.lineSeparator() + "  /stylesheet");
                         break;
+                    case MARKDOWN:
+                        assertThat(actualText).containsOnlyOnce("## Files with unapproved licenses" + System.lineSeparator()
+                                + System.lineSeparator() + "- /stylesheet" + System.lineSeparator())
+                                .containsOnlyOnce("| ????? | 1 |");
+                        break;
                     case XHTML5:
                         assertThat(actualText).containsPattern("<td>Approved</td>\\s+<td>\\d+</td>\\s+<td>A count of approved licenses.</td>");
                         break;

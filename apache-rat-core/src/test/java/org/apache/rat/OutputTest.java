@@ -18,6 +18,7 @@
  */
 package org.apache.rat;
 
+import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.function.IOSupplier;
 import org.apache.rat.api.RatException;
 import org.apache.rat.commandline.StyleSheets;
@@ -93,6 +94,28 @@ class OutputTest {
         XmlAssert.assertThat(output.getDocument()).and(document)
                 .ignoreWhitespace()
                 .areIdentical();
+    }
+
+    @Test
+    void markdownEscapesSpecialCharacters() throws IOException, SAXException, RatException {
+        Document document;
+        try (InputStream xml = IOUtils.toInputStream("""
+                <rat-report timestamp="now">
+                  <version product="RAT" vendor="ASF" version="1"/>
+                  <resource name="/a|b_[c]&lt;d&gt;&#10;*.txt" type="STANDARD" mediaType="text/plain" encoding="UTF-8">
+                    <license approval="false" family="?????" id="?????" name="Unknown license"/>
+                  </resource>
+                </rat-report>
+                """, StandardCharsets.UTF_8)) {
+            document = StandardXmlFactory.documentBuilder().parse(xml);
+        }
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+        Reporter.Output.builder().document(document).build().format(StyleSheets.MARKDOWN.getStyleSheet().ioSupplier(), () -> out);
+
+        String name = "/a\\|b\\_\\[c\\]&lt;d&gt; \\*.txt";
+        assertThat(out.toString(StandardCharsets.UTF_8).lines()).contains("- " + name,
+                "| " + name + " | STANDARD | text/plain | UTF-8 | Unknown license **(unapproved)** |");
     }
 
     @Test
