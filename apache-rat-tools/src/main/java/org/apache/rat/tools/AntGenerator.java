@@ -27,6 +27,7 @@ import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -58,9 +59,9 @@ public final class AntGenerator {
      */
     private static GenerateType getGenerateType(final AntOption antOption) {
         String defaultFmt = """
-                        public void add%$1s(String %2$s) {
-                            addArg(%%1$s, %2$s);
-                        }
+                        public void add%$1s(String %2$s) {%n\
+                            addArg(%%1$s, %2$s);%n\
+                        }%n\
                         """;
 
         return switch (antOption.getArgType()) {
@@ -68,13 +69,13 @@ public final class AntGenerator {
                 @Override
                 public String getMethod(final AntOption antOption) {
                     return format("""
-                                    public void addConfiguredFileset(FileSet fileSet) {
-                                        for (Resource resource : fileSet) {
-                                            if (resource.isFilesystemOnly()) {
-                                                addArg("%1$s", ((FileResource) resource).getFile().getAbsolutePath());
-                                            }
-                                        }
-                                    }
+                                    public void addConfiguredFileset(FileSet fileSet) {%n\
+                                        for (Resource resource : fileSet) {%n\
+                                            if (resource.isFilesystemOnly()) {%n\
+                                                addArg("%1$s", ((FileResource) resource).getFile().getAbsolutePath());%n\
+                                            }%n\
+                                        }%n\
+                                    }%n\
                             """, antOption.keyValue());
                 }
             };
@@ -134,7 +135,7 @@ public final class AntGenerator {
 
         String pkgName = String.join(File.separator, new CasedString(StringCase.DOT, packageName).getSegments());
         File file = new File(new File(new File(destDir), pkgName), className + ".java");
-        file.getParentFile().mkdirs();
+        Files.createDirectories(file.getParentFile().toPath());
         try (InputStream template = AntGenerator.class.getResourceAsStream("/Ant.tpl");
              FileWriter writer = new FileWriter(file, StandardCharsets.UTF_8);
              ByteArrayOutputStream bos = new ByteArrayOutputStream();
@@ -169,8 +170,8 @@ public final class AntGenerator {
                         break;
                     case "${constructor}":
                         writer.append(format("""
-                                    protected %s() {
-                                        setDeprecationReporter();
+                                    protected %s() {%n\
+                                        setDeprecationReporter();%n\
                                     }%n""", className));
                         break;
                     case "${class}":
@@ -222,7 +223,7 @@ public final class AntGenerator {
     private static String getElementClass(final AntOption option) {
         String elementConstructor =
                 """
-                            public class %1$s {
+                            public class %1$s {%n\
                                 %1$s() { }%n""";
 
         String funcName = WordUtils.capitalize(option.getName());
@@ -247,8 +248,8 @@ public final class AntGenerator {
         public String getMethod(final AntOption antOption) {
             String variableName = WordUtils.uncapitalize(antOption.getArgName());
             return String.format("""
-                            public void addConfigured%1$s(%1$s %2$s) {
-                               addArg("%3$s", %2$s.value);
+                            public void addConfigured%1$s(%1$s %2$s) {%n\
+                               addArg("%3$s", %2$s.value);%n\
                             }%n""", innerClass, variableName, antOption.keyValue());
         }
 
@@ -258,11 +259,11 @@ public final class AntGenerator {
                 return format(fmt, delegateOption.getName(), antOption.hasArg() ? antOption.getArgName() : "true");
             } else {
                 String fmt = """
-                    <rat:report>
-                      <%1$s>
-                        <%2$s>%3$s</%2$s>
-                      </%1$s>
-                    </rat:report>
+                    <rat:report>%n\
+                      <%1$s>%n\
+                        <%2$s>%3$s</%2$s>%n\
+                      </%1$s>%n\
+                    </rat:report>%n\
                     """;
                 return format(fmt, delegateOption.getName(), innerClass, antOption.getArgName());
             }
