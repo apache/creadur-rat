@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import org.apache.rat.config.exclusion.MatcherSet;
@@ -359,5 +360,101 @@ public class GitIgnoreBuilderTest extends AbstractIgnoreBuilderTest {
         assertThat(matcherSets.get(0).createMatcher().matches(baseName.resolve(dir.getName()))).as("excluded directory").isFalse();
         assertThat(matcherSets.get(0).createMatcher().matches(baseName.resolve("sub/build"))).as("excluded nested directory").isFalse();
         assertThat(matcherSets.get(1).createMatcher().matches(baseName.resolve(file.getName()))).as("not a directory").isTrue();
+    }
+
+    /** A builder that reads the given global gitignore, or none, whatever the git configuration of the machine is. */
+    private static GitIgnoreBuilder builderWithGlobal(final File globalGitIgnore) {
+        return new GitIgnoreBuilder() {
+            @Override
+            protected Optional<File> globalGitIgnore() {
+                return Optional.ofNullable(globalGitIgnore);
+            }
+        };
+    }
+
+    private void mkdirs(final String... names) throws IOException {
+        for (String name : names) {
+            Files.createDirectories(tmpPath.resolve(name));
+        }
+    }
+
+    @Test
+    public void directoryEntryAppliesBelowItsGitIgnoreOnly() throws IOException {
+        mkdirs("a/out", "a/sub/out", "b/out", "out", "c/p/q", "p/q");
+        writeFile("a/.gitignore", Arrays.asList("out/"));
+        writeFile("c/.gitignore", Arrays.asList("p/q/"));
+
+        assertCorrect(builderWithGlobal(null), Arrays.asList("a/out", "a/sub/out", "c/p/q"), Arrays.asList("b/out", "out", "p/q"));
+    }
+
+    @Test
+    public void directoryEntryWithPathIsRelativeToItsGitIgnore() throws IOException {
+        mkdirs("out", "sub/out", "a/b", "sub/a/b");
+        writeFile(".gitignore", Arrays.asList("/out/", "a/b/"));
+
+        assertCorrect(builderWithGlobal(null), Arrays.asList("out", "a/b"), Arrays.asList("sub/out", "sub/a/b"));
+    }
+
+    @Test
+    public void directoryEntryWithTrailingWildcardKeepsTheParent() throws IOException {
+        mkdirs("docs/s/t", "all/x/y");
+        writeFile(".gitignore", Arrays.asList("docs/**/"));
+        writeFile("all/.gitignore", Arrays.asList("/**/"));
+
+        assertCorrect(builderWithGlobal(null), Arrays.asList("docs/s", "docs/s/t", "all/x", "all/x/y"), Arrays.asList("docs", "all"));
+    }
+
+    @Test
+    public void directoryEntryDoesNotExcludeTheRoot() throws IOException {
+        mkdirs("project/project", "project/sub");
+        writeFile("project/.gitignore", Arrays.asList("project/"));
+        writeFile("project/sub/.gitignore", Arrays.asList("*/"));
+        DocumentName root = DocumentName.builder(tmpPath.resolve("project").toFile()).build();
+
+        DocumentNameMatcher matcher = MatcherSet.merge(builderWithGlobal(null).build(root)).createMatcher();
+        assertThat(matcher.matches(root)).as("root").isTrue();
+        assertThat(matcher.matches(root.resolve("sub"))).as("sub").isTrue();
+        assertThat(matcher.matches(root.resolve("project"))).as("nested directory with the name of the root").isFalse();
+    }
+
+    @Test
+    public void slashEntryMatchesNothing() throws IOException {
+        mkdirs("src");
+        writeFile(".gitignore", Arrays.asList("/", "!/"));
+
+        assertCorrect(builderWithGlobal(null), Arrays.asList(".gitignore"), Arrays.asList("src"));
+    }
+
+    @Test
+    public void negatedDirectoryEntryKeepsTheDirectory() throws IOException {
+        mkdirs("sub/gendrop", "sub/genkeep");
+        writeFile("sub/.gitignore", Arrays.asList("gen*/", "!genkeep/"));
+
+        assertCorrect(builderWithGlobal(null), Arrays.asList("sub/gendrop"), Arrays.asList("sub/genkeep"));
+    }
+
+    @Test
+    public void negatedDirectoryEntryDoesNotOverrideOtherExclusions() throws IOException {
+        mkdirs("src", "excluded");
+        writeFile("src/Main.java", Arrays.asList("text"));
+        writeFile("src/Main.class", Arrays.asList("text"));
+        writeFile(".gitignore", Arrays.asList("*", "!*/", "!*.java"));
+
+        assertCorrect(builderWithGlobal(null), Arrays.asList("src/Main.class"), Arrays.asList("src", "src/Main.java"));
+
+        List<MatcherSet> matcherSets = new ArrayList<>(builderWithGlobal(null).build(baseName));
+        DocumentName excluded = baseName.resolve("excluded");
+        matcherSets.add(new MatcherSet.Builder().addExcluded(new DocumentNameMatcher("other", (Predicate<DocumentName>) excluded::equals)).build());
+        assertCorrect(matcherSets, baseName, Arrays.asList("excluded"), Arrays.asList("src"));
+    }
+
+    @Test
+    public void directoryEntryOfGlobalGitIgnoreIsRelativeToTheRoot() throws IOException {
+        mkdirs("root/plain", "root/sub/plain", "root/top", "root/sub/top");
+        writeFile("root/.gitignore", Arrays.asList("*.log"));
+        File global = writeFile("global", Arrays.asList("plain/", "/top/"));
+        DocumentName root = DocumentName.builder(tmpPath.resolve("root").toFile()).build();
+
+        assertCorrect(builderWithGlobal(global).build(root), root, Arrays.asList("plain", "sub/plain", "top"), Arrays.asList("sub/top"));
     }
 }

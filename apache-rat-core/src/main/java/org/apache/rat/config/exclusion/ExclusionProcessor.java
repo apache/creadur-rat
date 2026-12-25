@@ -284,6 +284,21 @@ public class ExclusionProcessor {
     }
 
     /**
+     * Applies the inclusions of a MatcherSet to its own exclusions, so that they can not override exclusions from elsewhere.
+     * @param matcherSet the MatcherSet from one file processor.
+     * @return a MatcherSet without inclusions that excludes the same files.
+     */
+    private MatcherSet excludesOnly(final MatcherSet matcherSet) {
+        if (matcherSet.includes().isEmpty()) {
+            return matcherSet;
+        }
+        MatcherSet.Builder builder = new MatcherSet.Builder();
+        matcherSet.excludes().ifPresent(excludes -> builder.addExcluded(
+                DocumentNameMatcher.and(excludes, DocumentNameMatcher.not(matcherSet.includes().get()))));
+        return builder.build();
+    }
+
+    /**
      * Extracts the file processors from {@link #fileProcessors}.
      * @param basedir The directory to base the file processors on.
      * @return a list of MatcherSets that are created for each {@link #fileProcessors} entry.
@@ -293,7 +308,7 @@ public class ExclusionProcessor {
         for (StandardCollection sc : fileProcessors) {
             ExtendedIterator<List<MatcherSet>> iter =  sc.fileProcessorBuilder().map(builder -> builder.build(basedir));
             if (iter.hasNext()) {
-                iter.forEachRemaining(fileProcessorList::addAll);
+                iter.forEachRemaining(matcherSets -> fileProcessorList.add(excludesOnly(MatcherSet.merge(matcherSets))));
             } else {
                 DefaultLog.getInstance().debug(String.format("%s does not have a fileProcessor.", sc));
             }
