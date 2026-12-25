@@ -18,13 +18,22 @@
  */
 package org.apache.rat;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.TreeSet;
 
 import org.apache.commons.collections4.set.UnmodifiableSortedSet;
+import org.apache.rat.configuration.XMLConfigurationReaderTest;
 import org.apache.rat.license.ILicense;
+import org.apache.rat.license.LicenseSetFactory;
 import org.apache.rat.license.LicenseSetFactory.LicenseFilter;
+import org.apache.rat.test.utils.Resources;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -42,5 +51,36 @@ class DefaultsTest {
         assertThat(names).hasSize(FAMILIES.length);
         Arrays.asList(FAMILIES).forEach(names::remove);
         assertThat(names).isEmpty();
+    }
+
+    @Test
+    void licenseFromFileWithoutApprovedSectionIsNotApproved() throws IOException {
+        LicenseSetFactory factory = Defaults.builder().add(extraLicense().toURI()).build().getLicenseSetFactory();
+
+        assertThat(factory.getLicenses(LicenseFilter.ALL)).extracting(ILicense::getId).contains("ONE");
+        assertThat(factory.getLicenses(LicenseFilter.APPROVED)).extracting(ILicense::getId)
+                .containsExactlyInAnyOrder(XMLConfigurationReaderTest.APPROVED_LICENSES);
+    }
+
+    @Test
+    void nothingIsApprovedWithoutDefaultsAndApprovedSection() throws IOException {
+        LicenseSetFactory factory = Defaults.builder().noDefault().add(extraLicense().toURI()).build().getLicenseSetFactory();
+
+        assertThat(factory.getLicenses(LicenseFilter.APPROVED)).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"--licenses-approved", "--license-families-approved"})
+    void commandLineApprovesLicenseFromFileWithoutApprovedSection(final String option, @TempDir final Path dir)
+            throws IOException {
+        String[] args = {"--config", extraLicense().getAbsolutePath(), "--configuration-no-defaults", option, "ONE", "--", "."};
+
+        ReportConfiguration config = OptionCollection.parseCommands(dir.toFile(), args, o -> { }, true);
+
+        assertThat(config.getLicenses(LicenseFilter.APPROVED)).extracting(ILicense::getId).containsExactly("ONE");
+    }
+
+    private static File extraLicense() throws IOException {
+        return Resources.getResourceFile("OptionTools/One.xml");
     }
 }
