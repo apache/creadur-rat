@@ -20,6 +20,8 @@ import static java.lang.String.format;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.apache.rat.mp.RatTestHelpers.ensureRatReportIsCorrect;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNoException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Fail.fail;
 
 import java.io.File;
@@ -36,6 +38,7 @@ import java.util.Optional;
 import javax.xml.xpath.XPath;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.xml.secure.SecureXPathFactory;
+import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.rat.ReportConfiguration;
 import org.apache.rat.ReportConfigurationTest;
 import org.apache.rat.ReporterTestUtils;
@@ -340,6 +343,22 @@ public class RatCheckMojoTest {
 
         mojo.execute();
         ensureRatReportIsCorrect(ratTxtFile, expected, notExpected);
+    }
+
+    /**
+     * Tests that {@code ignoreErrors} covers exceeded counters, but not an error while scanning.
+     */
+    @Test
+    void rat611() throws Exception {
+        final RatCheckMojo mojo = newRatMojo("RAT-611");
+        assertThatNoException().as("the unapproved src.txt is ignored").isThrownBy(mojo::execute);
+
+        final Path list = Files.writeString(tempDir.resolve("RAT-611-list.txt"), "missing.txt");
+        mojo.getConfiguration().addSource(list.toFile());
+        assertThatThrownBy(mojo::execute)
+                .isInstanceOf(MojoExecutionException.class)
+                .hasMessageStartingWith("Error processing ")
+                .hasMessageContaining("Error reading file `missing.txt`");
     }
 
     /**

@@ -68,6 +68,10 @@ in order to be properly linked in site reports.
     </release>
     -->
     <release version="0.19-SNAPSHOT" date="xxxx-yy-zz" description="Current SNAPSHOT - release to be done">
+      <action issue="RAT-611" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        A file that cannot be processed, such as an unreadable file or a missing --input-source entry, now fails the run and no report is written. Previously the error was only logged, the remaining files were left unchecked and the run could still succeed, so runs that passed before may now fail. This also applies to Maven builds that set rat.ignoreErrors, which covers only exceeded counter limits. Damaged archives and broken symbolic links do not fail the run; they are only reported with a warning. Unreadable directories and errors while reading a file header are not covered.
+        ReportableListWalker.run now declares RatException, which its callers must handle.
+      </action>
       <action issue="RAT-511" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         Tar archives compressed with gzip or bzip2 (tar.gz, tar.bz2) are now decompressed and their entries checked, instead of being reported with "No Archiver found for the stream signature". A damaged archive is now reported with a warning and no longer stops the walk of the files around it.
       </action>

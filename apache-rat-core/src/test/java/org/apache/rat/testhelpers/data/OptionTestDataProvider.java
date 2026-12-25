@@ -329,10 +329,7 @@ setup,
     @Override
     protected void inputSourceTest(final Set<TestData> result, final Option option) {
         result.add(new TestData("", Collections.singletonList(ImmutablePair.of(option, new String[]{"inputFile.txt"})),
-                dirPath -> {
-                    File input = dirPath.resolve("inputFile.txt").toFile();
-                    FileUtils.mkDir(input.getParentFile());
-                },
+                dirPath -> writeFile(dirPath.toFile(), "inputFile.txt", Collections.emptyList()),
                 validatorData -> assertThat(validatorData.getConfiguration().hasSource()).isTrue()));
     }
 
