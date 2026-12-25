@@ -15,11 +15,6 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 -->
+<!-- An empty <Match> excludes every finding: only add a <Match> that has conditions. -->
 <FindBugsFilter>
-    <Match>
-        <!--
-        Convenience constructors that allow setting a charset are not available in Java8 for PrintStream.
-        <Bug pattern="DM_DEFAULT_ENCODING"/>
-      -->
-    </Match>
 </FindBugsFilter>
