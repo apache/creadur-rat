@@ -21,19 +21,29 @@ package org.apache.rat.walker;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import org.apache.rat.Defaults;
+import org.apache.rat.ReportConfiguration;
+import org.apache.rat.Reporter;
 import org.apache.rat.api.Document;
 import org.apache.rat.api.RatException;
 import org.apache.rat.document.DocumentName;
 import org.apache.rat.document.DocumentNameMatcher;
 import org.apache.rat.document.FileDocument;
 import org.apache.rat.report.RatReport;
+import org.apache.rat.report.claim.ClaimStatistic;
+import org.apache.rat.testhelpers.TestingLog;
+import org.apache.rat.utils.DefaultLog;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
 import org.junit.jupiter.api.io.TempDir;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.condition.OS.WINDOWS;
 
 public class FileListWalkerTest {
 
@@ -120,6 +130,32 @@ public class FileListWalkerTest {
         String[] expected = {regularName.localized("/"), hiddenName.localized("/"),
         anotherName.localized("/")};
         assertThat(scanned).containsExactly(expected);
+    }
+
+    @Test
+    @DisabledOnOs(value = WINDOWS, disabledReason = "creating symbolic links needs a privilege on Windows")
+    void brokenSymbolicLinkDoesNotStopTheRun(@TempDir final Path directory) throws Exception {
+        Files.writeString(directory.resolve("approved.java"), "// SPDX-License-Identifier: Apache-2.0");
+        Files.createSymbolicLink(directory.resolve("broken"), Path.of("missing"));
+        Files.writeString(directory.resolve("unlicensed.java"), "class Unlicensed {}");
+        final Path list = Files.write(directory.resolve("source.txt"), List.of("approved.java", "broken", "unlicensed.java"));
+        final ReportConfiguration configuration = new ReportConfiguration();
+        configuration.setFrom(Defaults.builder().build());
+        configuration.addSource(new FileListWalker(new FileDocument(list.toFile(), DocumentNameMatcher.MATCHES_ALL)));
+
+        final TestingLog log = new TestingLog();
+        final ClaimStatistic statistic;
+        try {
+            DefaultLog.setInstance(log);
+            statistic = new Reporter(configuration).execute().getStatistic();
+        } finally {
+            DefaultLog.setInstance(null);
+        }
+
+        assertThat(log.getCaptured()).contains("WARN: Ignoring broken symbolic link: " + directory.resolve("broken"));
+        assertThat(statistic.getCounter(ClaimStatistic.Counter.APPROVED)).isEqualTo(1);
+        assertThat(statistic.getCounter(ClaimStatistic.Counter.IGNORED)).isEqualTo(1);
+        assertThat(statistic.getCounter(ClaimStatistic.Counter.UNAPPROVED)).isEqualTo(1);
     }
 
     static class TestRatReport implements RatReport {
