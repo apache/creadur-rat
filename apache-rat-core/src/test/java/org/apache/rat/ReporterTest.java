@@ -43,6 +43,8 @@ import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Stream;
 import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 import javax.xml.XMLConstants;
 import javax.xml.transform.Source;
 import javax.xml.transform.TransformerException;
@@ -211,6 +213,30 @@ public class ReporterTest {
         final ClaimStatistic statistic = new Reporter(configuration).execute().getStatistic();
 
         assertThat(statistic.getCounter(ClaimStatistic.Counter.IGNORED)).isEqualTo(1);
+        assertThat(statistic.getCounter(ClaimStatistic.Counter.UNAPPROVED)).isEqualTo(1);
+    }
+
+    @Test
+    void damagedArchiveDoesNotStopTheRun(@TempDir final Path directory) throws Exception {
+        // "damaged.zip" sorts before "unlicensed.java", so the walk meets it first
+        final Path archive = directory.resolve("damaged.zip");
+        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(archive))) {
+            zip.putNextEntry(new ZipEntry("A.java"));
+            zip.write("class A {}".repeat(100).getBytes(StandardCharsets.UTF_8));
+            zip.closeEntry();
+        }
+        Files.write(archive, Arrays.copyOf(Files.readAllBytes(archive), 40));
+        Files.writeString(directory.resolve("unlicensed.java"), "class Unlicensed {}");
+        final ReportConfiguration configuration = new ReportConfiguration();
+        configuration.setFrom(Defaults.builder().build());
+        configuration.setArchiveProcessing(ReportConfiguration.Processing.ABSENCE);
+        final DocumentName name = DocumentName.builder(directory.toFile()).build();
+        configuration.addSource(new DirectoryWalker(new FileDocument(name, directory.toFile(),
+                configuration.getDocumentExcluder(name))));
+
+        final ClaimStatistic statistic = new Reporter(configuration).execute().getStatistic();
+
+        assertThat(statistic.getCounter(ClaimStatistic.Counter.ARCHIVES)).isEqualTo(1);
         assertThat(statistic.getCounter(ClaimStatistic.Counter.UNAPPROVED)).isEqualTo(1);
     }
 

@@ -29,11 +29,15 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.SortedSet;
+import java.util.zip.GZIPInputStream;
 
 import org.apache.commons.compress.archivers.ArchiveEntry;
 import org.apache.commons.compress.archivers.ArchiveException;
 import org.apache.commons.compress.archivers.ArchiveInputStream;
 import org.apache.commons.compress.archivers.ArchiveStreamFactory;
+import org.apache.commons.compress.compressors.CompressorException;
+import org.apache.commons.compress.compressors.CompressorStreamFactory;
+import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream;
 import org.apache.commons.io.IOUtils;
 import org.apache.rat.api.Document;
 import org.apache.rat.api.RatException;
@@ -74,20 +78,55 @@ public class ArchiveWalker extends Walker {
     /**
      * Creates an input stream from the directory being walked.
      * @return A buffered input stream reading the archive data.
-     * @throws IOException on error.
+     * @throws RatException if the file cannot be opened.
      */
-    private InputStream createInputStream() throws IOException {
-        return new BufferedInputStream(getDocument().inputStream());
+    private InputStream createInputStream() throws RatException {
+        try {
+            return new BufferedInputStream(getDocument().inputStream());
+        } catch (IOException e) {
+            throw RatException.makeRatException(e);
+        }
     }
 
     /**
-     * Retrieves the documents from the archive.
-     * @return A collection of documents that pass the file filter.
-     * @throws RatException on error.
+     * Decompresses an archive compressed with gzip or bzip2, such as a {@code tar.gz} file.
+     * @param stream the stream of the file, which must support {@code mark}.
+     * @return the decompressed stream, or the {@code stream} argument if the file is not compressed that way.
+     * @throws IOException on error.
+     */
+    private InputStream decompress(final InputStream stream) throws IOException {
+        try {
+            ArchiveStreamFactory.detect(stream);
+            // already an archive, whose first bytes may look like a compression signature
+            return stream;
+        } catch (ArchiveException e) {
+            DefaultLog.getInstance().debug(format("%s may be compressed: %s", getDocument().getName(), e.getMessage()));
+        }
+        try {
+            return switch (CompressorStreamFactory.detect(stream)) {
+                // the JDK reader accepts the zero padding that some tools append to a gzip file
+                case CompressorStreamFactory.GZIP -> new BufferedInputStream(new GZIPInputStream(stream));
+                // unlike gzip, padding or other bytes after the last bzip2 stream are an error, which drops the whole archive
+                case CompressorStreamFactory.BZIP2 -> new BufferedInputStream(new BZip2CompressorInputStream(stream, true));
+                default -> stream;
+            };
+        } catch (CompressorException e) {
+            // not compressed: leave it to the archive factory to report the file
+            DefaultLog.getInstance().debug(format("Unable to decompress %s: %s", getDocument().getName(), e.getMessage()));
+            return stream;
+        }
+    }
+
+    /**
+     * Retrieves the documents from the archive. A file that is damaged or is not an archive is logged as a warning.
+     * @return A collection of documents that pass the file filter, empty if the content of the archive cannot be read.
+     * @throws RatException if the file cannot be opened.
      */
     public Collection<Document> getDocuments() throws RatException {
         List<Document> result = new ArrayList<>();
-        try (ArchiveInputStream<? extends ArchiveEntry> input = new ArchiveStreamFactory().createArchiveInputStream(createInputStream())) {
+        try (InputStream raw = createInputStream();
+             InputStream stream = decompress(raw);
+             ArchiveInputStream<? extends ArchiveEntry> input = new ArchiveStreamFactory().createArchiveInputStream(stream)) {
             ArchiveEntry entry;
             while ((entry = input.getNextEntry()) != null) {
                 if (!entry.isDirectory() && input.canReadEntryData(entry)) {
@@ -117,10 +156,13 @@ public class ArchiveWalker extends Walker {
                     }
                 }
             }
-        } catch (ArchiveException e) {
-            DefaultLog.getInstance().warn(format("Unable to process %s: %s", getDocument().getName(), e.getMessage()));
+            // the archive reader may stop early; the checksum of a compressed file is at its end
+            IOUtils.consume(stream);
         } catch (IOException e) {
-            throw RatException.makeRatException(e);
+            // a damaged archive is reported, without stopping the walk of the files around it;
+            // log the exception with its type, as an EOFException may have no message
+            DefaultLog.getInstance().warn(format("Unable to process %s: %s", getDocument().getName(), e));
+            result.clear();
         }
         return result;
     }
