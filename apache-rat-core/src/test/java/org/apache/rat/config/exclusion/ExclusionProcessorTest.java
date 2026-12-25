@@ -22,6 +22,7 @@ import java.io.ByteArrayInputStream;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystems;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +34,7 @@ import org.apache.rat.document.DocumentNameMatcherTest;
 import org.apache.rat.report.xml.writer.XmlWriter;
 import org.apache.rat.utils.StandardXmlFactory;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.CleanupMode;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.File;
@@ -270,6 +272,25 @@ public class ExclusionProcessorTest {
         lst.add(Arguments.of(builder.setBaseName(builder.directorySeparator()).build()));
 
         return lst.stream();
+    }
+
+    @Test
+    void negationInIgnoreFileDoesNotOverrideOtherExclusions(@TempDir(cleanup = CleanupMode.NEVER) final Path dir) throws IOException {
+        Files.createDirectories(dir.resolve("sub"));
+        Files.writeString(dir.resolve(".gitignore"), "*.log\n!demo.log\n");
+        Files.writeString(dir.resolve("sub/.gitignore"), "!sub.log\n");
+        DocumentName basedir = DocumentName.builder(dir.toFile()).build();
+
+        DocumentNameMatcher gitOnly = new ExclusionProcessor().addFileProcessor(StandardCollection.GIT).getNameMatcher(basedir);
+        assertThat(gitOnly.matches(basedir.resolve("other.log"))).as("other.log").isFalse();
+        assertThat(gitOnly.matches(basedir.resolve("demo.log"))).as("demo.log").isTrue();
+        assertThat(gitOnly.matches(basedir.resolve("sub.log"))).as("sub.log").isFalse();
+        assertThat(gitOnly.matches(basedir.resolve("sub/sub.log"))).as("sub/sub.log").isTrue();
+
+        DocumentNameMatcher withExclude = new ExclusionProcessor().addFileProcessor(StandardCollection.GIT)
+                .addExcludedPatterns(List.of("**/*.log")).getNameMatcher(basedir);
+        assertThat(withExclude.matches(basedir.resolve("demo.log"))).as("excluded demo.log").isFalse();
+        assertThat(withExclude.matches(basedir.resolve("sub/sub.log"))).as("excluded sub/sub.log").isFalse();
     }
 
     @Test
