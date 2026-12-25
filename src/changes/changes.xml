@@ -68,6 +68,9 @@ in order to be properly linked in site reports.
     </release>
     -->
     <release version="0.19-SNAPSHOT" date="xxxx-yy-zz" description="Current SNAPSHOT - release to be done">
+      <action issue="RAT-47, RAT-48" type="add" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        Detect the reference headers of script.aculo.us and Prototype ("... is freely distributable under the terms of an MIT-style license", with the project name) as MIT, which is approved by default.
+      </action>
       <action issue="RAT-620" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         Fix or exclude the SpotBugs findings in the tools and Maven plugin modules. The Ant and Maven class generators now fail with the cause when the target directory cannot be created.
       </action>

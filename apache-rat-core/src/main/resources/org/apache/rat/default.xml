@@ -150,6 +150,9 @@
 					OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
 					OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 					SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</text>
+				<!-- reference headers; "MIT-style" alone names no license, so the project is part of the text -->
+				<text>script.aculo.us is freely distributable under the terms of an MIT-style license</text>
+				<text>Prototype is freely distributable under the terms of an MIT-style license</text>
 				<spdx
 					name='MIT' />
 			</any>
