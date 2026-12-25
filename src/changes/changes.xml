@@ -101,6 +101,9 @@ in order to be properly linked in site reports.
       <action issue="RAT-619" type="update" dev="pottlinger" due-to="Sylwester Lachiewicz">
         The Maven plugin tests use the JUnit 5 API of maven-plugin-testing-harness, and plexus-testing is no longer a compile dependency of the plugin.
       </action>
+      <action issue="RAT-618" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        A directory entry in a .gitignore, such as "out/", now applies only below the directory of that .gitignore. It could exclude unrelated directories, or the whole scan if it had the same name as the scanned directory. Negated directory entries now cancel the exclusions of the same file.
+      </action>
       <action issue="RAT-617" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         The SpotBugs check reports findings in the core, tools and Maven plugin modules again; their exclude filters contained an empty match, which hid every finding.
       </action>
