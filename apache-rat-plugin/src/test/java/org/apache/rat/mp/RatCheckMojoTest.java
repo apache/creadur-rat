@@ -26,16 +26,22 @@ import java.io.File;
 
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import javax.inject.Inject;
 import javax.xml.xpath.XPath;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.xml.secure.SecureXPathFactory;
+import org.apache.maven.api.plugin.testing.Basedir;
+import org.apache.maven.api.plugin.testing.InjectMojo;
+import org.apache.maven.api.plugin.testing.MojoParameter;
+import org.apache.maven.api.plugin.testing.MojoTest;
+import org.apache.maven.model.Model;
+import org.apache.maven.project.MavenProject;
 import org.apache.rat.ReportConfiguration;
 import org.apache.rat.ReportConfigurationTest;
 import org.apache.rat.ReporterTestUtils;
@@ -46,72 +52,47 @@ import org.apache.rat.license.ILicenseFamily;
 import org.apache.rat.license.LicenseSetFactory;
 import org.apache.rat.license.LicenseSetFactory.LicenseFilter;
 import org.apache.rat.report.claim.ClaimStatistic;
-import org.apache.rat.test.AbstractConfigurationOptionsProvider;
-import org.apache.rat.test.utils.Resources;
 import org.apache.rat.testhelpers.TextUtils;
 import org.apache.rat.testhelpers.XmlUtils;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.CleanupMode;
-import org.junit.jupiter.api.io.TempDir;
 import org.w3c.dom.NamedNodeMap;
+import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
 /**
  * Test case for the {@link RatCheckMojo} and {@link RatReportMojo}.
  */
+@MojoTest
 public class RatCheckMojoTest {
-
-    @TempDir(cleanup = CleanupMode.NEVER)
-    static Path tempDir;
 
     private final static XPath xPath = SecureXPathFactory.newInstance().newXPath();
 
-    @AfterAll
-    static void preserveData() {
-        AbstractConfigurationOptionsProvider.preserveData(tempDir.toFile(), "unit");
-    }
+    /** The project the harness injects into the mojo; its basedir is the {@link Basedir} of the test. */
+    @Inject
+    private MavenProject project;
 
-    private RatCheckMojo getMojo(File pomFile) throws IOException {
-        try {
-            final RatCheckMojo mojo = new OptionMojoTest.SimpleMojoTestcase() {
-            }.getMojo(pomFile);
-            Assertions.assertNotNull(mojo);
-            return mojo;
-        } catch (IOException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new IOException(format("Unable to generate mojo for %s", pomFile), e);
-        }
+    @BeforeEach
+    void prepareProject() throws IOException {
+        Arg.reset();
+        // the harness creates the project without an original model, which Maven always provides
+        project.setOriginalModel(new Model());
+        // written by it3 and kept in target/test-classes until the next clean, where a rerun would count it
+        Files.deleteIfExists(project.getBasedir().toPath().resolve("src.apt.new"));
     }
 
     /**
-     * Creates a new instance of {@link AbstractRatMojo}.
+     * Sets the output file of the mojo.
      *
-     * @param testDir The directory, where to look for a pom.xml file.
-     * copy location.
-     * @return The configured Mojo.
-     * @throws Exception An error occurred while creating the Mojo.
+     * @param mojo the mojo under test.
+     * @return the empty output file.
+     * @throws IOException if the file cannot be created.
      */
-    private RatCheckMojo newRatMojo(String testDir) throws Exception {
-        Arg.reset();
-        final File sourceDir = Resources.getResourceDirectory(format("unit/%s", testDir));
-        final File baseDir = tempDir.resolve(testDir).toFile();
-        FileUtils.copyDirectory(sourceDir, baseDir);
-        final File pomFile = new File(baseDir, "pom.xml");
-        RatCheckMojo mojo = getMojo(pomFile);
-        assertThat(mojo).isNotNull();
-        assertThat(mojo.getProject())
-                .as("The mojo is missing its MavenProject, which will result in an NPE during RAT runs.")
-                .isNotNull();
-
-        File buildDirectory = new File(baseDir, "target");
-        assertThat(buildDirectory.mkdirs()).isTrue();
-        final File ratTxtFile = new File(buildDirectory, "rat.txt");
-        FileUtils.write(ratTxtFile, "", UTF_8); // Ensure the output file exists and is empty (rerunning the test will append)
+    private File createRatTxtFile(RatCheckMojo mojo) throws IOException {
+        final File ratTxtFile = new File(project.getBuild().getDirectory(), "rat.txt");
+        FileUtils.write(ratTxtFile, "", UTF_8);
         mojo.setOutputFile(ratTxtFile.getAbsolutePath());
-        return mojo;
+        return ratTxtFile;
     }
 
     /**
@@ -120,9 +101,10 @@ public class RatCheckMojoTest {
      * @throws Exception The test failed.
      */
     @Test
-    void it1() throws Exception {
-        final RatCheckMojo mojo = newRatMojo("it1");
-        final File ratTxtFile = mojo.getRatTxtFile();
+    @Basedir("/unit/it1")
+    @InjectMojo(goal = "check")
+    void it1(RatCheckMojo mojo) throws Exception {
+        final File ratTxtFile = createRatTxtFile(mojo);
 
         ReportConfiguration config = mojo.getConfiguration();
         ReportConfigurationTest.validateDefault(config);
@@ -172,9 +154,10 @@ public class RatCheckMojoTest {
      * @throws Exception The test failed.
      */
     @Test
-    void it2() throws Exception {
-        final RatCheckMojo mojo = newRatMojo("it2");
-        final File ratTxtFile = mojo.getRatTxtFile();
+    @Basedir("/unit/it2")
+    @InjectMojo(goal = "check")
+    void it2(RatCheckMojo mojo) throws Exception {
+        final File ratTxtFile = createRatTxtFile(mojo);
         final String[] expected = {
                 "^Files with unapproved licenses\\s+\\*+\\s+\\Q/src.txt\\E\\s+",
                 ReporterTestUtils.counterText(ClaimStatistic.Counter.NOTICES, 0, false),
@@ -206,9 +189,10 @@ public class RatCheckMojoTest {
      * Tests adding license headers.
      */
     @Test
-    void it3() throws Exception {
-        final RatCheckMojo mojo = newRatMojo("it3");
-        final File ratTxtFile = mojo.getRatTxtFile();
+    @Basedir("/unit/it3")
+    @InjectMojo(goal = "check")
+    void it3(RatCheckMojo mojo) throws Exception {
+        final File ratTxtFile = createRatTxtFile(mojo);
 
         ReportConfiguration config = mojo.getConfiguration();
         assertThat(config.isAddingLicenses()).as("should be adding licenses").isTrue();
@@ -241,9 +225,10 @@ public class RatCheckMojoTest {
      * Tests defining licenses in configuration
      */
     @Test
-    void it5() throws Exception {
-        final RatCheckMojo mojo = newRatMojo("it5");
-        final File ratTxtFile = mojo.getRatTxtFile();
+    @Basedir("/unit/it5")
+    @InjectMojo(goal = "check")
+    void it5(RatCheckMojo mojo) throws Exception {
+        final File ratTxtFile = createRatTxtFile(mojo);
 
         ReportConfiguration config = mojo.getConfiguration();
         assertThat(config.isAddingLicenses()).as("Should not be adding licenses").isFalse();
@@ -305,9 +290,10 @@ public class RatCheckMojoTest {
      * @throws Exception if the test failed.
      */
     @Test
-    void rat343() throws Exception {
-        final RatCheckMojo mojo = newRatMojo("RAT-343");
-        final File ratTxtFile = mojo.getRatTxtFile();
+    @Basedir("/unit/RAT-343")
+    @InjectMojo(goal = "check")
+    void rat343(RatCheckMojo mojo) throws Exception {
+        final File ratTxtFile = createRatTxtFile(mojo);
         // POM reports AL, BSD and CC BY as BSD because it contains the BSD and CC BY strings
         final String[] expected = {
                 ReporterTestUtils.documentOut(false, Document.Type.STANDARD, "/pom.xml") +
@@ -346,9 +332,10 @@ public class RatCheckMojoTest {
      * Tests verifying gitignore parsing
      */
     @Test
-    void rat335() throws Exception {
-        final RatCheckMojo mojo = newRatMojo("RAT-335");
-        final File ratTxtFile = mojo.getRatTxtFile();
+    @Basedir("/unit/RAT-335")
+    @InjectMojo(goal = "check")
+    void rat335(RatCheckMojo mojo) throws Exception {
+        final File ratTxtFile = createRatTxtFile(mojo);
         try {
             mojo.execute();
             fail("Expected RatCheckException");
@@ -432,9 +419,10 @@ public class RatCheckMojoTest {
      * working directory.
      */
     @Test
-    void rat362() throws Exception {
-        final RatCheckMojo mojo = newRatMojo("RAT-362");
-        final File ratTxtFile = mojo.getRatTxtFile();
+    @Basedir("/unit/RAT-362")
+    @InjectMojo(goal = "check")
+    void rat362(RatCheckMojo mojo) throws Exception {
+        final File ratTxtFile = createRatTxtFile(mojo);
         try {
             mojo.execute();
             Optional<File> coreExcludes =  new GitIgnoreBuilder.GitConfig().coreExcludesFile();
@@ -461,14 +449,40 @@ public class RatCheckMojoTest {
      * Tests implicit excludes apply to submodules too
      */
     @Test
-    void rat107() throws Exception {
-        final RatCheckMojo mojo = newRatMojo("RAT-107");
-        final File ratTxtFile = mojo.getRatTxtFile();
-        final String[] expected = {};
-        final String[] notExpected = {};
-        //setVariableValueToObject(mojo, "excludeSubProjects", Boolean.FALSE);
+    @Basedir("/unit/RAT-107")
+    @InjectMojo(goal = "check")
+    @MojoParameter(name = "excludeSubProjects", value = "false")
+    void rat107(RatCheckMojo mojo) throws Exception {
+        final File ratTxtFile = createRatTxtFile(mojo);
+        // the harness reads only the plugin configuration from the POM, not its modules
+        project.getModel().addModule("submodule");
+        mojo.setXml(true);
         mojo.setInputExcludeParsedScms(new String[] {"MAVEN", "idea", "eclipse"});
         mojo.execute();
-        ensureRatReportIsCorrect(ratTxtFile, expected, notExpected);
+
+        assertThat(resourceNames(ratTxtFile, "STANDARD")).containsExactlyInAnyOrder("/pom.xml", "/submodule/pom.xml");
+    }
+
+    /**
+     * Tests submodules are excluded by default
+     */
+    @Test
+    @Basedir("/unit/RAT-107")
+    @InjectMojo(goal = "check")
+    void rat107ExcludeSubProjects(RatCheckMojo mojo) throws Exception {
+        final File ratTxtFile = createRatTxtFile(mojo);
+        // the harness reads only the plugin configuration from the POM, not its modules
+        project.getModel().addModule("submodule");
+        mojo.setXml(true);
+        mojo.execute();
+
+        assertThat(resourceNames(ratTxtFile, "STANDARD")).containsExactly("/pom.xml");
+        assertThat(resourceNames(ratTxtFile, "IGNORED")).contains("/submodule");
+    }
+
+    private static List<String> resourceNames(File ratTxtFile, String type) throws Exception {
+        org.w3c.dom.Document document = XmlUtils.toDom(Files.newInputStream(ratTxtFile.toPath()));
+        return XmlUtils.getNodes(document, xPath, format("/rat-report/resource[@type='%s']/@name", type)).stream()
+                .map(Node::getNodeValue).toList();
     }
 }
