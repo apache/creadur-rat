@@ -19,6 +19,7 @@
 
 package org.apache.rat.walker;
 
+import java.io.UncheckedIOException;
 import java.util.SortedSet;
 
 import org.apache.rat.api.Document;
@@ -58,7 +59,12 @@ public class DirectoryWalker extends Walker {
      * @throws RatException on error
      */
     protected void process(final RatReport report, final Document document) throws RatException {
-        final SortedSet<Document> documents = document.listChildren();
+        final SortedSet<Document> documents;
+        try {
+            documents = document.listChildren();
+        } catch (UncheckedIOException e) {
+            throw new RatException(e.getMessage(), e);
+        }
         if (documents != null) {
             for (final Document doc : documents) {
                 if (doc.isIgnored() || !doc.isDirectory()) {

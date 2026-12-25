@@ -92,6 +92,9 @@ in order to be properly linked in site reports.
       <action issue="RAT-615" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         A zip file with an entry compressed with zstd or xz, which RAT cannot decompress, no longer ends the run with an uncaught error. The archive is now logged with a warning and reported as unknown, like a damaged archive, and its entries are not checked.
       </action>
+      <action issue="RAT-614" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        A directory that cannot be listed, for example because it is not readable, now fails the run. Previously it was treated as empty, so its files were left unchecked without a message and runs that passed before may now fail. Excluded directories are still skipped.
+      </action>
       <action issue="RAT-613" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         The search for ignore files such as .gitignore, started by --input-exclude-parsed-scm, no longer follows symbolic links that lead back to a directory on the path to them. Two such links in one directory kept the run from finishing.
       </action>
@@ -99,7 +102,7 @@ in order to be properly linked in site reports.
         A broken symbolic link listed in an --input-source file or matched by an Ant fileset no longer stops the run, which left the remaining files unchecked. It is now ignored with a warning, as in a directory walk.
       </action>
       <action issue="RAT-611" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
-        A file that cannot be processed, such as an unreadable file or a missing --input-source entry, now fails the run and no report is written. Previously the error was only logged, the remaining files were left unchecked and the run could still succeed, so runs that passed before may now fail. This also applies to Maven builds that set rat.ignoreErrors, which covers only exceeded counter limits. Damaged archives and broken symbolic links do not fail the run; they are only reported with a warning. Unreadable directories and errors while reading a file header are not covered.
+        A file that cannot be processed, such as an unreadable file or a missing --input-source entry, now fails the run and no report is written. Previously the error was only logged, the remaining files were left unchecked and the run could still succeed, so runs that passed before may now fail. This also applies to Maven builds that set rat.ignoreErrors, which covers only exceeded counter limits. Damaged archives and broken symbolic links do not fail the run; they are only reported with a warning. Errors while reading a file header are not covered.
         ReportableListWalker.run now declares RatException, which its callers must handle.
       </action>
       <action issue="RAT-610" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
