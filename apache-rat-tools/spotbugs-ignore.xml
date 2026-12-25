@@ -15,11 +15,16 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 -->
+<!-- An empty <Match> excludes every finding: only add a <Match> that has conditions. -->
 <FindBugsFilter>
+    <!-- The paths come from the command line of the build-time generators. -->
     <Match>
-        <!--
-        Convenience constructors that allow setting a charset are not available in Java8 for PrintStream.
-        <Bug pattern="DM_DEFAULT_ENCODING"/>
-      -->
+        <Bug pattern='PATH_TRAVERSAL_IN'/>
+    </Match>
+
+    <!-- The constructors are package-private, so no class outside the package can exploit a partially built instance. -->
+    <Match>
+        <Class name='org.apache.rat.documentation.velocity.Matcher'/>
+        <Bug pattern='CT_CONSTRUCTOR_THROW'/>
     </Match>
 </FindBugsFilter>
