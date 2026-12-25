@@ -68,6 +68,9 @@ in order to be properly linked in site reports.
     </release>
     -->
     <release version="0.19-SNAPSHOT" date="xxxx-yy-zz" description="Current SNAPSHOT - release to be done">
+      <action issue="RAT-621" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        The Ant task generator can create a nested element for an option whose argument has no specific Ant type, instead of failing with an UnknownFormatConversionException.
+      </action>
       <action issue="RAT-511" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         Tar archives compressed with gzip or bzip2 (tar.gz, tar.bz2) are now decompressed and their entries checked, instead of being reported with "No Archiver found for the stream signature". A damaged archive is now reported with a warning and no longer stops the walk of the files around it.
       </action>
