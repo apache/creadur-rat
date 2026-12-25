@@ -42,6 +42,8 @@ import org.apache.rat.utils.DefaultLog;
  * already.
  */
 public abstract class AbstractLicenseAppender {
+    /** The number of code points of a document name that are used in the name of its temporary file. */
+    private static final int MAX_NAME_PREFIX = 30;
     /** Whether to overwrite existing files. */
     private boolean isOverwrite;
 
@@ -79,7 +81,8 @@ public abstract class AbstractLicenseAppender {
         LicenseEditor editor = placement.editor();
         String header = getLicenseHeader(document, metaData);
 
-        File newDocument = new File(document.getAbsolutePath() + ".new");
+        // When overwriting, the new file is only temporary and must not replace a user's ".new" file.
+        File newDocument = isOverwrite ? createTemporaryFile(document) : new File(document.getAbsolutePath() + ".new");
         try {
             boolean written;
             try (FileWriter writer = new FileWriter(newDocument, StandardCharsets.UTF_8)) {
@@ -106,9 +109,25 @@ public abstract class AbstractLicenseAppender {
     }
 
     /**
-     * Replace the original document while preserving its executable flag.
+     * Creates a uniquely named file next to the document, whose name contains the name of the document.
      */
-    private void replaceOriginalDocument(final File document, final File newDocument) {
+    private static File createTemporaryFile(final File document) throws IOException {
+        // Keep the name within the usual limit of 255 bytes, as one code point can take 4 bytes.
+        String name = document.getName().codePoints().limit(MAX_NAME_PREFIX)
+                .collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append).toString();
+        try {
+            // File.createTempFile, unlike Files.createTempFile, applies the default file permissions.
+            return File.createTempFile("rat-" + name + "-", ".new", document.getAbsoluteFile().getParentFile());
+        } catch (IOException e) {
+            throw new IOException(String.format("Could not create a temporary file to update %s: %s", document, e.getMessage()), e);
+        }
+    }
+
+    /**
+     * Replace the original document while preserving its executable flag.
+     * @throws IOException if the original document was lost.
+     */
+    private void replaceOriginalDocument(final File document, final File newDocument) throws IOException {
         try {
             Path docPath = document.toPath();
             boolean isExecutable = Files.isExecutable(docPath);
@@ -117,7 +136,15 @@ public abstract class AbstractLicenseAppender {
                 DefaultLog.getInstance().warn(String.format("Could not set %s as executable.", document));
             }
         } catch (InvalidPathException | IOException e) {
+            // A failed move may already have removed the original, leaving the new file as the only copy.
+            if (!document.exists()) {
+                throw new IOException(String.format("Failed to replace %s and the original is gone; the new content is kept in %s",
+                        document, newDocument), e);
+            }
             DefaultLog.getInstance().error(String.format("Failed to rename new file to %s, original file is unchanged.", document), e);
+            if (!newDocument.delete()) {
+                DefaultLog.getInstance().warn(String.format("Could not delete temporary file %s.", newDocument));
+            }
         }
     }
 
