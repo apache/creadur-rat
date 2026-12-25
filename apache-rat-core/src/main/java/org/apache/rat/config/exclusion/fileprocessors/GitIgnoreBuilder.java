@@ -31,6 +31,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 import org.apache.rat.api.EnvVar;
 import org.apache.rat.config.exclusion.ExclusionUtils;
@@ -67,10 +68,12 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
     }
 
     private MatcherSet processGlobalIgnore(final Consumer<MatcherSet> matcherSetConsumer, final DocumentName root, final DocumentName globalGitIgnore) {
+        // the entries of the global gitignore are relative to the root, not to the directory of the global gitignore.
+        final DocumentName displayName = DocumentName.builder(root).setName("global gitignore").setBaseName(root).build();
         final MatcherSet.Builder matcherSetBuilder = new MatcherSet.Builder();
         final List<String> iterable = new ArrayList<>();
         ExclusionUtils.asIterator(globalGitIgnore.asFile(), commentFilter)
-                .map(entry -> modifyEntry(matcherSetConsumer, globalGitIgnore, entry).orElse(null))
+                .map(entry -> modifyEntry(matcherSetConsumer, displayName, entry).orElse(null))
                 .filter(Objects::nonNull)
                 .map(entry -> ExclusionUtils.qualifyPattern(root, entry))
                 .forEachRemaining(iterable::add);
@@ -78,7 +81,6 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
         Set<String> included = new HashSet<>();
         Set<String> excluded = new HashSet<>();
         MatcherSet.Builder.segregateList(excluded, included, iterable);
-        DocumentName displayName = DocumentName.builder(root).setName("global gitignore").build();
         matcherSetBuilder.addExcluded(displayName, excluded);
         matcherSetBuilder.addIncluded(displayName, included);
         return matcherSetBuilder.build();
@@ -89,17 +91,41 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
       if (root.equals(documentName.getBaseDocumentName())) {
           Optional<File> globalGitIgnore = globalGitIgnore();
           List<MatcherSet> matcherSets = new ArrayList<>();
-          matcherSets.add(super.process(matcherSetConsumer, root, documentName));
+          matcherSets.add(cancelNegatedDirectories(matcherSetConsumer, consumer -> super.process(consumer, root, documentName)));
           if (globalGitIgnore.isPresent()) {
               DefaultLog.getInstance().info(String.format("Default global gitignore found: %s", globalGitIgnore.get()));
               LevelBuilder levelBuilder = getLevelBuilder(Integer.MAX_VALUE);
               DocumentName ignore = DocumentName.builder(globalGitIgnore.get()).build();
-              matcherSets.add(processGlobalIgnore(levelBuilder::add, root, ignore));
+              matcherSets.add(cancelNegatedDirectories(levelBuilder::add, consumer -> processGlobalIgnore(consumer, root, ignore)));
           }
           return MatcherSet.merge(matcherSets);
       } else {
-          return super.process(matcherSetConsumer, root, documentName);
+          return cancelNegatedDirectories(matcherSetConsumer, consumer -> super.process(consumer, root, documentName));
       }
+    }
+
+    /**
+     * Processes the entries of one gitignore file. A negated directory entry only cancels the exclusions of the same file:
+     * as an inclusion, an entry such as {@code !*}{@code /} would also override the exclusions from all other sources,
+     * for example that of the {@code .git} directory.
+     * @param matcherSetConsumer the consumer to add the matcher sets for directory entries to.
+     * @param processor creates the MatcherSet for the other entries and passes those for directory entries to its argument.
+     * @return the MatcherSet for the entries that are not passed to the consumer.
+     */
+    private MatcherSet cancelNegatedDirectories(final Consumer<MatcherSet> matcherSetConsumer, final Function<Consumer<MatcherSet>, MatcherSet> processor) {
+        List<MatcherSet> directorySets = new ArrayList<>();
+        MatcherSet entries = processor.apply(directorySets::add);
+        Optional<DocumentNameMatcher> negated = MatcherSet.merge(directorySets).includes();
+        if (negated.isEmpty()) {
+            directorySets.forEach(matcherSetConsumer);
+            return entries;
+        }
+        directorySets.add(entries);
+        MatcherSet.Builder builder = new MatcherSet.Builder();
+        MatcherSet.merge(directorySets).excludes()
+                .ifPresent(excluded -> builder.addExcluded(DocumentNameMatcher.and(excluded, DocumentNameMatcher.not(negated.get()))));
+        entries.includes().ifPresent(builder::addIncluded);
+        return builder.build();
     }
 
     /**
@@ -118,6 +144,10 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
         boolean prefix = entry.startsWith(NEGATION_PREFIX);
         String pattern = prefix || entry.startsWith(ESCAPED_COMMENT) || entry.startsWith(ESCAPED_NEGATION) ?
                 entry.substring(1) : entry;
+        if (SLASH.equals(pattern)) {
+            // matches nothing in git
+            return Optional.empty();
+        }
 
         // If there is a separator at the beginning or middle (or both) of the pattern, then
         // the pattern is relative to the directory level of the particular .gitignore file itself.
@@ -134,12 +164,14 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
         // otherwise the pattern can match both files and directories.
         if (pattern.endsWith(SLASH)) {
             pattern = pattern.substring(0, pattern.length() - 1);
-            String name = prefix ? NEGATION_PREFIX + pattern : pattern;
-            DocumentName matcherPattern = DocumentName.builder(documentName).setName(name.replace(SLASH, documentName.getDirectorySeparator()))
-                    .build();
+            if (pattern.equals("**") || pattern.endsWith("/**")) {
+                // matches the directories below, but MatchPatterns would also match the parent directory
+                pattern += "/*";
+            }
+            DocumentName directory = documentName.getBaseDocumentName();
             DocumentNameMatcher matcher = DocumentNameMatcher.and(new DocumentNameMatcher("isDirectory", File::isDirectory),
-                    new DocumentNameMatcher(name, MatchPatterns.withSeparator(documentName.getDirectorySeparator(),
-                            matcherPattern.localized(documentName.getDirectorySeparator()))));
+                    new DocumentNameMatcher(pattern, MatchPatterns.withSeparator(directory.getDirectorySeparator(),
+                            ExclusionUtils.qualifyPattern(directory, pattern)), directory));
 
             MatcherSet.Builder builder = new MatcherSet.Builder();
             if (prefix) {
