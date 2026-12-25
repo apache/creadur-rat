@@ -17,4 +17,14 @@
 -->
 <!-- An empty <Match> excludes every finding: only add a <Match> that has conditions. -->
 <FindBugsFilter>
+    <!-- The paths come from the command line of the build-time generators. -->
+    <Match>
+        <Bug pattern='PATH_TRAVERSAL_IN'/>
+    </Match>
+
+    <!-- The constructors are package-private, so no class outside the package can exploit a partially built instance. -->
+    <Match>
+        <Class name='org.apache.rat.documentation.velocity.Matcher'/>
+        <Bug pattern='CT_CONSTRUCTOR_THROW'/>
+    </Match>
 </FindBugsFilter>
