@@ -89,7 +89,6 @@ in order to be properly linked in site reports.
       <action issue="RAT-607" type="update" dev="pottlinger" due-to="Sylwester Lachiewicz">
         Remove the unused junit-vintage-engine and hamcrest-library test dependencies.
       </action>
-
       <action issue="RAT-598" type="update" dev="pottlinger" due-to="Sylwester Lachiewicz">
         The RAT Maven plugin requires Maven 3.9.0 or later to run and to build, and compiles against the latest Maven 3.9.x API.
       </action>
