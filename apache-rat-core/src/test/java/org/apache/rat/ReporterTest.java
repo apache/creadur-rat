@@ -20,6 +20,7 @@ package org.apache.rat;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assumptions.assumeThat;
 import static org.assertj.core.api.Fail.fail;
 import static org.junit.jupiter.api.condition.OS.WINDOWS;
 
@@ -33,12 +34,14 @@ import java.nio.charset.StandardCharsets;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -88,6 +91,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.w3c.dom.Document;
 import org.w3c.dom.NodeList;
 import org.xml.sax.SAXException;
@@ -259,6 +263,39 @@ public class ReporterTest {
 
         assertThat(statistic.getCounter(ClaimStatistic.Counter.IGNORED)).isEqualTo(3);
         assertThat(statistic.getCounter(ClaimStatistic.Counter.UNAPPROVED)).isEqualTo(1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @DisabledOnOs(value = WINDOWS, disabledReason = "needs POSIX file permissions")
+    void unreadableDirectoryFailsTheRunUnlessExcluded(final boolean excluded, @TempDir final Path directory) throws Exception {
+        Files.writeString(directory.resolve("approved.txt"), "SPDX-License-Identifier: Apache-2.0");
+        final Path locked = Files.createDirectory(directory.resolve("locked"));
+        Files.writeString(locked.resolve("unlicensed.java"), "class Unlicensed {}");
+        Files.setPosixFilePermissions(locked, Set.of());
+        try {
+            assumeThat(Files.isReadable(locked)).as("root can read every directory").isFalse();
+            final ReportConfiguration configuration = new ReportConfiguration();
+            configuration.setFrom(Defaults.builder().build());
+            if (excluded) {
+                configuration.addExcludedPatterns(List.of("locked"));
+            }
+            final DocumentName name = DocumentName.builder(directory.toFile()).build();
+            configuration.addSource(new DirectoryWalker(new FileDocument(name, directory.toFile(),
+                    configuration.getDocumentExcluder(name))));
+            final Reporter reporter = new Reporter(configuration);
+
+            if (excluded) {
+                assertThat(reporter.execute().getStatistic().getCounter(ClaimStatistic.Counter.IGNORED)).isEqualTo(1);
+            } else {
+                assertThatThrownBy(reporter::execute)
+                        .isInstanceOf(RatException.class)
+                        .hasMessageStartingWith("Error processing ")
+                        .hasMessageEndingWith(": Cannot list directory " + locked);
+            }
+        } finally {
+            Files.setPosixFilePermissions(locked, PosixFilePermissions.fromString("rwx------"));
+        }
     }
 
     @Test
