@@ -18,6 +18,9 @@
  */
 package org.apache.rat.anttasks;
 
+import java.io.File;
+import java.nio.file.Files;
+
 import org.apache.rat.ReportConfiguration;
 import org.apache.rat.api.Document;
 import org.apache.rat.api.RatException;
@@ -27,6 +30,7 @@ import org.apache.rat.document.FileDocument;
 import org.apache.rat.document.IgnoredDocument;
 import org.apache.rat.report.RatReport;
 import org.apache.rat.report.Reportable;
+import org.apache.rat.utils.DefaultLog;
 import org.apache.tools.ant.types.Resource;
 import org.apache.tools.ant.types.ResourceCollection;
 import org.apache.tools.ant.types.resources.FileResource;
@@ -54,14 +58,21 @@ class ResourceCollectionContainer implements Reportable {
         for (Resource r : resources) {
             if (r.isFilesystemOnly()) {
                 FileResource fr = (FileResource) r;
-                DocumentName dirName = DocumentName.builder(fr.getFile()).setBaseName(fr.getProject().getBaseDir()).build();
+                File file = fr.getFile();
+                DocumentName dirName = DocumentName.builder(file).setBaseName(fr.getProject().getBaseDir()).build();
                 DocumentNameMatcher excluder = configuration.getDocumentExcluder(dirName);
                 // unlike a directory walk, where DirectoryWalker#listChildren() applies the excluder to every
                 // child it finds, a resource collection hands RAT files it already resolved itself, so nothing
                 // else ever checks them against the excluder (RAT-569); do it here, before reporting.
-                Document document = excluder.matches(dirName)
-                        ? new FileDocument(dirName, fr.getFile(), excluder)
-                        : new IgnoredDocument(dirName, fr.getFile(), excluder);
+                boolean ignored = !excluder.matches(dirName);
+                // repeats the check of FileDocument, as sharing it across packages and modules would need new public API
+                if (!ignored && Files.isSymbolicLink(file.toPath()) && !file.exists()) {
+                    DefaultLog.getInstance().warn(String.format("Ignoring broken symbolic link: %s", file));
+                    ignored = true;
+                }
+                Document document = ignored
+                        ? new IgnoredDocument(dirName, file, excluder)
+                        : new FileDocument(dirName, file, excluder);
                 report.report(document);
             }
         }
