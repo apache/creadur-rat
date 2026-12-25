@@ -43,8 +43,11 @@ consult before producing output.
 - Start the commit message and pull request title with the RAT Jira key,
   for example `RAT-123: Skip the scan for pull requests from forks`.
 - Keep each pull request focused on one Jira issue.
-- Add an entry for each change to `src/changes/changes.xml`, at the top
-  of the current SNAPSHOT `<release>`:
+- Add an entry for each change to `src/changes/changes.xml`, in the
+  current SNAPSHOT `<release>`:
+  - Order the entries by issue number, highest first. Do not add every
+    entry at the top: entries added in the same place conflict with each
+    other, so each merge breaks the other open pull requests.
   - List `issue` first, then `type`. The types are `add`, `fix`, `update`
     and `remove`, as defined in
     [changes-2.0.0.xsd](https://maven.apache.org/xsd/changes-2.0.0.xsd).
