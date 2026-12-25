@@ -69,6 +69,9 @@ in order to be properly linked in site reports.
     -->
     <release version="0.19-SNAPSHOT" date="xxxx-yy-zz" description="Current SNAPSHOT - release to be done">
       <action issue="RAT-616" type="update" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        GitHub CI cancels the running build of a pull request when a new commit is pushed to it. Builds of master are never cancelled.
+      </action>
+      <action issue="RAT-616" type="update" dev="pottlinger" due-to="Sylwester Lachiewicz">
         GitHub CI no longer builds with JDK 20, and builds on macOS with JDK 27 only.
       </action>
       <action issue="RAT-238" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
@@ -86,7 +89,6 @@ in order to be properly linked in site reports.
       <action issue="RAT-607" type="update" dev="pottlinger" due-to="Sylwester Lachiewicz">
         Remove the unused junit-vintage-engine and hamcrest-library test dependencies.
       </action>
-
       <action issue="RAT-598" type="update" dev="pottlinger" due-to="Sylwester Lachiewicz">
         The RAT Maven plugin requires Maven 3.9.0 or later to run and to build, and compiles against the latest Maven 3.9.x API.
       </action>

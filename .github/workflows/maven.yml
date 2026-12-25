@@ -25,6 +25,12 @@ on:
 #      - dependabot/**
   pull_request:
 
+# A new push to a pull request cancels the run it replaces. Pushes to master get a group
+# of their own (run_id), so every commit there is built to the end.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 env:
   DEVELOCITY_ACCESS_KEY: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
   # Keep RAT's own build reproducible on CI: never let the runner's global git ignore
