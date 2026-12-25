@@ -68,6 +68,9 @@ in order to be properly linked in site reports.
     </release>
     -->
     <release version="0.19-SNAPSHOT" date="xxxx-yy-zz" description="Current SNAPSHOT - release to be done">
+      <action issue="RAT-509" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        A negated entry in an ignore file, such as "!demo.log" in a .gitignore, no longer overrides other exclusions, for example from --input-exclude, the Maven option inputExcludes or the default exclusions. Files that were checked only because of such an entry are now ignored.
+      </action>
       <action issue="RAT-618" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         A directory entry in a .gitignore, such as "out/", now applies only below the directory of that .gitignore. It could exclude unrelated directories, or the whole scan if it had the same name as the scanned directory. Negated directory entries now cancel the exclusions of the same file.
       </action>
