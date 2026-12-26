@@ -41,8 +41,7 @@ How to define a new User Interface
  to ensure that the translated commands are implemented using the command line arguments, or some similar strategy.
  The test code should have a class that implements the core test interface IOptionsProvider and a test class that
  retrieves the options from the core OptionsCollection class, filters out the unsupported options, and demonstrates
- that the remaining options are properly executed. The plugin module OptionMojoTest and the tasks' module ReportOptionTest
- are examples of this strategy.
+ that the remaining options are properly executed. The tasks' module ReportOptionTest is an example of this strategy.
 
  There are tools that help with the recoding of names. For example the CasedString class can take the command line
  client longOption, which is in kebab format, and convert it to camel case, snake case, or several other formats. See
