@@ -47,6 +47,7 @@ jobs:
         os: [ubuntu-latest, windows-latest]
 # RAT-497: JDK17/18/19-javadoc error fails the site build, albeit javadoc:javadoc works fine, https://bugs.java.com/bugdatabase/view_bug?bug_id=JDK-8369613
 # Due to RAT-497 we skip javadoc and site generation with JDK17!
+# Javadoc and site are built on Linux with JDK 21 and with the newest JDK only.
         java: [17, 21, 25, 27]
         include:
           - os: macos-latest
@@ -97,9 +98,15 @@ jobs:
             **/target/surefire-reports
 
       - name: Generate javadoc
-        if: ${{ matrix.java != 17}}
+        if: ${{ runner.os == 'Linux' && (matrix.java == 21 || matrix.java == 27) }}
         run: ./mvnw -e -B -V -ntp javadoc:javadoc
 
       - name: Build site
-        if: ${{ matrix.java != 17}}
+        if: ${{ runner.os == 'Linux' && (matrix.java == 21 || matrix.java == 27) }}
         run: ./mvnw -e -B -V -ntp site site:stage
+
+      # The site build also runs the packaged apache-rat jar, which no test does.
+      # Jobs that skip the site run only that part.
+      - name: Run packaged jar
+        if: ${{ !(runner.os == 'Linux' && (matrix.java == 21 || matrix.java == 27)) }}
+        run: ./mvnw -e -B -V -ntp -pl apache-rat pre-site

@@ -90,6 +90,9 @@ in order to be properly linked in site reports.
         Tar archives compressed with gzip or bzip2 (tar.gz, tar.bz2) are now decompressed and their entries checked, instead of being reported with "No Archiver found for the stream signature". A damaged archive is now reported with a warning and no longer stops the walk of the files around it.
       </action>
       <action issue="RAT-616" type="update" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        GitHub CI builds Javadoc and the site on Linux with JDK 21 and 27 only. The other jobs run the packaged apache-rat jar instead.
+      </action>
+      <action issue="RAT-616" type="update" dev="pottlinger" due-to="Sylwester Lachiewicz">
         GitHub CI cancels the running build of a pull request when a new commit is pushed to it. Builds of master are never cancelled.
       </action>
       <action issue="RAT-616" type="update" dev="pottlinger" due-to="Sylwester Lachiewicz">
