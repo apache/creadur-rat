@@ -68,6 +68,9 @@ in order to be properly linked in site reports.
     </release>
     -->
     <release version="0.19-SNAPSHOT" date="xxxx-yy-zz" description="Current SNAPSHOT - release to be done">
+      <action issue="RAT-619" type="update" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        The Maven plugin tests use the JUnit 5 API of maven-plugin-testing-harness, and plexus-testing is no longer a compile dependency of the plugin. The disabled OptionMojoTest is removed.
+      </action>
       <action issue="RAT-586" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         Rename two test files that differ from others only in case, so that a clone on a case-insensitive file system no longer reports a collision.
       </action>
@@ -99,7 +102,7 @@ in order to be properly linked in site reports.
         A broken symbolic link found while walking a directory no longer stops the run, which left the remaining files unchecked while the command line could still exit successfully. Broken links, and links that lead back to a directory containing them, are now ignored with a warning.
       </action>
       <action issue="RAT-608" type="remove" dev="pottlinger" due-to="Sylwester Lachiewicz">
-        Remove junit:junit and maven-plugin-testing-harness from the Maven plugin tests; their mojo helper no longer extends the JUnit 3 based AbstractMojoTestCase.
+        Remove junit:junit from the Maven plugin tests.
       </action>
       <action issue="RAT-610" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         Regular expression exclusions no longer fail with a PatternSyntaxException when the directory name contains \E, as a Windows directory starting with E does; the directory name is now quoted with Pattern.quote.
