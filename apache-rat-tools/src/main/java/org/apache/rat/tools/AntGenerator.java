@@ -40,9 +40,9 @@ import org.apache.commons.io.LineIterator;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.text.StringEscapeUtils;
 import org.apache.commons.text.WordUtils;
-import org.apache.rat.OptionCollection;
 import org.apache.rat.documentation.options.AntOption;
 import org.apache.rat.documentation.options.AntOptionCollection;
+import org.apache.rat.ui.ArgumentType;
 import org.apache.rat.utils.CasedString;
 import org.apache.rat.utils.CasedString.StringCase;
 
@@ -272,7 +272,7 @@ public final class AntGenerator {
 
     private static String maybeAddParamDescription(final AntOption antOption, final String desc) {
         if (antOption.getArgName() != null) {
-            Supplier<String> sup = OptionCollection.ArgumentType.forDisplayName(antOption.getArgName()).map(OptionCollection.ArgumentType::description)
+            Supplier<String> sup = ArgumentType.forDisplayName(antOption.getArgName()).map(ArgumentType::description)
                     .orElse(null);
             if (sup == null) {
                 throw new IllegalStateException(format("Argument type %s must be in OptionCollection.ARGUMENT_TYPES", antOption.getArgName()));

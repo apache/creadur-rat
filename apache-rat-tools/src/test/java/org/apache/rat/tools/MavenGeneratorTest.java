@@ -18,7 +18,7 @@
  */
 package org.apache.rat.tools;
 
-import org.apache.rat.OptionCollection;
+import org.apache.rat.ui.ArgumentType;
 import org.apache.rat.documentation.options.MavenOption;
 import org.junit.jupiter.api.Test;
 
@@ -133,7 +133,7 @@ public class MavenGeneratorTest {
         when(option.hasArg()).thenReturn(true);
         when(option.hasArgs()).thenReturn(true);
 
-        String argName = OptionCollection.ArgumentType.values()[0].getDisplayName();
+        String argName = ArgumentType.values()[0].getDisplayName();
         when(option.getArgName()).thenReturn(argName);
 
         assertThat(MavenGenerator.appendArgumentTypeDescription(option, SOME_DESCRIPTION))
