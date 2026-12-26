@@ -257,9 +257,6 @@ in order to be properly linked in site reports.
       <action issue="RAT-532" type="update" dev="pottlinger" due-to="dependabot">
         TODO/TBD: collect all dependabot updates for release 0.19.
       </action>
-      <action issue="RAT-532" type="update" dev="pottlinger" due-to="dependabot">
-        TODO/TBD: collect all dependabot updates for release 0.19.
-      </action>
       <action issue="RAT-527" type="add" dev="pottlinger">
         Migrate from old groovy-all to current ASF groovy in integration tests.
       </action>
