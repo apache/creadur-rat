@@ -180,7 +180,9 @@ public class DocumentAnalyserTest {
 
     private static List<ILicense> defaultAllLicenses() {
         List<ILicense> result = new ArrayList<>(defaultApprovedLicenses());
-        result.addAll(Arrays.asList(new TestingLicense("EUPL", "EUPL"),
+        result.addAll(Arrays.asList(new TestingLicense("EUPL", "EUPL-1.0"),
+                new TestingLicense("EUPL", "EUPL-1.1"),
+                new TestingLicense("EUPL", "EUPL-1.2"),
                 new TestingLicense("GPL", "GPL1"),
                 new TestingLicense("GPL", "GPL2"),
                 new TestingLicense("GPL", "GPL3")));

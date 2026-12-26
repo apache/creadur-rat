@@ -85,13 +85,46 @@
 			<text>http://dojotoolkit.org/community/licensing.shtml</text>
 		</license>
 
-		<license family="EUPL">
-			<any>
-				<text>Licensed under the EUPL</text>
-				<text>Licensed under the European Union Public Licence (EUPL)</text>
+		<license family="EUPL" id="EUPL-1.0" name="European Union Public Licence 1.0">
+			<any id="EUPL-1.0-notice">
+				<text>Licensed under the EUPL, Version 1.0</text>
+				<text>Licensed under the EUPL, V.1.0</text>
+				<text>Licensed under the European Union Public Licence (EUPL), Version 1.0</text>
+				<text>Licensed under the European Union Public Licence (EUPL), V.1.0</text>
 				<spdx name='EUPL-1.0' />
+			</any>
+		</license>
+
+		<license family="EUPL" id="EUPL-1.1" name="European Union Public Licence 1.1">
+			<any id="EUPL-1.1-notice">
+				<text>Licensed under the EUPL, Version 1.1</text>
+				<text>Licensed under the EUPL, V.1.1</text>
+				<text>Licensed under the European Union Public Licence (EUPL), Version 1.1</text>
+				<text>Licensed under the European Union Public Licence (EUPL), V.1.1</text>
 				<spdx name='EUPL-1.1' />
+			</any>
+		</license>
+
+		<license family="EUPL" id="EUPL-1.2" name="European Union Public Licence 1.2">
+			<any>
+				<text>Licensed under the EUPL, Version 1.2</text>
+				<text>Licensed under the EUPL, V.1.2</text>
+				<text>Licensed under the European Union Public Licence (EUPL), Version 1.2</text>
+				<text>Licensed under the European Union Public Licence (EUPL), V.1.2</text>
 				<spdx name='EUPL-1.2' />
+				<!-- the notice that the text of version 1.2 prescribes names no version -->
+				<all>
+					<any>
+						<text>Licensed under the EUPL</text>
+						<text>Licensed under the European Union Public Licence (EUPL)</text>
+					</any>
+					<not>
+						<any>
+							<matcherRef refId="EUPL-1.0-notice" />
+							<matcherRef refId="EUPL-1.1-notice" />
+						</any>
+					</not>
+				</all>
 			</any>
 		</license>
 
