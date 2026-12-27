@@ -161,6 +161,7 @@
               <arguments>
                 <argument>${project.basedir}/src/templates</argument>
                 <argument>${project.basedir}/src/site</argument>
+                <argument>${project.version}</argument>
               </arguments>
             </configuration>
           </execution>

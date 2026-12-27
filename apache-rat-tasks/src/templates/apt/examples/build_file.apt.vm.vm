@@ -1,0 +1,48 @@
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~   Licensed to the Apache Software Foundation (ASF) under one or more
+~~   contributor license agreements.  See the NOTICE file distributed with
+~~   this work for additional information regarding copyright ownership.
+~~   The ASF licenses this file to You under the Apache License, Version 2.0
+~~   (the "License"); you may not use this file except in compliance with
+~~   the License.  You may obtain a copy of the License at
+~~
+~~       http://www.apache.org/licenses/LICENSE-2.0
+~~
+~~   Unless required by applicable law or agreed to in writing, software
+~~   distributed under the License is distributed on an "AS IS" BASIS,
+~~   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+~~   See the License for the specific language governing permissions and
+~~   limitations under the License.
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+                        ----
+                        Example Build File
+                        ----
+
+Example Build File
+
+  {{{./ant-task-examples.xml}ant-task-examples.xml}} is an Ant build file with a target for each of the
+  common uses of the RAT Ant task. It is generated for each release, so that it matches the
+  style sheets and license families of RAT ${project.version}.
+
+  To try it out, save the file in your project next to <<<apache-rat-${project.version}.jar>>>
+  and list the targets with
+
++------------------------------------------+
+ant -f ant-task-examples.xml -projecthelp
++------------------------------------------+
+
+  The targets check the directory <<<src>>> and write their files to <<<target/rat>>>. Use the
+  properties <<<ratlib.jar>>>, <<<src.dir>>> and <<<output.dir>>> to change that:
+
++------------------------------------------+
+ant -f ant-task-examples.xml -Dratlib.jar=lib/apache-rat-${project.version}.jar -Dsrc.dir=source output-xml
++------------------------------------------+
+
+  RAT checks files only. Entries of an Ant <<<zipfileset>>> or <<<tarfileset>>> and <<<url>>> resources are
+  skipped, so pass the archive itself with <<<outputArchive>>>, or download the resource first, as the
+  targets <<<jar>>>, <<<tarball>>> and <<<url>>> do.
+
+* The build file
+
+%{snippet|verbatim=true|url=${project.basedir.toURI()}src/site/resources/examples/ant-task-examples.xml}

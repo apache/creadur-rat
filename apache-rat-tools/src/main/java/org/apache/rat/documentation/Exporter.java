@@ -63,6 +63,7 @@ public class Exporter {
      * tree looking for files ending in {@code .vm} and processes them.</li>
      * <li>Output directory - The top level directory to writhe the processed files to. The process removes the {@code .vm}
      * from the input file name and writes the resulting file to an equivalent directory entry in the output directory.</li>
+     * <li>Project version (optional) - The version that is available to the templates as {@code projectVersion}.</li>
      * </ol>
      *
      * @param args the arguments
@@ -72,6 +73,7 @@ public class Exporter {
             RatException {
         String templateDir = args[0];
         String outputDir = args[1];
+        String projectVersion = args.length > 2 ? args[2] : null;
 
         // create a DirectoryWalker to walk the template tree.
         File sourceDir = new File(templateDir);
@@ -85,7 +87,7 @@ public class Exporter {
 
         // have the walker process clean and then the rewrite.
         walker.run(new Cleaner(targetDir));
-        walker.run(new Rewriter(targetDir));
+        walker.run(new Rewriter(targetDir, projectVersion));
     }
 
     /**
@@ -114,8 +116,9 @@ public class Exporter {
          * Create a rewriter.
          *
          * @param targetDir the root of the output directory tree.
+         * @param projectVersion the version to provide to the templates. May be {@code null}.
          */
-        Rewriter(final DocumentName targetDir) {
+        Rewriter(final DocumentName targetDir, final String projectVersion) {
             this.targetDir = targetDir;
             this.rootDir = DocumentName.builder(new File(".")).build();
             velocityEngine = new VelocityEngine();
@@ -125,6 +128,9 @@ public class Exporter {
             context = new VelocityContext();
             context.put("esc", new EscapeTool());
             context.put("rat", new RatTool());
+            if (projectVersion != null) {
+                context.put("projectVersion", projectVersion);
+            }
         }
 
         /**

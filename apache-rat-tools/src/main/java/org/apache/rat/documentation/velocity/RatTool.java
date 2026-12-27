@@ -47,6 +47,7 @@ import org.apache.rat.documentation.options.MavenOption;
 import org.apache.rat.documentation.options.MavenOptionCollection;
 import org.apache.rat.help.AbstractHelp;
 import org.apache.rat.license.ILicense;
+import org.apache.rat.license.ILicenseFamily;
 import org.apache.rat.license.LicenseSetFactory;
 import org.apache.rat.ui.UIOption;
 import org.apache.velocity.tools.config.DefaultKey;
@@ -278,6 +279,14 @@ public class RatTool {
     public List<License> licenses() {
         UnmodifiableSortedSet<ILicense> licenses = licenseSetFactory.getLicenses(LicenseSetFactory.LicenseFilter.ALL);
         return licenses.stream().map(License::new).collect(Collectors.toList());
+    }
+
+    /**
+     * Gets the families of the defined licenses.
+     * @return the families of the defined licenses.
+     */
+    public Set<ILicenseFamily> licenseFamilies() {
+        return licenseSetFactory.getLicenseFamilies(LicenseSetFactory.LicenseFilter.ALL);
     }
 
     /**

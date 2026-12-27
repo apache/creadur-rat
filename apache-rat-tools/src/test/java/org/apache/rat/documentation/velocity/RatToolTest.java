@@ -140,4 +140,10 @@ public class RatToolTest {
                         .stream().map(ILicense::getName).toList();
         assertThat(actual).containsExactlyInAnyOrderElementsOf(expected);
     }
+
+    @Test
+    void licenseFamilies() {
+        assertThat(underTest.licenseFamilies()).isNotEmpty().containsExactlyInAnyOrderElementsOf(
+                Defaults.builder().build().getLicenseSetFactory().getLicenseFamilies(LicenseSetFactory.LicenseFilter.ALL));
+    }
 }
