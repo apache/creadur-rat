@@ -236,7 +236,8 @@ public class ReporterTest {
 
         final ClaimStatistic statistic = new Reporter(configuration).execute().getStatistic();
 
-        assertThat(statistic.getCounter(ClaimStatistic.Counter.ARCHIVES)).isEqualTo(1);
+        assertThat(statistic.getCounter(Type.UNKNOWN)).isEqualTo(1);
+        assertThat(statistic.getCounter(Type.ARCHIVE)).isZero();
         assertThat(statistic.getCounter(ClaimStatistic.Counter.UNAPPROVED)).isEqualTo(1);
     }
 
