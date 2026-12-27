@@ -94,8 +94,5 @@ jobs:
           path: |
             **/target/surefire-reports
 
-      - name: Generate javadoc
-        run: ./mvnw -e -B -V -ntp javadoc:javadoc
-
       - name: Build site
         run: ./mvnw -e -B -V -ntp site site:stage
