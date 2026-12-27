@@ -136,6 +136,46 @@ public class XMLConfigurationReaderTest {
     }
 
     @Test
+    void matcherWithoutNameAttributeHasDeclaredName() {
+        String config = """
+                <rat-config>
+                  <families><family id="DECL" name="Declared"/></families>
+                  <licenses><license family="DECL" id="DECL" name="Declared"><declaredMatcher>text</declaredMatcher></license></licenses>
+                  <matchers><matcher class="%s"/><matcher class="%s"/><matcher class="%s"/></matchers>
+                </rat-config>
+                """.formatted(OtherNameBuilder.class.getName(), InheritingBuilder.class.getName(),
+                        CompanyBuilder.class.getName());
+        XMLConfigurationReader reader = new XMLConfigurationReader();
+        reader.read(new StringReader(config));
+        reader.readMatcherBuilders();
+
+        checkMatcher("declaredMatcher", OtherNameBuilder.class);
+        checkMatcher("otherName", OtherNameBuilder.class);
+        checkMatcher("inheriting", InheritingBuilder.class);
+        checkMatcher("company", CompanyBuilder.class);
+        assertThat(MatcherBuilderTracker.getMatcherBuilder("text")).isExactlyInstanceOf(TextBuilder.class);
+        assertThat(reader.readLicenses()).extracting(license -> license.getMatcher().getClass().getSimpleName())
+                .containsExactly("DeclaredMatcher");
+        assertThat(MatcherBuilderTracker.instance().getClasses()).doesNotHaveDuplicates();
+
+        // another builder for the same matcher, in the same test because the tracker keeps the names
+        MatcherBuilderTracker.addBuilder(DeclaredMatcherBuilder.class.getName(), null);
+
+        assertThat(MatcherBuilderTracker.getMatcherBuilder("otherName")).isExactlyInstanceOf(OtherNameBuilder.class);
+        assertThat(MatcherBuilderTracker.getMatcherBuilder("declaredMatcher")).isExactlyInstanceOf(DeclaredMatcherBuilder.class);
+
+        MatcherBuilderTracker.addBuilder(OtherNameBuilder.class.getName(), null);
+        assertThat(MatcherBuilderTracker.getMatcherBuilder("declaredMatcher")).isExactlyInstanceOf(DeclaredMatcherBuilder.class);
+    }
+
+    @Test
+    void nameAttributeIsUsedForAnnotatedMatcher() {
+        MatcherBuilderTracker.addBuilder(OtherNameBuilder.class.getName(), "explicitName");
+
+        assertThat(MatcherBuilderTracker.getMatcherBuilder("explicitName")).isExactlyInstanceOf(OtherNameBuilder.class);
+    }
+
+    @Test
     void descriptionTest() throws SecurityException, URISyntaxException {
         XMLConfigurationReader reader = new XMLConfigurationReader();
         URL url = XMLConfigurationReaderTest.class.getResource("/org/apache/rat/default.xml");

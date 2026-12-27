@@ -26,6 +26,7 @@ import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -38,6 +39,9 @@ import org.apache.rat.document.DocumentName;
 import org.apache.rat.document.DocumentNameMatcher;
 import org.apache.rat.document.FSInfoTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -359,5 +363,63 @@ public class GitIgnoreBuilderTest extends AbstractIgnoreBuilderTest {
         assertThat(matcherSets.get(0).createMatcher().matches(baseName.resolve(dir.getName()))).as("excluded directory").isFalse();
         assertThat(matcherSets.get(0).createMatcher().matches(baseName.resolve("sub/build"))).as("excluded nested directory").isFalse();
         assertThat(matcherSets.get(1).createMatcher().matches(baseName.resolve(file.getName()))).as("not a directory").isTrue();
+    }
+
+    /**
+     * Two links to the directory that contains them double the number of paths at each level, so the discovery
+     * of the ignore files does not finish if it follows them.
+     */
+    @Test
+    @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = "Creating symbolic links needs extra privileges on Windows")
+    public void test_RAT_613_links_to_containing_directory() throws IOException {
+        writeFile(".gitignore", Arrays.asList("*.log"));
+        Files.createSymbolicLink(tmpPath.resolve("a"), Paths.get("."));
+        Files.createSymbolicLink(tmpPath.resolve("b"), Paths.get("."));
+
+        assertCorrect(withoutGlobalGitIgnore(), Arrays.asList("test.log", "dir/test.log"), Arrays.asList("test.txt"));
+    }
+
+    /**
+     * The cycle leads through a directory outside the scanned one, so no link points to a directory that contains
+     * the real location of the link.
+     */
+    @Test
+    @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = "Creating symbolic links needs extra privileges on Windows")
+    public void test_RAT_613_cycle_through_outside_directory() throws IOException {
+        Path project = Files.createDirectory(tmpPath.resolve("project"));
+        Path other = Files.createDirectory(tmpPath.resolve("other"));
+        writeFile("project/.gitignore", Arrays.asList("*.log"));
+        writeFile("other/.gitignore", Arrays.asList("*.tmp"));
+        Files.createSymbolicLink(project.resolve("link"), Paths.get("../other"));
+        Files.createSymbolicLink(other.resolve("m"), Paths.get("../project"));
+        Files.createSymbolicLink(other.resolve("n"), Paths.get("../project"));
+
+        DocumentName projectName = DocumentName.builder(project.toFile()).build();
+        assertCorrect(withoutGlobalGitIgnore().build(projectName), projectName,
+                Arrays.asList("test.log", "link/test.tmp"), Arrays.asList("test.txt", "test.tmp", "link/test.txt"));
+    }
+
+    @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = "Creating symbolic links needs extra privileges on Windows")
+    public void test_RAT_613_link_without_cycle_is_followed() throws IOException {
+        Path project = Files.createDirectory(tmpPath.resolve("project"));
+        Files.createDirectory(tmpPath.resolve("other"));
+        writeFile("other/.gitignore", Arrays.asList("*.tmp"));
+        Files.createSymbolicLink(project.resolve("link"), Paths.get("../other"));
+
+        DocumentName projectName = DocumentName.builder(project.toFile()).build();
+        assertCorrect(withoutGlobalGitIgnore().build(projectName), projectName,
+                Arrays.asList("link/test.tmp"), Arrays.asList("test.tmp", "link/test.txt"));
+    }
+
+    private static GitIgnoreBuilder withoutGlobalGitIgnore() {
+        return new GitIgnoreBuilder() {
+            @Override
+            protected Optional<File> globalGitIgnore() {
+                return Optional.empty();
+            }
+        };
     }
 }

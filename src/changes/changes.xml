@@ -67,7 +67,10 @@ in order to be properly linked in site reports.
       </action>
     </release>
     -->
-    <release version="0.19-SNAPSHOT" date="xxxx-yy-zz" description="Current SNAPSHOT - release to be done">
+    <release version="0.19" date="xxxx-yy-zz" description="Current SNAPSHOT - release to be done">
+      <action issue="RAT-621" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        The Ant task generator can create a nested element for an option whose argument has no specific Ant type, instead of failing with an UnknownFormatConversionException.
+      </action>
       <action issue="RAT-620" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         Fix or exclude the SpotBugs findings in the tools and Maven plugin modules. The Ant and Maven class generators now fail with the cause when the target directory cannot be created.
       </action>
@@ -83,8 +86,15 @@ in order to be properly linked in site reports.
       <action issue="RAT-615" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         A zip file with an entry compressed with zstd or xz, which RAT cannot decompress, no longer ends the run with an uncaught error. The archive is now logged with a warning and reported as unknown, like a damaged archive, and its entries are not checked.
       </action>
+      <action issue="RAT-613" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        The search for ignore files such as .gitignore, started by --input-exclude-parsed-scm, no longer follows symbolic links that lead back to a directory on the path to them. Two such links in one directory kept the run from finishing.
+      </action>
       <action issue="RAT-612" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         A broken symbolic link listed in an --input-source file or matched by an Ant fileset no longer stops the run, which left the remaining files unchecked. It is now ignored with a warning, as in a directory walk.
+      </action>
+      <action issue="RAT-611" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        A file that cannot be processed, such as an unreadable file or a missing --input-source entry, now fails the run and no report is written. Previously the error was only logged, the remaining files were left unchecked and the run could still succeed, so runs that passed before may now fail. This also applies to Maven builds that set rat.ignoreErrors, which covers only exceeded counter limits. Damaged archives and broken symbolic links do not fail the run; they are only reported with a warning. Unreadable directories and errors while reading a file header are not covered.
+        ReportableListWalker.run now declares RatException, which its callers must handle.
       </action>
       <action issue="RAT-610" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         Regular expression exclusions no longer fail with a PatternSyntaxException when the directory name contains \E, as a Windows directory starting with E does; the directory name is now quoted with Pattern.quote.
@@ -250,11 +260,14 @@ in order to be properly linked in site reports.
       <action issue="RAT-532" type="update" dev="pottlinger" due-to="dependabot">
         TODO/TBD: collect all dependabot updates for release 0.19.
       </action>
-      <action issue="RAT-532" type="update" dev="pottlinger" due-to="dependabot">
-        TODO/TBD: collect all dependabot updates for release 0.19.
-      </action>
       <action issue="RAT-527" type="add" dev="pottlinger">
         Migrate from old groovy-all to current ASF groovy in integration tests.
+      </action>
+      <action issue="RAT-525" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        The deprecation messages of the Maven options useMavenDefaultExcludes, useEclipseDefaultExcludes, useIdeaDefaultExcludes and parseSCMIgnoresAsExcludes now name the options that replace them, inputExcludeStd and inputExcludeParsedScm.
+      </action>
+      <action issue="RAT-520" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        A custom matcher without a "name" attribute in the configuration file is now also registered with the name from the ConfigComponent annotation of the matcher class, unless another matcher has that name. RAT uses that name when it writes a configuration.
       </action>
       <action issue="RAT-517" type="add" dev="pottlinger">
         Add license headers to Markdown and AsciiDoc documents without disrupting their document metadata.
@@ -283,8 +296,17 @@ in order to be properly linked in site reports.
       <action issue="RAT-373" type="add" dev="pottlinger" due-to="Sylwester Lachiewicz">
         Sample files for M3U playlists and MPEG audio (mpa) are now part of the file type detection tests.
       </action>
+      <action issue="RAT-332" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        Overwriting files with --edit-license no longer fails with a NoSuchFileException when *.new files from an earlier run exist, and no longer replaces or removes those files; a uniquely named temporary file is used instead.
+      </action>
+      <action issue="RAT-263" type="add" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        Add the output style "markdown", which writes the report as Markdown.
+      </action>
       <action issue="RAT-238" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         A broken symbolic link found while walking a directory no longer stops the run, which left the remaining files unchecked while the command line could still exit successfully. Broken links, and links that lead back to a directory containing them, are now ignored with a warning.
+      </action>
+      <action issue="RAT-47, RAT-48" type="add" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        Detect the reference headers of script.aculo.us and Prototype ("... is freely distributable under the terms of an MIT-style license", with the project name) as MIT, which is approved by default.
       </action>
     </release>
     <release version="0.18" date="2026-03-11" description=

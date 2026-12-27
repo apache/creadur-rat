@@ -20,6 +20,10 @@ package org.apache.rat.config.exclusion.fileprocessors;
 
 import java.io.File;
 import java.io.FileFilter;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -40,6 +44,7 @@ import org.apache.rat.config.exclusion.ExclusionUtils;
 import org.apache.rat.config.exclusion.MatcherSet;
 import org.apache.rat.document.DocumentName;
 import org.apache.rat.document.DocumentNameMatcher;
+import org.apache.rat.utils.DefaultLog;
 import org.codehaus.plexus.util.MatchPattern;
 import org.codehaus.plexus.util.MatchPatterns;
 
@@ -183,10 +188,39 @@ public abstract class AbstractFileProcessorBuilder {
         // expensive when they contain large trees (e.g. git worktrees stored under
         // .worktrees/ or .claude/). This applies to all SCM ignore processors
         // (Bazaar, CSV, Git, HG).
+        // Links that lead back to a directory on the path to them are skipped, because following them may never end.
+        // Other links are followed, so that the files behind them are processed as well.
         for (File dir : listFiles(dirFile, DirectoryFileFilter.DIRECTORY)) {
-            if (!ExclusionUtils.isHidden(dir.getName())) {
-                checkDirectory(level + 1, root, DocumentName.builder(dir).setBaseName(directory.getBaseName()).build(), fileFilter);
+            if (ExclusionUtils.isHidden(dir.getName())) {
+                continue;
             }
+            if (Files.isSymbolicLink(dir.toPath()) && leadsToAncestor(dir)) {
+                DefaultLog.getInstance().debug(String.format("Not looking for %s in symbolic link cycle: %s", fileName, dir));
+                continue;
+            }
+            checkDirectory(level + 1, root, DocumentName.builder(dir).setBaseName(directory.getBaseName()).build(), fileFilter);
+        }
+    }
+
+    /**
+     * Determines whether a symbolic link to a directory leads to one of the directories on the path to the link.
+     * The path is the one that was walked, so a cycle that passes through other links is found as well.
+     * Keep this in step with the method of the same name in {@link org.apache.rat.document.FileDocument}, so that
+     * both walks skip the same links. It is a copy because sharing it across the packages would need a public method.
+     * @param link the symbolic link.
+     * @return {@code true} if the target of the link is a directory on the path to the link.
+     */
+    private static boolean leadsToAncestor(final File link) {
+        try {
+            Path target = link.toPath().toRealPath();
+            for (File parent = link.getAbsoluteFile().getParentFile(); parent != null; parent = parent.getParentFile()) {
+                if (target.equals(parent.toPath().toRealPath())) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (IOException e) {
+            throw new UncheckedIOException(String.format("Cannot resolve symbolic link %s", link), e);
         }
     }
 

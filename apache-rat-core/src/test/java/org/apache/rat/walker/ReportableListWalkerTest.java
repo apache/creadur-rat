@@ -18,12 +18,12 @@
  */
 package org.apache.rat.walker;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import org.apache.rat.api.RatException;
 import org.apache.rat.document.DocumentName;
 import org.apache.rat.report.RatReport;
 import org.apache.rat.report.Reportable;
-import org.apache.rat.testhelpers.TestingLog;
-import org.apache.rat.utils.DefaultLog;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInfo;
 
@@ -44,34 +44,52 @@ class ReportableListWalkerTest {
                 .build();
     }
 
+    private static Reportable exceptionThrowingReportable(final TestInfo testInfo) {
+        return new Reportable() {
+            @Override
+            public void run(RatReport report) throws RatException {
+                throw new RatException("Testing exception");
+            }
+
+            @Override
+            public DocumentName name() {
+                return DocumentName.builder().setName("exceptionThrowingReportable")
+                        .setBaseName(testName(testInfo)).build();
+            }
+        };
+    }
+
     ReportableListWalker defaultUnderTest(final TestInfo testInfo) throws RatException {
         return ReportableListWalker.builder(testName(testInfo))
+                .addReportable(exceptionThrowingReportable(testInfo))
+                .build();
+    }
+
+    @Test
+    void ratExceptionDuringRun(TestInfo testInfo) throws RatException {
+        AtomicBoolean nextReportableRan = new AtomicBoolean();
+        ReportableListWalker underTest = ReportableListWalker.builder(testName(testInfo))
+                .addReportable(exceptionThrowingReportable(testInfo))
                 .addReportable(new Reportable() {
                     @Override
-                    public void run(RatReport report) throws RatException {
-                        throw new RatException("Testing exception");
+                    public void run(RatReport report) {
+                        nextReportableRan.set(true);
                     }
 
                     @Override
                     public DocumentName name() {
-                        return DocumentName.builder().setName("exceptionThrowingReportable")
+                        return DocumentName.builder().setName("nextReportable")
                                 .setBaseName(testName(testInfo)).build();
                     }
                 }).build();
-    }
-    @Test
-    void ratExceptionDuringRun(TestInfo testInfo) throws RatException {
-        TestingLog log = new TestingLog();
-
-        try {
-            DefaultLog.setInstance(log);
-            ReportableListWalker underTest = defaultUnderTest(testInfo);
-            underTest.run(null);
-            assertThat(log.getCaptured()).contains("RatException: Testing exception");
-            log.clear();
-        } finally {
-            DefaultLog.setInstance(null);
-        }
+        assertThatThrownBy(() -> underTest.run(null))
+                .isInstanceOf(RatException.class)
+                .hasMessageStartingWith("Error processing ")
+                .hasMessageContaining("exceptionThrowingReportable")
+                .hasMessageEndingWith(": Testing exception")
+                .hasRootCauseInstanceOf(RatException.class)
+                .hasRootCauseMessage("Testing exception");
+        assertThat(nextReportableRan).isFalse();
     }
 
     @Test

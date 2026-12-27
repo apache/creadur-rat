@@ -57,13 +57,8 @@ public final class AntGenerator {
      * Create a GenerateType for the option
      * @param antOption the Ant option to generate the type for.
      */
-    private static GenerateType getGenerateType(final AntOption antOption) {
-        String defaultFmt = """
-                        public void add%$1s(String %2$s) {%n\
-                            addArg(%%1$s, %2$s);%n\
-                        }%n\
-                        """;
-
+    // VisibleForTesting
+    static GenerateType getGenerateType(final AntOption antOption) {
         return switch (antOption.getArgType()) {
             case FILE, DIRORARCHIVE -> new GenerateType("FileSet") {
                 @Override
@@ -89,10 +84,15 @@ public final class AntGenerator {
             case EXPRESSION -> new GenerateType("Expr");
             case COUNTERPATTERN -> new GenerateType("Cntr");
             case LICENSEID, FAMILYID -> new GenerateType("Lst");
+            // Ant ignores a nested-element add method that takes a String, so the text arrives in a Txt.
             default -> new GenerateType(antOption.getArgType().getDisplayName()) {
                 @Override
                 public String getMethod(final AntOption antOption) {
-                    return String.format(defaultFmt, innerClass, WordUtils.uncapitalize(antOption.getArgName()));
+                    return format("""
+                                    public void addConfigured%1$s(Txt %2$s) {%n\
+                                        addArg("%3$s", %2$s.value);%n\
+                                    }%n\
+                            """, innerClass, WordUtils.uncapitalize(antOption.getArgName()), antOption.keyValue());
                 }
             };
         };

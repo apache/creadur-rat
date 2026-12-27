@@ -198,7 +198,7 @@ public abstract class AbstractRatMojo extends BaseRatMojo {
      * MAVEN_DEFAULT_EXCLUDES: The <code>target</code> directory, the
      * <code>cobertura.ser</code> file, and so on.
      * @deprecated When set to true specifies that the MAVEN patterns are excluded.
-     * Use "inputIncludeStd MAVEN" to override.
+     * Use "inputExcludeStd MAVEN" instead.
      */
     @Parameter(property = "rat.useMavenDefaultExcludes", defaultValue = "true")
     @Deprecated
@@ -211,7 +211,7 @@ public abstract class AbstractRatMojo extends BaseRatMojo {
      * @see org.apache.rat.config.exclusion.StandardCollection
      * @deprecated When set to true specifies that the STANDARD_SCMS exclusion file
      * processors are used to exclude files and directories (e.g. ".gitignore" or ".hgignore").
-     * Use "inputIncludeStd STANDARD_SCMS" to override.
+     * Use "inputExcludeParsedScm STANDARD_SCMS" instead.
      */
     @Parameter(property = "rat.parseSCMIgnoresAsExcludes", defaultValue = "true")
     @Deprecated
@@ -223,7 +223,7 @@ public abstract class AbstractRatMojo extends BaseRatMojo {
      * ECLIPSE_DEFAULT_EXCLUDES: The <code>.classpath</code> and
      * <code>.project</code> files, the <code>.settings</code> directory, and so on.
      * @deprecated When set to true specifies that the ECLIPSE patterns are excluded.
-     * Use "inputIncludeStd ECLIPSE" to override.
+     * Use "inputExcludeStd ECLIPSE" instead.
      */
     @Parameter(property = "rat.useEclipseDefaultExcludes", defaultValue = "true")
     @Deprecated
@@ -235,7 +235,7 @@ public abstract class AbstractRatMojo extends BaseRatMojo {
      * IDEA_DEFAULT_EXCLUDES: The <code>*.iml</code>, <code>*.ipr</code> and
      * <code>*.iws</code> files and the <code>.idea</code> directory.
      * @deprecated When set to true specifies that the IDEA patterns are excluded.
-     * Use "inputIncludeStd IDEA" to override.
+     * Use "inputExcludeStd IDEA" instead.
      */
     @Deprecated
     @Parameter(property = "rat.useIdeaDefaultExcludes", defaultValue = "true")
