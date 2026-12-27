@@ -81,6 +81,7 @@ public abstract class AbstractFileProcessorBuilder {
      * Constructor for multiple comment prefixes.
      * @param fileName The name of the file being read.
      * @param commentPrefixes the collection of comment prefixes.
+     * @param includeProcessorFile if {@code true} then the processor file name will be included in the list of files to ignore.
      */
     protected AbstractFileProcessorBuilder(final String fileName, final Iterable<String> commentPrefixes, final boolean includeProcessorFile) {
         this(fileName, commentPrefixes == null ? StringUtils::isNotBlank : ExclusionUtils.commentFilter(commentPrefixes), includeProcessorFile);
@@ -88,8 +89,9 @@ public abstract class AbstractFileProcessorBuilder {
 
     /**
      * Constructor for single comment prefix
-     * @param fileName The name of the file to process.
-     * @param commentPrefix the comment prefix
+     * @param fileName the name of the file to process.
+     * @param commentPrefix the comment prefix.
+     * @param includeProcessorFile if {@code true} then the processor file name will be included in the list of files to ignore.
      */
     protected AbstractFileProcessorBuilder(final String fileName, final String commentPrefix, final boolean includeProcessorFile) {
         this(fileName, commentPrefix == null ? null : Collections.singletonList(commentPrefix), includeProcessorFile);
@@ -97,8 +99,9 @@ public abstract class AbstractFileProcessorBuilder {
 
     /**
      * Constructor for single comment prefix
-     * @param fileName The name of the file to process.
+     * @param fileName the name of the file to process.
      * @param commentFilter the comment prefix filter.
+     * @param includeProcessorFile if {@code true} then the processor file name will be included in the list of files to ignore.
      */
     protected AbstractFileProcessorBuilder(final String fileName, final Predicate<String> commentFilter, final boolean includeProcessorFile) {
         this.levelBuilders = new TreeMap<>();
@@ -227,6 +230,7 @@ public abstract class AbstractFileProcessorBuilder {
     /**
      * Allows modification of the file entry to match the {@link MatchPattern} format.
      * Default implementation returns the @{code entry} argument.
+     * @param matcherSetConsumer the consumer to add the custom matcher sets to.
      * @param documentName the name of the document that the file was read from.
      * @param entry the entry from that document.
      * @return the modified string or an empty Optional to skip the string.
@@ -246,6 +250,11 @@ public abstract class AbstractFileProcessorBuilder {
         return result == null ? new File[0] : result;
     }
 
+    /**
+     * Retrieves the LevelBuilder for the specified level, creating it if it does not already exist.
+     * @param level the level for which to retrieve the LevelBuilder.
+     * @return the LevelBuilder for the specified level.
+     */
     protected LevelBuilder getLevelBuilder(final int level) {
         return levelBuilders.computeIfAbsent(level, k -> new LevelBuilder());
     }

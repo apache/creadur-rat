@@ -416,6 +416,7 @@ public class LicenseSetFactory {
     /**
      * Search a SortedSet of licenses for the matching license id.
      *
+     * @param familyId the family id to search for.
      * @param licenseId the id to search for.
      * @param licenses the SortedSet of licenses to search.
      * @return the matching license or {@code null} if not found.
