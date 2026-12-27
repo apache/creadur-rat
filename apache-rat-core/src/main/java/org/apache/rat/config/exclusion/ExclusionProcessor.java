@@ -218,6 +218,7 @@ public class ExclusionProcessor {
     /**
      * Report the excluded files to the appendable object.
      * @param appendable the appendable object to write to.
+     * @throws IOException if an error occurs writing to the appendable.
      */
     public void reportExclusions(final Appendable appendable) throws IOException {
         appendable.append(format("Excluding patterns: %s%n", String.join(", ", excludedPatterns)));
