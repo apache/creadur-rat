@@ -53,8 +53,10 @@ public abstract class AbstractHelp {
     protected final RatHelpFormatter helpFormatter;
     /** The version info for this instance */
     protected final VersionInfo versionInfo;
+
     /**
      * Base class to perform help output.
+     * @param uiOptionCollection the UIOptionCollection to report help for.
      */
     protected AbstractHelp(final UIOptionCollection<?>  uiOptionCollection) {
         helpFormatter = new RatHelpFormatter(uiOptionCollection);

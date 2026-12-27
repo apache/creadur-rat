@@ -12,6 +12,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+/**
+ * Tests to ensure that the legacy mappings for file types, comment styles, and header placements are retained.
+ * @see FileType
+ * @see CommentStyle
+ * @see HeaderPlacement
+ */
 class FileTypeTest {
     @ParameterizedTest
     @CsvSource(textBlock = """

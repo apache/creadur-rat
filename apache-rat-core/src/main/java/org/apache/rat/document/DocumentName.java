@@ -151,7 +151,7 @@ public class DocumentName implements Comparable<DocumentName> {
      *     <dt>Starts with the file system root</dt>
      *     <dd>The root must match the root of this DocumentName and the directory structure
      *     must start with the directory structure of the basename for this DocumentName.</dd>
-     *     <dt>Starts with the directory separator character<dt>
+     *     <dt>Starts with the directory separator character</dt>
      *     <dd>Result will be a tree starting at the directory specified by the basename.</dd>
      *     <dt>Does not start with a directory separator character</dt>
      *     <dd>Result will be a tree starting at the directory specified by this DocumentName</dd>

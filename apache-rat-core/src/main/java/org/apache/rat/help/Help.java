@@ -37,7 +37,7 @@ import static java.lang.String.format;
 public class Help extends AbstractHelp {
 
     /**
-     * An array of notes to go at the bottom of the help output
+     * An array of notes to go at the bottom of the help output.
      */
     protected static final List<String> NOTES = List.of(
             "RAT highlights possible issues.",
@@ -50,6 +50,7 @@ public class Help extends AbstractHelp {
 
     /**
      * Creates a Help instance to write to the specified writer.
+     * @param optionCollection the option collection to report help for.
      * @param writer the writer to write to.
      */
     public Help(final UIOptionCollection<?> optionCollection, final Writer writer) {
@@ -59,6 +60,7 @@ public class Help extends AbstractHelp {
 
     /**
      * Creates a Help instance to print to the specified stream.
+     * @param optionCollection the option collection to report help for.
      * @param stream the PrintStream to write to.
      */
     public Help(final UIOptionCollection<?> optionCollection, final PrintStream stream) {
@@ -67,7 +69,7 @@ public class Help extends AbstractHelp {
 
     /**
      * Print the usage to the specific PrintWriter.
-     * @param opts The defined options.
+     * @param opts the defined options.
      */
     public void printUsage(final Options opts) {
         String syntax = format("java -jar apache-rat/target/apache-rat-%s.jar [options] [DIR|ARCHIVE]", versionInfo.getVersion());
