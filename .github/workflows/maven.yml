@@ -25,6 +25,12 @@ on:
 #      - dependabot/**
   pull_request:
 
+# A new push to a pull request cancels the run it replaces. Pushes to master get a group
+# of their own (run_id), so every commit there is built to the end.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 env:
   DEVELOCITY_ACCESS_KEY: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
   # Keep RAT's own build reproducible on CI: never let the runner's global git ignore
@@ -38,10 +44,11 @@ jobs:
 
     strategy:
       matrix:
-        os: [macos-latest, ubuntu-latest, windows-latest]
-# RAT-497: JDK17/18/19-javadoc error fails the site build, albeit javadoc:javadoc works fine, https://bugs.java.com/bugdatabase/view_bug?bug_id=JDK-8369613
-# Due to RAT-497 we skip javadoc and site generation with JDK17!
-        java: [17, 20, 21, 25, 27]
+        os: [ubuntu-latest, windows-latest]
+        java: [17, 21, 25, 27]
+        include:
+          - os: macos-latest
+            java: 27
       fail-fast: false
 
     runs-on: ${{ matrix.os }}
@@ -87,10 +94,5 @@ jobs:
           path: |
             **/target/surefire-reports
 
-      - name: Generate javadoc
-        if: ${{ matrix.java != 17}}
-        run: ./mvnw -e -B -V -ntp javadoc:javadoc
-
       - name: Build site
-        if: ${{ matrix.java != 17}}
         run: ./mvnw -e -B -V -ntp site site:stage

@@ -126,10 +126,10 @@ public class Matcher {
 
     /**
      * Gets the attributes of this matcher.
-     * @return a collection of attributes for this matcher. May be empty but not {@code null}.
+     * @return an unmodifiable collection of attributes for this matcher. May be empty but not {@code null}.
      */
     public Collection<Attribute> getAttributes() {
-        return attributes;
+        return Collections.unmodifiableSet(attributes);
     }
 
     /**

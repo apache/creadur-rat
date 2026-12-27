@@ -143,8 +143,9 @@ public class RatCheckMojo extends AbstractRatMojo {
     }
 
     /**
-     * Will ignore RAT errors and display a log message if any. Its use is NOT
-     * RECOMMENDED, but quite convenient on occasion.
+     * Whether to only log a message, instead of failing the build, when a counter exceeds its limits.
+     * Errors while scanning, such as a file that cannot be read, still fail the build.
+     * Its use is NOT RECOMMENDED, but quite convenient on occasion.
      *
      * @since 0.9
      */

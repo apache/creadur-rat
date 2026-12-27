@@ -103,11 +103,17 @@ public abstract class ChildContainerBuilder extends AbstractBuilder {
         return this;
     }
 
+    /**
+     * Retrieves the list of enclosed IHeaderMatcher.Builder instances.
+     * @return the list of enclosed IHeaderMatcher.Builder instances.
+     */
     public List<IHeaderMatcher.Builder> getEnclosedBuilders() {
         // this method is called by reflection
         return Collections.unmodifiableList(children);
     }
+
     /**
+     * Retrieves the list of enclosed IHeaderMatcher instances by building each child builder.
      * @return the list of child builders for this builder.
      */
     public List<IHeaderMatcher> getEnclosed() {

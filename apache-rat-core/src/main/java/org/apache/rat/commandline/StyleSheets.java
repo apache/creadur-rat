@@ -52,7 +52,11 @@ public enum StyleSheets {
     /**
      * Official HTML5 stylesheet.
      */
-    XHTML5("xhtml5", "Produces a HTML5 report.");
+    XHTML5("xhtml5", "Produces a HTML5 report."),
+    /**
+     * The Markdown style sheet.
+     */
+    MARKDOWN("markdown", "Produces a report in Markdown.");
     /**
      * The name of the style sheet. Must map to bundled resource XSLT file
      */

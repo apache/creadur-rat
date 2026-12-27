@@ -21,15 +21,18 @@ package org.apache.rat.walker;
 import java.io.File;
 import java.io.IOException;
 import java.io.Reader;
+import java.nio.file.Files;
 import java.util.Objects;
 
 import org.apache.commons.io.IOUtils;
+import org.apache.rat.api.Document;
 import org.apache.rat.api.RatException;
 import org.apache.rat.commandline.Arg;
 import org.apache.rat.config.exclusion.ExclusionUtils;
 import org.apache.rat.document.DocumentName;
 import org.apache.rat.document.DocumentNameMatcher;
 import org.apache.rat.document.FileDocument;
+import org.apache.rat.document.IgnoredDocument;
 import org.apache.rat.report.RatReport;
 import org.apache.rat.report.Reportable;
 import org.apache.rat.utils.DefaultLog;
@@ -61,13 +64,18 @@ public class FileListWalker implements Reportable {
         this.rootDoc = DocumentName.builder(p).build();
     }
 
-    private FileDocument createDocument(final String unixFileName) {
+    private Document createDocument(final String unixFileName) {
         Objects.requireNonNull(unixFileName, "unixFileName may not be null");
         DocumentName sourceName = source.getName();
         String finalName = ExclusionUtils.convertSeparator(unixFileName, "/", sourceName.getDirectorySeparator());
         DocumentName documentBase = unixFileName.startsWith("/") ? rootDoc : baseDoc;
         DocumentName documentName = documentBase.resolve(finalName);
         File documentFile = documentName.asFile();
+        // repeats the check of FileDocument, as sharing it across packages and modules would need new public API
+        if (Files.isSymbolicLink(documentFile.toPath()) && !documentFile.exists()) {
+            DefaultLog.getInstance().warn(String.format("Ignoring broken symbolic link: %s", documentFile));
+            return new IgnoredDocument(documentBase, documentFile, DocumentNameMatcher.MATCHES_ALL);
+        }
         return new FileDocument(documentBase, documentFile, DocumentNameMatcher.MATCHES_ALL);
     }
 
@@ -79,7 +87,7 @@ public class FileListWalker implements Reportable {
             for (String docName : IOUtils.readLines(reader)) {
                 try {
                     DefaultLog.getInstance().debug("Reading file name: " + docName);
-                    FileDocument document = createDocument(docName);
+                    Document document = createDocument(docName);
                     if (document.isDirectory()) {
                         new DirectoryWalker(document).run(report);
                     } else {

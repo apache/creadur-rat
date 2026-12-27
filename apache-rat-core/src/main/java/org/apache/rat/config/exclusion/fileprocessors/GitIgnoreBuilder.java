@@ -209,6 +209,7 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
      * When {@link EnvVar#RAT_GIT_GLOBAL_IGNORE} is {@code false} or an explicit path, the scan result does
      * not depend on the machine the audit runs on, which is recommended for reproducible CI/release builds.
      * </p>
+     * @return the global gitignore file to process or an empty Optional if none must be used.
      */
     protected Optional<File> globalGitIgnore() {
         if (EnvVar.RAT_NO_GIT_GLOBAL_IGNORE.isSet()) {

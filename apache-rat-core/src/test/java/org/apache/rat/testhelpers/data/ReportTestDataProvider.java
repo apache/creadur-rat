@@ -1271,6 +1271,11 @@ public class ReportTestDataProvider extends AbstractTestDataProvider {
                                     case UNAPPROVED_LICENSES:
                                         assertThat(actualText).containsOnlyOnce("Files with unapproved licenses:" + System.lineSeparator() + "  /Missing.java");
                                         break;
+                                    case MARKDOWN:
+                                        assertThat(actualText).containsOnlyOnce("## Files with unapproved licenses" + System.lineSeparator()
+                                                + System.lineSeparator() + "- /Missing.java" + System.lineSeparator())
+                                                .containsOnlyOnce("| ????? | 1 |");
+                                        break;
                                     case XHTML5:
                                         assertThat(actualText).containsPattern("<td>Approved</td>\\s+<td>\\d+</td>\\s+<td>A count of approved licenses.</td>");
                                         break;

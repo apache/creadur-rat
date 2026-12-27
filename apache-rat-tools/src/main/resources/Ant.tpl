@@ -109,4 +109,8 @@ ${classes}
     public static class Lst extends TxtValue {
         public Lst() { }
     }
+
+    public static class Txt extends TxtValue {
+        public Txt() { }
+    }
 }

@@ -43,6 +43,8 @@ import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Stream;
 import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 import javax.xml.XMLConstants;
 import javax.xml.transform.Source;
 import javax.xml.transform.TransformerException;
@@ -215,6 +217,31 @@ public class ReporterTest {
     }
 
     @Test
+    void damagedArchiveDoesNotStopTheRun(@TempDir final Path directory) throws Exception {
+        // "damaged.zip" sorts before "unlicensed.java", so the walk meets it first
+        final Path archive = directory.resolve("damaged.zip");
+        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(archive))) {
+            zip.putNextEntry(new ZipEntry("A.java"));
+            zip.write("class A {}".repeat(100).getBytes(StandardCharsets.UTF_8));
+            zip.closeEntry();
+        }
+        Files.write(archive, Arrays.copyOf(Files.readAllBytes(archive), 40));
+        Files.writeString(directory.resolve("unlicensed.java"), "class Unlicensed {}");
+        final ReportConfiguration configuration = new ReportConfiguration();
+        configuration.setFrom(Defaults.builder().build());
+        configuration.setArchiveProcessing(ReportConfiguration.Processing.ABSENCE);
+        final DocumentName name = DocumentName.builder(directory.toFile()).build();
+        configuration.addSource(new DirectoryWalker(new FileDocument(name, directory.toFile(),
+                configuration.getDocumentExcluder(name))));
+
+        final ClaimStatistic statistic = new Reporter(configuration).execute().getStatistic();
+
+        assertThat(statistic.getCounter(Type.UNKNOWN)).isEqualTo(1);
+        assertThat(statistic.getCounter(Type.ARCHIVE)).isZero();
+        assertThat(statistic.getCounter(ClaimStatistic.Counter.UNAPPROVED)).isEqualTo(1);
+    }
+
+    @Test
     @Timeout(60)
     @DisabledOnOs(value = WINDOWS, disabledReason = "creating symbolic links needs a privilege on Windows")
     void symbolicLinkCyclesAreNotFollowed(@TempDir final Path directory) throws Exception {
@@ -233,6 +260,23 @@ public class ReporterTest {
 
         assertThat(statistic.getCounter(ClaimStatistic.Counter.IGNORED)).isEqualTo(3);
         assertThat(statistic.getCounter(ClaimStatistic.Counter.UNAPPROVED)).isEqualTo(1);
+    }
+
+    @Test
+    void missingInputSourceEntryFailsTheRun(@TempDir final Path directory) throws Exception {
+        Files.writeString(directory.resolve("approved.txt"), "SPDX-License-Identifier: Apache-2.0");
+        final Path list = Files.writeString(directory.resolve("list.txt"),
+                String.join(System.lineSeparator(), "approved.txt", "missing.txt"));
+        final ArgumentContext context = collectionParser.parseCommands(directory.toFile(),
+                new String[]{"--input-source", list.toString()});
+        final Reporter reporter = new Reporter(context.getConfiguration());
+
+        assertThatThrownBy(reporter::execute)
+                .isInstanceOf(RatException.class)
+                .hasMessageStartingWith("Error processing ")
+                .hasMessageContaining("list.txt")
+                .hasStackTraceContaining("Error reading file `missing.txt`");
+        assertThat(reporter.getOutput()).isNull();
     }
 
     @Test

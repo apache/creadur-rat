@@ -18,11 +18,14 @@
  */
 package org.apache.rat.tools;
 
+import org.apache.rat.documentation.options.AntOption;
+import org.apache.rat.documentation.options.AntOptionCollection;
 import org.junit.jupiter.api.Test;
 
 import java.io.File;
 import java.io.IOException;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -41,5 +44,21 @@ public class AntGeneratorTest {
         assertDoesNotThrow(() -> AntGenerator.main(new String[]{}));
         assertDoesNotThrow(() -> AntGenerator.main(new String[]{"one"}));
         assertDoesNotThrow(() -> AntGenerator.main(new String[]{"one", "two"}));
+    }
+
+    @Test
+    public void nestedElementMethodIsGeneratedForEveryOption() {
+        for (AntOption option : new AntOptionCollection().getMappedOptions().toList()) {
+            assertDoesNotThrow(() -> AntGenerator.getGenerateType(option).getMethod(option), option::getName);
+        }
+    }
+
+    @Test
+    public void optionWithoutSpecificTypeTakesNestedText() {
+        AntOption option = new AntOptionCollection().getMappedOptions()
+                .filter(o -> "editCopyright".equals(o.getName())).findFirst().orElseThrow();
+        assertThat(AntGenerator.getGenerateType(option).getMethod(option))
+                .contains("public void addConfiguredArg(Txt arg) {")
+                .contains("addArg(\"" + option.keyValue() + "\", arg.value);");
     }
 }
