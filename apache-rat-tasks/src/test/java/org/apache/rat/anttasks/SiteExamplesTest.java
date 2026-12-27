@@ -66,7 +66,7 @@ class SiteExamplesTest {
     }
 
     @Test
-    void templatesAreResolved() throws IOException {
+    void templatesAreResolved() {
         assertThat(buildFile).content(StandardCharsets.UTF_8)
                 .contains("apache-rat-" + VERSION + ".jar")
                 .doesNotContain("projectVersion", "$rat", "$style", "$family", "$esc", "$category", "#set", "#if");
