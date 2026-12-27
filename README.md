@@ -33,7 +33,8 @@ runnable and self-documenting. This jar is available as a standard alone binary.
 ### Apache Ant integration
 
 RAT includes a task library for Ant 1.7. This allows RAT reports to be run against
-a wide variety of resources. See ant-task-examples.xml. To use the Ant tasks,
+a wide variety of resources. See the
+[example build file](https://creadur.apache.org/rat/apache-rat-tasks/examples/build_file.html). To use the Ant tasks,
 Apache Ant 1.7 is required. See https://ant.apache.org/.
 
 ### Apache Maven plugin

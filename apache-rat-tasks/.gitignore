@@ -2,3 +2,5 @@
 **/BaseAntTask.java
 src/site/apt/ant_options.apt
 src/site/apt/index.apt.vm
+src/site/apt/examples/build_file.apt.vm
+src/site/resources/examples/ant-task-examples.xml

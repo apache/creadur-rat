@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Licensed to the Apache Software Foundation (ASF) under one or more
+  contributor license agreements.  See the NOTICE file distributed with
+  this work for additional information regarding copyright ownership.
+  The ASF licenses this file to You under the Apache License, Version 2.0
+  (the "License"); you may not use this file except in compliance with
+  the License.  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+#set($onlyFamily = "W3C")
+<project name="Apache RAT Ant task examples" default="javasources" basedir="."
+         xmlns:rat="antlib:org.apache.rat.anttasks">
+  <description>
+    Examples of using the Ant task of Apache RAT ${projectVersion}.
+    Override the properties with -D, for example: ant -f ant-task-examples.xml -Dsrc.dir=source
+  </description>
+
+  <property name="ratlib.jar" location="apache-rat-${projectVersion}.jar"/>
+  <property name="src.dir" location="src"/>
+  <property name="output.dir" location="target/rat"/>
+  <property name="url" value="https://www.apache.org/"/>
+
+  <target name="-taskdef">
+    <mkdir dir="${output.dir}"/>
+    <typedef resource="org/apache/rat/anttasks/antlib.xml" uri="antlib:org.apache.rat.anttasks">
+      <classpath>
+        <pathelement location="${ratlib.jar}"/>
+      </classpath>
+    </typedef>
+  </target>
+
+  <target name="javasources" depends="-taskdef"
+          description="Checks the source directory, except for its generated files">
+    <rat:report>
+      <fileset dir="${src.dir}">
+        <exclude name="**/generated/"/>
+      </fileset>
+    </rat:report>
+  </target>
+
+  <!-- RAT only reads the content of an archive if outputArchive is PRESENCE or ABSENCE. -->
+  <target name="jar" depends="-taskdef"
+          description="Creates a jar of the source directory and checks the files in it">
+    <!-- unlike the jar task, zip adds no manifest, which would be reported as a file without a license -->
+    <zip destfile="${output.dir}/sources.jar">
+      <fileset dir="${src.dir}"/>
+    </zip>
+    <rat:report outputArchive="ABSENCE">
+      <file file="${output.dir}/sources.jar"/>
+    </rat:report>
+  </target>
+
+  <target name="tarball" depends="-taskdef"
+          description="Creates a compressed tarball of the source directory and checks the files in it">
+    <tar destfile="${output.dir}/sources.tar.gz" compression="gzip">
+      <fileset dir="${src.dir}"/>
+    </tar>
+    <rat:report outputArchive="ABSENCE">
+      <file file="${output.dir}/sources.tar.gz"/>
+    </rat:report>
+  </target>
+
+  <!-- RAT checks files only, so a remote resource has to be downloaded first. -->
+  <target name="url" depends="-taskdef"
+          description="Downloads a web page and checks it">
+    <get src="${url}" dest="${output.dir}/download.html"/>
+    <rat:report>
+      <file file="${output.dir}/download.html"/>
+    </rat:report>
+  </target>
+
+  <target name="javasources-w3c" depends="-taskdef"
+          description="Checks the source directory and accepts only licenses of the family ${onlyFamily}">
+    <rat:report>
+      <licenseFamiliesDenied>
+#foreach ($family in $rat.licenseFamilies())
+#set($category = $family.familyCategory.trim())
+#if ($category != $onlyFamily)
+        <lst>$esc.xml($category)</lst>
+#end
+#end
+      </licenseFamiliesDenied>
+      <fileset dir="${src.dir}"/>
+    </rat:report>
+  </target>
+
+  <target name="modified-today" depends="-taskdef"
+          description="Checks the files of the source directory that have been modified today">
+    <tstamp/>
+    <rat:report>
+      <restrict>
+        <fileset dir="${src.dir}"/>
+        <date when="after" datetime="${DSTAMP}" pattern="yyyyMMdd"/>
+      </restrict>
+    </rat:report>
+  </target>
+
+  <!-- One target for each style sheet that is part of RAT. -->
+#foreach ($style in $rat.styleSheets())
+#set($extension = "txt")
+#if ($style.arg() == "xml")
+#set($extension = "xml")
+#elseif ($style.arg() == "xhtml5")
+#set($extension = "html")
+#elseif ($style.arg() == "markdown")
+#set($extension = "md")
+#end
+  <target name="output-$style.arg()" depends="-taskdef"
+          description="Writes a report to a file, using the style $style.arg(): $esc.xml($style.desc())">
+    <rat:report outputStyle="$style.arg()" outputFile="${output.dir}/rat-${style.arg()}.${extension}">
+      <fileset dir="${src.dir}"/>
+    </rat:report>
+  </target>
+
+#end
+</project>
