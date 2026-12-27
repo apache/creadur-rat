@@ -62,8 +62,7 @@ consult before producing output.
   `./mvnw -B clean package site site:stage` after the install, which puts
   the `apache-rat-core` tests jar in the local repository for the site
   reports. The helper script `.buildtools/site` runs the same command and
-  then opens the staged site in a browser. Use JDK 21 or later: JDK 17,
-  18 and 19 fail the site build (RAT-497).
+  then opens the staged site in a browser.
 - Pull requests from forks get no repository secrets, so the SonarQube
   `Build and analyze` job is skipped for them (RAT-599).
 
