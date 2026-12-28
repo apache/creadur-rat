@@ -320,4 +320,6 @@ Add the above to the configuration and we have:
  the first character, so the Highlander matcher has the name "highlander".
  The last "license" entry does not have an id or name set. So it will have the id of "Joke" and the name of "A joke license" inherited from the family.
  
- Since there is no "approved" section of the rat-config all the licenses are assumed to be approved.
+ Since there is no "approved" section of the rat-config none of these licenses are approved. Approve them
+ with an "approved" section, <<<--license-families-approved>>> on the command line or
+ <<<licenseFamiliesApproved>>> in the Maven plugin configuration.

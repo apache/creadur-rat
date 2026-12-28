@@ -30,8 +30,10 @@ import org.apache.rat.configuration.builders.NotBuilder;
 import org.apache.rat.configuration.builders.RegexBuilder;
 import org.apache.rat.configuration.builders.SpdxBuilder;
 import org.apache.rat.configuration.builders.TextBuilder;
+import org.apache.rat.test.utils.Resources;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.io.StringReader;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -80,6 +82,14 @@ public class XMLConfigurationReaderTest {
 
         Collection<String> actual = reader.approvedLicenseId();
         assertThat(actual).containsExactlyInAnyOrder(APPROVED_IDS);
+    }
+
+    @Test
+    void approvedLicenseIdWithoutApprovedSectionTest() throws IOException {
+        XMLConfigurationReader reader = new XMLConfigurationReader();
+        reader.read(Resources.getResourceFile("OptionTools/One.xml").toURI());
+
+        assertThat(reader.approvedLicenseId()).isEmpty();
     }
 
     @Test

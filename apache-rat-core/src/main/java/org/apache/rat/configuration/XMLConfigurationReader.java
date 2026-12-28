@@ -578,11 +578,6 @@ public final class XMLConfigurationReader implements LicenseReader, MatcherReade
         if (licenses.isEmpty()) {
             this.readLicenses();
         }
-        if (approvedFamilies.isEmpty()) {
-            SortedSet<String> result = new TreeSet<>();
-            licenses.stream().map(x -> x.getLicenseFamily().getFamilyCategory()).forEach(result::add);
-            return result;
-        }
         return Collections.unmodifiableSortedSet(approvedFamilies);
     }
 
