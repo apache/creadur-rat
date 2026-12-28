@@ -34,7 +34,6 @@ import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 
 import org.apache.commons.io.filefilter.DirectoryFileFilter;
 import org.apache.commons.io.filefilter.NameFileFilter;
@@ -111,12 +110,21 @@ public abstract class AbstractFileProcessorBuilder {
 
     /**
      * Creates the MatcherSet from each level and returns them in a list in reverse order.
+     * The negated entries of a level also cancel the exclusions of the levels above it, but not those of deeper levels.
      * @return a list of MatcherSet
      */
     private List<MatcherSet> createMatcherSetList() {
         List<Integer> keys = new ArrayList<>(levelBuilders.keySet());
         keys.sort((a, b) -> Integer.compare(b, a));
-        return keys.stream().map(key -> levelBuilders.get(key).asMatcherSet()).collect(Collectors.toList());
+        List<MatcherSet> result = new ArrayList<>();
+        List<DocumentNameMatcher> negated = Collections.emptyList();
+        for (Integer key : keys) {
+            LevelBuilder levelBuilder = levelBuilders.get(key);
+            levelBuilder.negated.addAll(negated);
+            negated = levelBuilder.negated;
+            result.add(levelBuilder.asMatcherSet());
+        }
+        return result;
     }
 
     /**
@@ -263,24 +271,33 @@ public abstract class AbstractFileProcessorBuilder {
      */
     protected static final class LevelBuilder {
         /**
-         * The list of MatcherSets that this builder produced.
+         * The matchers for the entries that exclude files.
          */
-        private final MatcherSet.Builder builder = new MatcherSet.Builder();
+        private final List<DocumentNameMatcher> excluded = new ArrayList<>();
+        /** The matchers for the negated entries. */
+        private final List<DocumentNameMatcher> negated = new ArrayList<>();
 
         /**
          * Adds a MatcherSet to this level.
          * @param matcherSet the matcher set to add.
          */
         public void add(final MatcherSet matcherSet) {
-            matcherSet.includes().ifPresent(builder::addIncluded);
-            matcherSet.excludes().ifPresent(builder::addExcluded);
+            matcherSet.includes().ifPresent(negated::add);
+            matcherSet.excludes().ifPresent(excluded::add);
         }
 
         /**
-         * Constructs the MatcherSet for this level.
+         * Constructs the MatcherSet for this level. Negated entries only cancel exclusions of this file processor.
+         * They are not inclusions, because those would override the exclusions from all other sources as well.
          * @return the MatcherSet.
          */
         public MatcherSet asMatcherSet() {
+            MatcherSet.Builder builder = new MatcherSet.Builder();
+            if (!excluded.isEmpty()) {
+                DocumentNameMatcher matcher = DocumentNameMatcher.or(excluded);
+                builder.addExcluded(negated.isEmpty() ? matcher
+                        : DocumentNameMatcher.and(matcher, DocumentNameMatcher.not(DocumentNameMatcher.or(negated))));
+            }
             return builder.build();
         }
     }

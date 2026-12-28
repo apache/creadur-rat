@@ -375,13 +375,13 @@ public class RatCheckMojoTest {
             data.put(ClaimStatistic.Counter.ARCHIVES, "0");
             data.put(ClaimStatistic.Counter.BINARIES, "0");
             data.put(ClaimStatistic.Counter.DOCUMENT_TYPES, "3");
-            data.put(ClaimStatistic.Counter.IGNORED, "6");
+            data.put(ClaimStatistic.Counter.IGNORED, "7");
             data.put(ClaimStatistic.Counter.LICENSE_CATEGORIES, "2");
             data.put(ClaimStatistic.Counter.LICENSE_NAMES, "2");
             data.put(ClaimStatistic.Counter.NOTICES, "1");
-            data.put(ClaimStatistic.Counter.STANDARDS, "5");
-            data.put(ClaimStatistic.Counter.UNAPPROVED, "4");
-            data.put(ClaimStatistic.Counter.UNKNOWN, "4");
+            data.put(ClaimStatistic.Counter.STANDARDS, "4");
+            data.put(ClaimStatistic.Counter.UNAPPROVED, "3");
+            data.put(ClaimStatistic.Counter.UNKNOWN, "3");
 
             org.w3c.dom.Document document = XmlUtils.toDom(Files.newInputStream(ratTxtFile.toPath()));
 
@@ -396,7 +396,7 @@ public class RatCheckMojoTest {
 
             // license categories
             XmlUtils.assertAttributes(document, xPath, "/rat-report/statistics/licenseCategory[@name='?????']",
-                    mapOf("count", "4"));
+                    mapOf("count", "3"));
 
             XmlUtils.assertAttributes(document, xPath, "/rat-report/statistics/licenseCategory[@name='AL   ']",
                     mapOf("count", "1"));
@@ -406,21 +406,22 @@ public class RatCheckMojoTest {
                     mapOf("count", "1"));
 
             XmlUtils.assertAttributes(document, xPath, "/rat-report/statistics/licenseName[@name='Unknown license']",
-                    mapOf("count", "4"));
+                    mapOf("count", "3"));
 
             // Document types
             XmlUtils.assertAttributes(document, xPath, "/rat-report/statistics/documentType[@name='IGNORED']",
-                    mapOf("count", "6"));
+                    mapOf("count", "7"));
 
             XmlUtils.assertAttributes(document, xPath, "/rat-report/statistics/documentType[@name='NOTICE']",
                     mapOf("count", "1"));
 
             XmlUtils.assertAttributes(document, xPath, "/rat-report/statistics/documentType[@name='STANDARD']",
-                    mapOf("count", "5"));
+                    mapOf("count", "4"));
 
             List<String> ignoredFiles = new ArrayList<>(Arrays.asList(
                     "/dir1/dir1.txt",
                     "/dir1/.gitignore",
+                    "/dir1/file1.log",
                     "/dir2/dir2.md",
                     "/dir3/dir3.log",
                     "/.gitignore",

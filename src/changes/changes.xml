@@ -102,7 +102,7 @@ in order to be properly linked in site reports.
         The Maven plugin tests use the JUnit 5 API of maven-plugin-testing-harness, and plexus-testing is no longer a compile dependency of the plugin.
       </action>
       <action issue="RAT-618" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
-        A directory entry in a .gitignore, such as "out/", now applies only below the directory of that .gitignore. It could exclude unrelated directories, or the whole scan if it had the same name as the scanned directory. Negated directory entries now cancel the exclusions of the same file.
+        A directory entry in a .gitignore, such as "out/", now applies only below the directory of that .gitignore. It could exclude unrelated directories, or the whole scan if it had the same name as the scanned directory. Directory entries with a path, such as "/out/" or "a/b/", and negated ones, such as "!out/", now work.
       </action>
       <action issue="RAT-617" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         The SpotBugs check reports findings in the core, tools and Maven plugin modules again; their exclude filters contained an empty match, which hid every finding.
@@ -318,6 +318,9 @@ in order to be properly linked in site reports.
       </action>
       <action issue="RAT-511" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         Tar archives compressed with gzip or bzip2 (tar.gz, tar.bz2) are now decompressed and their entries checked, instead of being reported with "No Archiver found for the stream signature". A damaged archive is now reported with a warning and no longer stops the walk of the files around it.
+      </action>
+      <action issue="RAT-509" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        A negated entry in an ignore file, such as "!demo.log" in a .gitignore, no longer overrides other exclusions, for example from --input-exclude, the Maven option inputExcludes or the default exclusions. Files that were checked only because of such an entry are now ignored. An ignore file now takes precedence over those in the directories above it, and every .gitignore over the global gitignore.
       </action>
       <action issue="RAT-502" type="fix" dev="pottlinger">
         Add XSLT (application/xslt+xml) to the files that are scanned for licenses, was treated/ignored as binary before.

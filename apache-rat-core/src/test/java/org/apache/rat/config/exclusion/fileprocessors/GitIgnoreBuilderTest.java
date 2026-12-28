@@ -160,13 +160,13 @@ public class GitIgnoreBuilderTest extends AbstractIgnoreBuilderTest {
         List<MatcherSet> matcherSets = underTest.build(documentName);
         DocumentNameMatcher matcher = MatcherSet.merge(matcherSets).createMatcher();
 
-        assertThat(matcher.toString()).isEqualTo("matcherSet(or('included dir1/.gitignore', 'included .gitignore'), or('excluded dir1/.gitignore', **/.gitignore, 'excluded .gitignore'))");
+        assertThat(matcher.toString()).isEqualTo("not(or(and('excluded dir1/.gitignore', not('included dir1/.gitignore')), and(or(**/.gitignore, 'excluded .gitignore'), not(or('included .gitignore', 'included dir1/.gitignore')))))");
 
         // files that should be checked:
-        List<String> notMatching = Arrays.asList("README.txt", "dir1/dir1.md", "dir2/dir2.txt", "dir3/file3.log", "dir1/file1.log", "local-should-precede-global.xml");
+        List<String> notMatching = Arrays.asList("README.txt", "dir1/dir1.md", "dir2/dir2.txt", "dir3/file3.log", "local-should-precede-global.xml");
 
         // files that should be ignored:
-        List<String> matching = Arrays.asList(".gitignore", "root.md", "dir1/.gitignore", "dir1/dir1.txt",  "dir2/dir2.md", "dir3/dir3.log", "local-should-precede-global.md");
+        List<String> matching = Arrays.asList(".gitignore", "root.md", "dir1/.gitignore", "dir1/dir1.txt", "dir1/file1.log", "dir2/dir2.md", "dir3/dir3.log", "local-should-precede-global.md");
 
         assertCorrect(matcherSets, documentName.getBaseDocumentName(), matching, notMatching);
     }
@@ -198,15 +198,13 @@ public class GitIgnoreBuilderTest extends AbstractIgnoreBuilderTest {
         List<MatcherSet> matcherSets = underTest.build(documentName);
         DocumentNameMatcher matcher = MatcherSet.merge(matcherSets).createMatcher();
 
-        assertThat(matcher.toString()).isEqualTo("matcherSet(or('included dir1/.gitignore', 'included .gitignore', 'included global gitignore'), or('excluded dir1/.gitignore', **/.gitignore, 'excluded .gitignore', 'excluded global gitignore'))");
+        assertThat(matcher.toString()).isEqualTo("not(or(and('excluded dir1/.gitignore', not('included dir1/.gitignore')), and(or(**/.gitignore, 'excluded .gitignore'), not(or('included .gitignore', 'included dir1/.gitignore'))), and('excluded global gitignore', not(or('included global gitignore', 'included .gitignore', 'included dir1/.gitignore')))))");
 
         // files that should be checked:
-        // "local-should-precede-global.md" should be 'matching'
-        // here, but that is a future improvement (RAT-476)
-        List<String> notMatching = Arrays.asList("dir1/dir1.md", "dir2/dir2.txt", "dir3/file3.log", "dir1/file1.log", "local-should-precede-global.md", "local-should-precede-global.xml");
+        List<String> notMatching = Arrays.asList("dir1/dir1.md", "dir2/dir2.txt", "dir3/file3.log", "local-should-precede-global.xml");
 
         // files that should be ignored:
-        List<String> matching = Arrays.asList(".gitignore", "README.txt", "root.md", "dir1/.gitignore", "dir1/dir1.txt", "dir2/dir2.md", "dir3/dir3.log");
+        List<String> matching = Arrays.asList(".gitignore", "README.txt", "root.md", "dir1/.gitignore", "dir1/dir1.txt", "dir1/file1.log", "dir2/dir2.md", "dir3/dir3.log", "local-should-precede-global.md");
 
         assertCorrect(matcherSets, documentName.getBaseDocumentName(), matching, notMatching);
     }
@@ -244,13 +242,13 @@ public class GitIgnoreBuilderTest extends AbstractIgnoreBuilderTest {
         List<MatcherSet> matcherSets = underTest.build(documentName);
         DocumentNameMatcher matcher = MatcherSet.merge(matcherSets).createMatcher();
 
-        assertThat(matcher.toString()).isEqualTo("matcherSet(or('included dir1/.gitignore', 'included .gitignore', 'included global gitignore'), or('excluded dir1/.gitignore', **/.gitignore, 'excluded .gitignore', 'excluded global gitignore'))");
+        assertThat(matcher.toString()).isEqualTo("not(or(and('excluded dir1/.gitignore', not('included dir1/.gitignore')), and(or(**/.gitignore, 'excluded .gitignore'), not(or('included .gitignore', 'included dir1/.gitignore'))), and('excluded global gitignore', not(or('included global gitignore', 'included .gitignore', 'included dir1/.gitignore')))))");
 
         // files that should be checked:
-        List<String> notMatching = Arrays.asList("dir1/dir1.md", "dir2/dir2.txt", "dir3/file3.log", "dir1/file1.log", "local-should-precede-global.md", "local-should-precede-global.xml");
+        List<String> notMatching = Arrays.asList("dir1/dir1.md", "dir2/dir2.txt", "dir3/file3.log", "local-should-precede-global.xml");
 
         // files that should be ignored:
-        List<String> matching = Arrays.asList(".gitignore", "README.txt", "root.md", "dir1/.gitignore", "dir1/dir1.txt", "dir2/dir2.md", "dir3/dir3.log");
+        List<String> matching = Arrays.asList(".gitignore", "README.txt", "root.md", "dir1/.gitignore", "dir1/dir1.txt", "dir1/file1.log", "dir2/dir2.md", "dir3/dir3.log", "local-should-precede-global.md");
 
         assertCorrect(matcherSets, documentName.getBaseDocumentName(), matching, notMatching);
     }
@@ -497,11 +495,30 @@ public class GitIgnoreBuilderTest extends AbstractIgnoreBuilderTest {
     }
 
     @Test
-    public void slashEntryMatchesNothing() throws IOException {
-        mkdirs("src");
-        writeFile(".gitignore", Arrays.asList("/", "!/"));
+    public void entryWithTrailingWildcardKeepsTheDirectory() throws IOException {
+        mkdirs("sub", "src/gen");
+        writeFile(".gitignore", Arrays.asList("/*", "!/sub", "!/src/", "!/src/**"));
+        writeFile("sub/.gitignore", Arrays.asList("**", "!keep.txt"));
+        writeFile("src/.gitignore", Arrays.asList("gen/**", "!gen/keep.txt"));
 
-        assertCorrect(builderWithGlobal(null), Arrays.asList(".gitignore"), Arrays.asList("src"));
+        assertCorrect(builderWithGlobal(null), Arrays.asList("other.txt", "sub/a.txt", "src/gen/a.txt", "src/gen/x/a.txt"),
+                Arrays.asList("sub", "sub/keep.txt", "src", "src/A.java", "src/gen", "src/gen/keep.txt"));
+    }
+
+    @Test
+    public void entryWithoutNameMatchesNothing() throws IOException {
+        mkdirs("src", "ignored");
+        writeFile(".gitignore", Arrays.asList("/", "!/", "ignored", "!"));
+
+        assertCorrect(builderWithGlobal(null), Arrays.asList(".gitignore", "ignored"), Arrays.asList("src"));
+    }
+
+    @Test
+    public void onlyNegatedEntriesExcludeNothing() throws IOException {
+        mkdirs("dir");
+        writeFile("dir/.gitignore", Arrays.asList("!*.md"));
+
+        assertCorrect(builderWithGlobal(null), Arrays.asList(), Arrays.asList("A.java", "b.md", "dir/A.java", "dir/b.md"));
     }
 
     @Test
@@ -525,6 +542,17 @@ public class GitIgnoreBuilderTest extends AbstractIgnoreBuilderTest {
         DocumentName excluded = baseName.resolve("excluded");
         matcherSets.add(new MatcherSet.Builder().addExcluded(new DocumentNameMatcher("other", (Predicate<DocumentName>) excluded::equals)).build());
         assertCorrect(matcherSets, baseName, Arrays.asList("excluded"), Arrays.asList("src"));
+    }
+
+    @Test
+    public void negatedDirectoryEntryOverridesShallowerFilesOnly() throws IOException {
+        mkdirs("root/sub/out", "root/other/out", "root/sub/target", "root/plain");
+        writeFile("root/.gitignore", Arrays.asList("out/", "!target/", "!plain/"));
+        writeFile("root/sub/.gitignore", Arrays.asList("!out/", "target/"));
+        File global = writeFile("global", Arrays.asList("plain/", "!out/"));
+        DocumentName root = DocumentName.builder(tmpPath.resolve("root").toFile()).build();
+
+        assertCorrect(builderWithGlobal(global).build(root), root, Arrays.asList("other/out", "sub/target"), Arrays.asList("sub/out", "plain"));
     }
 
     @Test

@@ -69,7 +69,7 @@ Classes that override the `process` method generally do so because they have som
 
 The AbstractFileProcessorBuilder creates MatcherSets for each instance of the target file it finds in the source tree. Those MatcherSets are organized into levels based on how far down the tree the target file is. MatcherSets generated from files in the root of the tree are at level zero while files found in a subdirectory of root are are level 1, and subdirectories of subdirectories of root are at level 2 and so on.
 
-The builder constructs a list of MatcherSets with the MatcherSets from the deepest level combined followed by the MatcherSets from the next deepest level and so on to the shallowest level. This ensures that later files override earlier files.
+The builder constructs a list of MatcherSets with the MatcherSets from the deepest level combined followed by the MatcherSets from the next deepest level and so on to the shallowest level. This ensures that files in deeper directories override files in the directories above them: a negated entry cancels the exclusions of its own level and of the shallower levels. The MatcherSets that the builder returns only contain excludes, so a negated entry does not override exclusions from other sources.
 
 If files outside the source tree need to be processed they will need to override the `process` method to add the processed files at the appropriate level. An example of this can be seen in the `GitIgnoreBuilder` code where a global ignore file is added at level -1 because it must be processed after all the explicit includes and excludes found in the source tree.
 

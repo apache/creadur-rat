@@ -18,11 +18,14 @@
  */
 package org.apache.rat.config.exclusion.fileprocessors;
 
+import org.apache.rat.config.exclusion.MatcherSet;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 public class BazaarIgnoreBuilderTest extends AbstractIgnoreBuilderTest {
 
@@ -38,6 +41,15 @@ public class BazaarIgnoreBuilderTest extends AbstractIgnoreBuilderTest {
         writeFile(".bzrignore", Arrays.asList(lines));
 
         assertCorrect(new BazaarIgnoreBuilder(), matching, notMatching);
+    }
+
+    @Test
+    public void negatedEntryIsNotAnInclusion() throws IOException {
+        writeFile(".bzrignore", Arrays.asList("*.log", "!demo.log"));
+
+        List<MatcherSet> matcherSets = new BazaarIgnoreBuilder().build(baseName);
+        assertThat(matcherSets).allSatisfy(matcherSet -> assertThat(matcherSet.includes()).isEmpty());
+        assertCorrect(matcherSets, baseName, Arrays.asList("other.log"), Arrays.asList("demo.log"));
     }
 
 }

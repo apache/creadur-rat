@@ -45,7 +45,7 @@ List<String> ignoredFiles = new ArrayList<>(Arrays.asList(
         "/dir3/dir3.log",
         "/dir1/.gitignore",
         "/dir1/dir1.txt",
-//        "/dir1/file1.log",  This file is excluded due to bug noted in RAT-476
+        "/dir1/file1.log",
         "/dir2/dir2.md",
 ))
 
@@ -61,10 +61,10 @@ assertThat(ignoredFiles).isEmpty()
 
 // Document types
 XmlUtils.assertAttributes(document, xPath, "/rat-report/statistics/documentType[@name='IGNORED']",
-        mapOf("count", "6" ))
+        mapOf("count", "7" ))
 
 XmlUtils.assertAttributes(document, xPath, "/rat-report/statistics/documentType[@name='NOTICE']",
         mapOf("count", "1" ))
 
 XmlUtils.assertAttributes(document, xPath, "/rat-report/statistics/documentType[@name='STANDARD']",
-        mapOf("count", "4" ))
+        mapOf("count", "3" ))
