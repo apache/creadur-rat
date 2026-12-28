@@ -67,16 +67,22 @@ public class FileDocument extends Document {
         return file.isDirectory();
     }
 
+    /**
+     * {@inheritDoc}
+     * @throws UncheckedIOException if the directory cannot be listed, for example because it is not readable.
+     */
     @Override
     public SortedSet<Document> listChildren() {
         if (isDirectory()) {
             SortedSet<Document> result = new TreeSet<>();
             File[] files = file.listFiles();
-            if (files != null) {
-                FileFilter fileFilter = ExclusionUtils.asFileFilter(name, nameMatcher);
-                for (File child : files) {
-                    result.add(createChild(fileFilter, child));
-                }
+            if (files == null) {
+                throw new UncheckedIOException(String.format("Cannot list directory %s", file),
+                        new IOException("The directory is not readable or an I/O error occurred"));
+            }
+            FileFilter fileFilter = ExclusionUtils.asFileFilter(name, nameMatcher);
+            for (File child : files) {
+                result.add(createChild(fileFilter, child));
             }
             return result;
         }
