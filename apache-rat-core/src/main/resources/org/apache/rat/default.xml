@@ -89,8 +89,10 @@
 			<any id="EUPL-1.0-notice">
 				<text>Licensed under the EUPL, Version 1.0</text>
 				<text>Licensed under the EUPL, V.1.0</text>
+				<text>Licensed under the EUPL 1.0</text>
 				<text>Licensed under the European Union Public Licence (EUPL), Version 1.0</text>
 				<text>Licensed under the European Union Public Licence (EUPL), V.1.0</text>
+				<text>Licensed under the European Union Public Licence (EUPL) 1.0</text>
 				<spdx name='EUPL-1.0' />
 			</any>
 		</license>
@@ -99,8 +101,10 @@
 			<any id="EUPL-1.1-notice">
 				<text>Licensed under the EUPL, Version 1.1</text>
 				<text>Licensed under the EUPL, V.1.1</text>
+				<text>Licensed under the EUPL 1.1</text>
 				<text>Licensed under the European Union Public Licence (EUPL), Version 1.1</text>
 				<text>Licensed under the European Union Public Licence (EUPL), V.1.1</text>
+				<text>Licensed under the European Union Public Licence (EUPL) 1.1</text>
 				<spdx name='EUPL-1.1' />
 			</any>
 		</license>
@@ -109,8 +113,10 @@
 			<any>
 				<text>Licensed under the EUPL, Version 1.2</text>
 				<text>Licensed under the EUPL, V.1.2</text>
+				<text>Licensed under the EUPL 1.2</text>
 				<text>Licensed under the European Union Public Licence (EUPL), Version 1.2</text>
 				<text>Licensed under the European Union Public Licence (EUPL), V.1.2</text>
+				<text>Licensed under the European Union Public Licence (EUPL) 1.2</text>
 				<spdx name='EUPL-1.2' />
 				<!-- the notice that the text of version 1.2 prescribes names no version -->
 				<all>

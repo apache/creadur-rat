@@ -45,6 +45,8 @@ public class EUPLLicenseTest extends AbstractLicenseTest {
         targets.add(new String[] { "notice-version", "Licensed under the EUPL, Version " + version });
         targets.add(new String[] { "full-name", "Licensed under the European Union Public Licence (EUPL), version " + version });
         targets.add(new String[] { "full-name-v", "Licensed under the European Union Public Licence (EUPL), v " + version });
+        targets.add(new String[] { "notice-number", "Licensed under the EUPL " + version + " or later" });
+        targets.add(new String[] { "full-name-number", "Licensed under the European Union Public Licence (EUPL) " + version });
         targets.add(new String[] { "spdx-space", "SPDX-License-Identifier: EUPL-" + version });
         targets.add(new String[] { "spdx-tab", "SPDX-License-Identifier:\tEUPL-" + version });
         targets.add(new String[] { "notice-and-spdx",
