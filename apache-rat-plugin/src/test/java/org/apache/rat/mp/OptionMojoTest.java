@@ -34,7 +34,6 @@ import org.codehaus.plexus.component.configurator.ComponentConfigurationExceptio
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.io.CleanupMode;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -52,7 +51,6 @@ import java.util.List;
 
 import static java.lang.String.format;
 
-@Disabled("Change in Maven requires rework")
 public class OptionMojoTest {
 
     @TempDir(cleanup = CleanupMode.NEVER)
