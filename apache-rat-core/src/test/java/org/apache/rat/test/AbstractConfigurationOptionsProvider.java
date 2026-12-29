@@ -31,6 +31,7 @@ import org.apache.commons.text.WordUtils;
 import org.apache.rat.OptionCollectionTest;
 import org.apache.rat.ReportConfiguration;
 import org.apache.rat.ReporterTest;
+import org.apache.rat.api.Document;
 import org.apache.rat.commandline.Arg;
 import org.apache.rat.commandline.StyleSheets;
 import org.apache.rat.config.exclusion.StandardCollection;
@@ -39,6 +40,7 @@ import org.apache.rat.document.DocumentName;
 import org.apache.rat.license.ILicense;
 import org.apache.rat.license.ILicenseFamily;
 import org.apache.rat.license.LicenseSetFactory;
+import org.apache.rat.report.RatReport;
 import org.apache.rat.report.claim.ClaimStatistic;
 import org.apache.rat.report.xml.writer.XmlWriter;
 import org.apache.rat.test.utils.Resources;
@@ -54,9 +56,11 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.PrintStream;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import java.util.SortedSet;
 
@@ -205,12 +209,21 @@ public abstract class AbstractConfigurationOptionsProvider extends AbstractOptio
 
     protected void inputExcludeStdTest() {
         Option option = Arg.EXCLUDE_STD.find("input-exclude-std");
-        String[] args = {StandardCollection.MISC.name()};
-        String[] excluded = {"afile~", ".#afile", "%afile%", "._afile"};
-        String[] notExcluded = {"afile~more", "what.#afile", "%afile%withMore", "well._afile"};
+        // MISC is excluded by default in every UI, GRADLE in none of them
+        String[] args = {StandardCollection.MISC.name(), StandardCollection.GRADLE.name()};
+        String[] excludedByOption = {"build/afile", "dir/build/afile"};
+        String[] excluded = {"afile~", ".#afile", "%afile%", "._afile", "build/afile", "dir/build/afile"};
+        String[] notExcluded = {"afile~more", "what.#afile", "%afile%withMore", "well._afile", "dir/buildfile"};
 
         assertDoesNotThrow(() -> {
-            ReportConfiguration config = generateConfig(ImmutablePair.of(option, args));
+            ReportConfiguration config = generateConfig(ImmutablePair.nullPair());
+            DocumentNameMatcher defaultExcluder = config.getDocumentExcluder(baseName());
+            for (String fname : excludedByOption) {
+                DocumentName docName = mkDocName(fname);
+                assertThat(defaultExcluder.matches(docName)).as(() -> dump(option, fname, defaultExcluder, docName)).isTrue();
+            }
+
+            config = generateConfig(ImmutablePair.of(option, args));
             DocumentNameMatcher excluder = config.getDocumentExcluder(baseName());
             for (String fname : excluded) {
                 DocumentName docName = mkDocName(fname);
@@ -347,9 +360,19 @@ public abstract class AbstractConfigurationOptionsProvider extends AbstractOptio
 
     protected void inputSourceTest() {
         Option option = Arg.SOURCE.find("input-source");
+        // no such file exists, so a directory that the UI adds as another source cannot provide it
+        String listed = "onlyInInputSource.txt";
+        File source = writeFile("inputSource.txt", Collections.singletonList(listed));
         assertDoesNotThrow(() -> {
-            ReportConfiguration config = generateConfig(ImmutablePair.of(option, new String[]{baseDir.getAbsolutePath()}));
-            assertThat(config.hasSource()).isTrue();
+            ReportConfiguration config = generateConfig(ImmutablePair.of(option, new String[]{source.getAbsolutePath()}));
+            List<String> found = new ArrayList<>();
+            config.getSources().build().run(new RatReport() {
+                @Override
+                public void report(final Document document) {
+                    found.add(document.getName().getShortName());
+                }
+            });
+            assertThat(found).contains(listed);
         });
     }
 
@@ -448,25 +471,28 @@ public abstract class AbstractConfigurationOptionsProvider extends AbstractOptio
     }
 
     private void execLicenseFamiliesDeniedTest(final Option option, final String[] args) {
-        String gpl = ILicenseFamily.makeCategory("GPL");
+        // approved by default
+        String al = ILicenseFamily.makeCategory("AL");
 
         assertDoesNotThrow(() -> {
-            ReportConfiguration config = generateConfig(ImmutablePair.of(option, args));
-            assertThat(config.getLicenseCategories(LicenseSetFactory.LicenseFilter.ALL)).contains(gpl);
+            ReportConfiguration config = generateConfig(ImmutablePair.nullPair());
+            assertThat(config.getLicenseCategories(LicenseSetFactory.LicenseFilter.APPROVED)).contains(al);
+            config = generateConfig(ImmutablePair.of(option, args));
+            assertThat(config.getLicenseCategories(LicenseSetFactory.LicenseFilter.ALL)).contains(al);
             SortedSet<String> result = config.getLicenseCategories(LicenseSetFactory.LicenseFilter.APPROVED);
-            assertThat(result).doesNotContain(gpl);
+            assertThat(result).doesNotContain(al);
         });
     }
 
     protected void licenseFamiliesDeniedFileTest() {
-        File outputFile = writeFile("familiesDenied.txt", Collections.singletonList("GPL"));
+        File outputFile = writeFile("familiesDenied.txt", Collections.singletonList("AL"));
         execLicenseFamiliesDeniedTest(Arg.FAMILIES_DENIED_FILE.find("license-families-denied-file"),
                 new String[]{outputFile.getAbsolutePath()});
     }
 
     protected void licenseFamiliesDeniedTest() {
         execLicenseFamiliesDeniedTest(Arg.FAMILIES_DENIED.find("license-families-denied"),
-                new String[]{"GPL"});
+                new String[]{"AL"});
     }
 
     protected void counterMaxTest() {
