@@ -87,6 +87,9 @@ in order to be properly linked in site reports.
         The SpotBugs check reports findings in the core, tools and Maven plugin modules again; their exclude filters contained an empty match, which hid every finding.
       </action>
       <action issue="RAT-616" type="update" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        GitHub CI builds the site once, on Linux with JDK 21, and the Javadoc once with every JDK. The jobs that skip the site run the packaged apache-rat jar instead.
+      </action>
+      <action issue="RAT-616" type="update" dev="pottlinger" due-to="Sylwester Lachiewicz">
         GitHub CI cancels the running build of a pull request when a new commit is pushed to it. Builds of master are never cancelled.
       </action>
       <action issue="RAT-616" type="update" dev="pottlinger" due-to="Sylwester Lachiewicz">
