@@ -148,6 +148,8 @@ public class TikaProcessorTest {
         "application/x-compress, ARCHIVE",
         "application/x-tar, ARCHIVE",
         "application/java-archive, ARCHIVE",
+        "application/x-tika-java-web-archive, ARCHIVE",
+        "application/x-tika-java-enterprise-archive, ARCHIVE",
         "application/x-rat-test+xml, STANDARD",
         "image/x-rat-test+xml, STANDARD",
         "application/x-rat-test-zip, ARCHIVE",
