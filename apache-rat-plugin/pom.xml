@@ -244,6 +244,11 @@
           <cloneProjectsTo>${project.build.directory}/invoker_target</cloneProjectsTo>
           <localRepositoryPath>${project.build.directory}/local-repo</localRepositoryPath>
           <addTestClassPath>true</addTestClassPath>
+          <pomIncludes>
+            <pomInclude>*/pom.xml</pomInclude>
+            <!-- flat layout: the modules are next to the parent -->
+            <pomInclude>RAT-90/parent/pom.xml</pomInclude>
+          </pomIncludes>
           <settingsFile>src/it/settings.xml</settingsFile>
           <postBuildHookScript>verify</postBuildHookScript>
         </configuration>
