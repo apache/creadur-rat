@@ -18,8 +18,10 @@
  */
 package org.apache.rat.config.exclusion.fileprocessors;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Stream;
 import org.apache.rat.config.exclusion.MatcherSet;
 import org.apache.rat.document.DocumentName;
 import org.apache.rat.document.DocumentNameMatcher;
@@ -73,6 +75,36 @@ public class AbstractIgnoreBuilderTest {
             lines.forEach(writer::println);
         }
         return file;
+    }
+
+    /**
+     * Asserts that the builder closes the file it reads.
+     * @param builder the builder that reads the file.
+     * @param name the name of the file.
+     * @throws IOException if the file cannot be created or deleted.
+     */
+    protected void assertClosesFile(AbstractFileProcessorBuilder builder, String name) throws IOException {
+        Path file = writeFile(name, List.of("one", "two")).toPath().toRealPath();
+        assertThat(builder.build(baseName)).isNotEmpty();
+
+        // Linux lists the open files of the process here
+        Path openFiles = Path.of("/proc/self/fd");
+        if (Files.isDirectory(openFiles)) {
+            try (Stream<Path> links = Files.list(openFiles)) {
+                assertThat(links.filter(link -> isLinkTo(link, file))).as("open handles of %s", file).isEmpty();
+            }
+        }
+        // Windows cannot delete an open file
+        Files.delete(file);
+    }
+
+    private static boolean isLinkTo(final Path link, final Path target) {
+        try {
+            return Files.readSymbolicLink(link).equals(target);
+        } catch (IOException e) {
+            // closed in the meantime
+            return false;
+        }
     }
 
     /**
