@@ -39,6 +39,8 @@ import org.apache.rat.walker.DirectoryWalker;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.w3c.dom.Document;
 import org.xml.sax.SAXException;
 import org.xmlunit.assertj3.XmlAssert;
@@ -102,7 +104,7 @@ class OutputTest {
         try (InputStream xml = IOUtils.toInputStream("""
                 <rat-report timestamp="now">
                   <version product="RAT" vendor="ASF" version="1"/>
-                  <resource name="/a|b_[c]&lt;d&gt;&#10;*.txt" type="STANDARD" mediaType="text/plain" encoding="UTF-8">
+                  <resource name="/a|b_[c]&lt;d&gt;&amp;&#10;*©®™.txt" type="STANDARD" mediaType="text/plain" encoding="UTF-8">
                     <license approval="false" family="?????" id="?????" name="Unknown license"/>
                   </resource>
                 </rat-report>
@@ -113,9 +115,30 @@ class OutputTest {
 
         Reporter.Output.builder().document(document).build().format(StyleSheets.MARKDOWN.getStyleSheet().ioSupplier(), () -> out);
 
-        String name = "/a\\|b\\_\\[c\\]&lt;d&gt; \\*.txt";
+        String name = "/a\\|b\\_\\[c\\]&lt;d&gt;&amp; \\*©®™.txt";
         assertThat(out.toString(StandardCharsets.UTF_8).lines()).contains("- " + name,
                 "| " + name + " | STANDARD | text/plain | UTF-8 | Unknown license **(unapproved)** |");
+    }
+
+    @ParameterizedTest
+    @EnumSource(names = {"PLAIN", "MISSING_HEADERS", "UNAPPROVED_LICENSES"})
+    void textReportsKeepSpecialCharacters_RAT623(StyleSheets styleSheet) throws IOException, SAXException, RatException {
+        Document document;
+        try (InputStream xml = IOUtils.toInputStream("""
+                <rat-report timestamp="now">
+                  <version product="RAT" vendor="ASF" version="1"/>
+                  <resource name="/R&amp;D &lt;1&gt; ©®™.txt" type="STANDARD" mediaType="text/plain" encoding="UTF-8">
+                    <license approval="false" family="?????" id="?????" name="Unknown license"/>
+                  </resource>
+                </rat-report>
+                """, StandardCharsets.UTF_8)) {
+            document = StandardXmlFactory.documentBuilder().parse(xml);
+        }
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+        Reporter.Output.builder().document(document).build().format(styleSheet.getStyleSheet().ioSupplier(), () -> out);
+
+        assertThat(out.toString(StandardCharsets.UTF_8)).contains("/R&D <1> ©®™.txt").doesNotContain("&amp;", "&lt;", "&gt;");
     }
 
     @Test
