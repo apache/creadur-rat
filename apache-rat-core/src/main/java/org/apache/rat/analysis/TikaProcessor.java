@@ -139,8 +139,7 @@ public final class TikaProcessor {
             Metadata metadata = new Metadata();
             metadata.set(TikaCoreProperties.RESOURCE_NAME_KEY, document.getName().getShortName());
             String result = TIKA.detect(stream, metadata);
-            String[] parts = result.split("/");
-            MediaType mediaType = new MediaType(parts[0], parts[1]);
+            MediaType mediaType = MediaType.parse(result);
             document.getMetaData().setMediaType(mediaType);
             if (!document.isIgnored()) {
                 document.getMetaData()

@@ -71,6 +71,9 @@ in order to be properly linked in site reports.
       <action issue="RAT-630" type="remove" dev="pottlinger">
         Remove the method RatTool.stringUtils() and the Velocity tool stringUtils, which instantiated the StringUtils class of commons-lang3 through its deprecated constructor. Templates can call replace directly on the string instead.
       </action>
+      <action issue="RAT-629" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        DITA files, and other XML files that Tika detects as DITA by their root element, are standard files and need license headers. Files in the .rar format are archives. Previously all of them were binary files, because RAT did not separate the parameter that Tika adds to their media type.
+      </action>
       <action issue="RAT-628" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         The .war and .ear files are archives again, as up to release 0.16.1, and no longer binary files. As for other archives, their content is checked with --output-archive ABSENCE or PRESENCE.
       </action>
