@@ -28,6 +28,7 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.zip.ZipEntry;
@@ -159,6 +160,16 @@ class ArchiveWalkerTest {
         Files.write(file, new byte[1024], StandardOpenOption.APPEND);
 
         assertThat(walker(file).getDocuments()).hasSize(1);
+    }
+
+    @Test
+    void readsEntriesOfGnuTar_RAT622() throws IOException, RatException {
+        Collection<Document> documents = walker(Path.of("src/test/resources/tikaFiles/archive/gnu.tar")).getDocuments();
+
+        assertThat(documents).extracting((Document d) -> d.getName().getShortName()).containsExactly("readme.txt");
+        try (InputStream content = documents.iterator().next().inputStream()) {
+            assertThat(content).hasContent("SPDX-License-Identifier: Apache-2.0");
+        }
     }
 
     @Test
