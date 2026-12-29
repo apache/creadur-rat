@@ -27,7 +27,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -69,11 +68,11 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
     private MatcherSet processGlobalIgnore(final Consumer<MatcherSet> matcherSetConsumer, final DocumentName root, final DocumentName globalGitIgnore) {
         final MatcherSet.Builder matcherSetBuilder = new MatcherSet.Builder();
         final List<String> iterable = new ArrayList<>();
-        ExclusionUtils.asIterator(globalGitIgnore.asFile(), commentFilter)
-                .map(entry -> modifyEntry(matcherSetConsumer, globalGitIgnore, entry).orElse(null))
-                .filter(Objects::nonNull)
-                .map(entry -> ExclusionUtils.qualifyPattern(root, entry))
-                .forEachRemaining(iterable::add);
+        for (String line : ExclusionUtils.asIterable(globalGitIgnore.asFile(), commentFilter)) {
+            modifyEntry(matcherSetConsumer, globalGitIgnore, line)
+                    .map(entry -> ExclusionUtils.qualifyPattern(root, entry))
+                    .ifPresent(iterable::add);
+        }
 
         Set<String> included = new HashSet<>();
         Set<String> excluded = new HashSet<>();

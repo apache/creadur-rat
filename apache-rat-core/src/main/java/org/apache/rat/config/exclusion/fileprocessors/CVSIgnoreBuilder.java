@@ -20,7 +20,6 @@ package org.apache.rat.config.exclusion.fileprocessors;
 
 import java.io.File;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -48,9 +47,7 @@ public class CVSIgnoreBuilder extends AbstractFileProcessorBuilder {
     protected MatcherSet process(final Consumer<MatcherSet> matcherSetConsumer, final DocumentName root, final DocumentName documentName) {
         final File dir = new File(documentName.getName());
         Set<String> result = new HashSet<>();
-        Iterator<String> iter = ExclusionUtils.asIterator(dir, StringUtils::isNotBlank);
-        while (iter.hasNext()) {
-            String line = iter.next();
+        for (String line : ExclusionUtils.asIterable(dir, StringUtils::isNotBlank)) {
             String[] parts = line.split("\\s+"); // cvsignore has multiple patterns on a line separated by spaces
             for (String part : parts) {
                 if (!part.isEmpty()) {
