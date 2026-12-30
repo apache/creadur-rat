@@ -14,7 +14,6 @@
 ~~   See the License for the specific language governing permissions and
 ~~   limitations under the License.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-#set($stringUtils = ${rat.stringUtils})
 #set($newTab = ${rat.doubleLine}+" * ")
 
                    --------------------------
@@ -33,8 +32,8 @@ Command Line Options
 #set($descEnd = ${rat.doubleLine} + " ")
 #foreach ($option in $rat.cliOptions)
 #set($desc = $rat.aptEscape(${option.option.description}))
-#set($desc = $stringUtils.replace($desc, ${esc.N}, ${descEnd}))
-#set($desc = $stringUtils.replace($desc, ${rat.tab}, " * "))
+#set($desc = $desc.replace(${esc.N}, ${descEnd}))
+#set($desc = $desc.replace(${rat.tab}, " * "))
 
 ** #if(${option.option.longOpt})\-\-${option.option.longOpt}#if(${option.option.opt}) or \-${option.option.opt}#end#else\-${option.option.opt}#end
 
@@ -57,8 +56,8 @@ Command Line Options
 #set($descEnd = ${rat.doubleLine} + " ")
 #foreach ($type in $rat.argumentTypes)
 #set($desc = $rat.aptEscape(${type.description.get}))
-#set($desc = $stringUtils.replace($desc, ${esc.N}, ${descEnd}))
-#set($desc = $stringUtils.replace($desc, ${rat.tab}, " * "))
+#set($desc = $desc.replace(${esc.N}, ${descEnd}))
+#set($desc = $desc.replace(${rat.tab}, " * "))
 *** \<${type.displayName}\>
 
  ${desc}

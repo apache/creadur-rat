@@ -29,7 +29,6 @@ import java.util.stream.Collectors;
 
 import org.apache.commons.cli.Option;
 import org.apache.commons.collections4.set.UnmodifiableSortedSet;
-import org.apache.commons.lang3.StringUtils;
 import org.apache.rat.CLIOption;
 import org.apache.rat.CLIOptionCollection;
 import org.apache.rat.Defaults;
@@ -233,15 +232,6 @@ public class RatTool {
         return Arrays.stream(StyleSheets.values())
                 .sorted(Comparator.comparing(StyleSheets::arg))
                 .collect(Collectors.toList());
-    }
-
-    /**
-     * Gets the {@link StringUtils} object in order to work with it in RAT Velocity templates.
-     * @return the org.apache.commons.lang3 StringUtils object.
-     * @see org.apache.commons.lang3.StringUtils
-     */
-    public StringUtils stringUtils() {
-        return new StringUtils();
     }
 
     /**
