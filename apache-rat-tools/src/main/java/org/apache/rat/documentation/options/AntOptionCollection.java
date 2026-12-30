@@ -108,7 +108,7 @@ public final class AntOptionCollection extends UIOptionCollection<AntOption> {
     /**
      * Returns the set of AntOptions that the argument was converted from.
      * @param antOption the AntOption to check.
-     * @return returns a Set of AntOptions that were converted to the argument. May be an empty set.
+     * @return returns a set of AntOptions that were converted to the argument. Can be an empty set.
      */
     public Set<AntOption> convertedFrom(final AntOption antOption) {
         return conversionMap.entrySet().stream().filter(e -> e.getValue().equals(antOption.getOption()))

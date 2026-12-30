@@ -33,7 +33,7 @@ import org.apache.rat.utils.Log;
 import static java.lang.String.format;
 
 /**
- * An enumeraton of valid argument types supported by the RAT core engine.
+ * An enumeration of valid argument types supported by the RAT core engine.
  */
 public enum ArgumentType {
     /**
@@ -41,7 +41,7 @@ public enum ArgumentType {
      */
     FILE("File", () -> "A file name."),
     /**
-     * An Integer.
+     * An integer value.
      */
     INTEGER("Integer", () -> "An integer value."),
     /**
@@ -121,6 +121,12 @@ public enum ArgumentType {
      */
     private final Supplier<String> description;
 
+    /**
+     * Create an argument type with the given display name and description.
+     *
+     * @param name the display name.
+     * @param description a supplier of the description.
+     */
     ArgumentType(final String name,
                  final Supplier<String> description) {
         this.displayName = name;
@@ -158,7 +164,7 @@ public enum ArgumentType {
      * Get the matching Argument type.
      *
      * @param displayName the display name for the desired type.
-     * @return An optional with the ArgumentType or an empty optional if none exists.
+     * @return an optional with the ArgumentType or an empty optional if none exists.
      */
     public static Optional<ArgumentType> forDisplayName(final String displayName) {
         return Arrays.stream(ArgumentType.values()).filter(argType -> argType.displayName.equals(displayName))

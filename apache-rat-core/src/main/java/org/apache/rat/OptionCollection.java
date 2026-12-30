@@ -75,7 +75,7 @@ public final class OptionCollection { // NOSONAR
      */
     public static final Comparator<Option> OPTION_COMPARATOR = new OptionComparator();
 
-    /** The Help option */
+    /** The help option. */
     public static final Option HELP = new Option("?", "help", false, "Print help for the RAT command line interface and exit.");
 
     /** A mapping of {@code argName(value)} values to a description of those values. */
