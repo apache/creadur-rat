@@ -22,10 +22,10 @@ import java.util.List;
 import java.util.Map;
 
 import org.apache.commons.cli.Option;
+import org.apache.rat.ui.ArgumentType;
 import org.apache.rat.CLIOption;
 import org.apache.rat.CLIOptionCollection;
 import org.apache.rat.Defaults;
-import org.apache.rat.OptionCollection;
 import org.apache.rat.api.EnvVar;
 import org.apache.rat.commandline.StyleSheets;
 import org.apache.rat.config.exclusion.StandardCollection;
@@ -100,9 +100,9 @@ public class RatToolTest {
 
     @Test
     void argumentTypes() {
-        List<OptionCollection.ArgumentType> argumentTypes = underTest.argumentTypes();
-        for (OptionCollection.ArgumentType argumentType : OptionCollection.ArgumentType.values()) {
-            if (argumentType != OptionCollection.ArgumentType.NONE) {
+        List<ArgumentType> argumentTypes = underTest.argumentTypes();
+        for (ArgumentType argumentType : ArgumentType.values()) {
+            if (argumentType != ArgumentType.NONE) {
                 assertThat(argumentTypes).contains(argumentType);
             }
         }
