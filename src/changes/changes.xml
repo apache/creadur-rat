@@ -68,6 +68,9 @@ in order to be properly linked in site reports.
     </release>
     -->
     <release version="0.19" date="xxxx-yy-zz" description="Current SNAPSHOT - release to be done">
+      <action issue="RAT-630" type="remove" dev="pottlinger">
+        Remove the method RatTool.stringUtils() and the Velocity tool stringUtils, which instantiated the StringUtils class of commons-lang3 through its deprecated constructor. Templates can call replace directly on the string instead.
+      </action>
       <action issue="RAT-627" type="add" dev="pottlinger">
         Generate the example build file ant-task-examples.xml for the Ant task as part of the site instead of maintaining it manually within the source tree.
       </action>
