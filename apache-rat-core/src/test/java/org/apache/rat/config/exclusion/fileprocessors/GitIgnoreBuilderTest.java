@@ -522,6 +522,18 @@ public class GitIgnoreBuilderTest extends AbstractIgnoreBuilderTest {
     }
 
     @Test
+    public void negatedEntryAppliesToItsDirectoryAndBelow() throws IOException {
+        mkdirs("dir1/dir2/dir3");
+        writeFile("dir1/.gitignore", Arrays.asList("a*.md"));
+        writeFile("dir1/dir2/.gitignore", Arrays.asList("!alpha.md"));
+
+        assertCorrect(builderWithGlobal(null),
+                Arrays.asList("dir1/alpha.md", "dir1/apple.md", "dir1/dir2/apple.md", "dir1/dir2/dir3/apple.md"),
+                Arrays.asList("alpha.md", "apple.md", "dir1/beta.md", "dir1/dir2/alpha.md", "dir1/dir2/beta.md",
+                        "dir1/dir2/dir3/alpha.md", "dir1/dir2/dir3/beta.md"));
+    }
+
+    @Test
     public void negatedDirectoryEntryKeepsTheDirectory() throws IOException {
         mkdirs("sub/gendrop", "sub/genkeep");
         writeFile("sub/.gitignore", Arrays.asList("gen*/", "!genkeep/"));
