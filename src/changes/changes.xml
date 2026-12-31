@@ -80,6 +80,9 @@ in order to be properly linked in site reports.
       <action issue="RAT-626" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         Custom stylesheets outside the working directory are found again, by an absolute path or by a relative one such as ../custom.xsl.
       </action>
+      <action issue="RAT-625" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        The tests for input-source, input-exclude-std, license-families-denied and license-families-denied-file fail if the option has no effect.
+      </action>
       <action issue="RAT-624" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         RAT closes .gitignore, .cvsignore and other ignore files after reading them. Previously they stayed open until the next garbage collection, so on Windows they could not be deleted in the meantime.
       </action>

@@ -24,6 +24,7 @@ import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.apache.rat.ConfigurationException;
 import org.apache.rat.OptionCollectionParser;
 import org.apache.rat.ReportConfiguration;
+import org.apache.rat.api.Document;
 import org.apache.rat.commandline.Arg;
 import org.apache.rat.commandline.StyleSheets;
 import org.apache.rat.config.exclusion.StandardCollection;
@@ -32,6 +33,7 @@ import org.apache.rat.document.DocumentNameMatcher;
 import org.apache.rat.license.ILicense;
 import org.apache.rat.license.ILicenseFamily;
 import org.apache.rat.license.LicenseSetFactory;
+import org.apache.rat.report.RatReport;
 import org.apache.rat.report.claim.ClaimStatistic;
 import org.apache.rat.report.xml.writer.XmlWriter;
 import org.apache.rat.testhelpers.TextUtils;
@@ -48,8 +50,10 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.PrintStream;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.SortedSet;
@@ -183,15 +187,21 @@ public class OptionTestDataProvider extends AbstractTestDataProvider {
                 }));
     }
 
-    private TestData execLicenseFamiliesDeniedTest(final Option option, final String[] args, Consumer<Path> setup) {
-        String gpl = ILicenseFamily.makeCategory("GPL");
-       return new TestData("GPL", Collections.singletonList(ImmutablePair.of(option, args)),
-setup,
-        validatorData -> {
-            assertThat(validatorData.getConfiguration().getLicenseCategories(LicenseSetFactory.LicenseFilter.ALL)).contains(gpl);
-            SortedSet<String> result = validatorData.getConfiguration().getLicenseCategories(LicenseSetFactory.LicenseFilter.APPROVED);
-            assertThat(result).isNotEmpty().doesNotContain(gpl);
-        });
+    private List<TestData> execLicenseFamiliesDeniedTest(final Option option, final String[] args, Consumer<Path> setup) {
+        // approved by default
+        String al = ILicenseFamily.makeCategory("AL");
+        TestData withoutOption = new TestData(DataUtils.asDirName(option), Collections.singletonList(ImmutablePair.nullPair()),
+                DataUtils.NO_SETUP,
+                validatorData -> assertThat(validatorData.getConfiguration()
+                        .getLicenseCategories(LicenseSetFactory.LicenseFilter.APPROVED)).contains(al));
+        TestData withOption = new TestData("AL", Collections.singletonList(ImmutablePair.of(option, args)),
+                setup,
+                validatorData -> {
+                    assertThat(validatorData.getConfiguration().getLicenseCategories(LicenseSetFactory.LicenseFilter.ALL)).contains(al);
+                    SortedSet<String> result = validatorData.getConfiguration().getLicenseCategories(LicenseSetFactory.LicenseFilter.APPROVED);
+                    assertThat(result).isNotEmpty().doesNotContain(al);
+                });
+        return List.of(withoutOption, withOption);
     }
 
     @Override
@@ -208,11 +218,24 @@ setup,
 
     @Override
     protected void inputExcludeStdTest(final Set<TestData> result, final Option option) {
-        String[] excluded = {"afile~", ".#afile", "%afile%", "._afile"};
-        String[] notExcluded = {"afile~more", "what.#afile", "%afile%withMore", "well._afile"};
+        // MISC is excluded by default, GRADLE is not
+        String[] args = {StandardCollection.MISC.name(), StandardCollection.GRADLE.name()};
+        String[] excludedByOption = {"build/afile", "dir/build/afile"};
+        String[] excluded = {"afile~", ".#afile", "%afile%", "._afile", "build/afile", "dir/build/afile"};
+        String[] notExcluded = {"afile~more", "what.#afile", "%afile%withMore", "well._afile", "dir/buildfile"};
 
-        result.add(new TestData(StandardCollection.MISC.name(),
-                Collections.singletonList(ImmutablePair.of(option, new String[]{StandardCollection.MISC.name()})),
+        result.add(new TestData(DataUtils.asDirName(option), Collections.singletonList(ImmutablePair.nullPair()),
+                DataUtils.NO_SETUP,
+                validatorData -> {
+                    DocumentNameMatcher excluder = validatorData.getConfiguration().getDocumentExcluder(validatorData.getBaseName());
+                    for (String fname : excludedByOption) {
+                        DocumentName docName = validatorData.mkDocName(fname);
+                        assertThat(excluder.matches(docName)).as(() -> dump(option, fname, excluder, docName)).isTrue();
+                    }
+                }));
+
+        result.add(new TestData("MISC_GRADLE",
+                Collections.singletonList(ImmutablePair.of(option, args)),
                 DataUtils.NO_SETUP,
                 validatorData -> {
                     DocumentNameMatcher excluder = validatorData.getConfiguration().getDocumentExcluder(validatorData.getBaseName());
@@ -329,8 +352,21 @@ setup,
     @Override
     protected void inputSourceTest(final Set<TestData> result, final Option option) {
         result.add(new TestData("", Collections.singletonList(ImmutablePair.of(option, new String[]{"inputFile.txt"})),
-                dirPath -> writeFile(dirPath.toFile(), "inputFile.txt", Collections.emptyList()),
-                validatorData -> assertThat(validatorData.getConfiguration().hasSource()).isTrue()));
+                dirPath -> {
+                    writeFile(dirPath.toFile(), "inputFile.txt", Collections.singletonList("listed.txt"));
+                    writeFile(dirPath.toFile(), "listed.txt", Collections.singletonList("text"));
+                    writeFile(dirPath.toFile(), "notListed.txt", Collections.singletonList("text"));
+                },
+                validatorData -> {
+                    List<String> found = new ArrayList<>();
+                    assertDoesNotThrow(() -> validatorData.getConfiguration().getSources().build().run(new RatReport() {
+                        @Override
+                        public void report(final Document document) {
+                            found.add(document.getName().getShortName());
+                        }
+                    }));
+                    assertThat(found).containsExactly("listed.txt");
+                }));
     }
 
     @Override
@@ -387,13 +423,13 @@ setup,
 
     @Override
     protected void licenseFamiliesDeniedFileTest(final Set<TestData> result, final Option option) {
-        result.add(execLicenseFamiliesDeniedTest(option, new String[]{"familiesDenied.txt"},
-                baseDir -> writeFile(baseDir.toFile(), "familiesDenied.txt", Collections.singletonList("GPL"))));
+        result.addAll(execLicenseFamiliesDeniedTest(option, new String[]{"familiesDenied.txt"},
+                baseDir -> writeFile(baseDir.toFile(), "familiesDenied.txt", Collections.singletonList("AL"))));
     }
 
     @Override
     protected void licenseFamiliesDeniedTest(final Set<TestData> result, final Option option) {
-        result.add(execLicenseFamiliesDeniedTest(option, new String[]{"GPL"}, DataUtils.NO_SETUP));
+        result.addAll(execLicenseFamiliesDeniedTest(option, new String[]{"AL"}, DataUtils.NO_SETUP));
     }
 
     @Override
