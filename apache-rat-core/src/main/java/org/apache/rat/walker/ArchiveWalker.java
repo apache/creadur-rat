@@ -160,6 +160,7 @@ public class ArchiveWalker extends Walker {
      * Retrieves the documents from the archive. A file that is damaged, is not an archive or needs a decompression
      * library that RAT does not ship is logged as a warning and its document type is set to unknown.
      * A link in a tar archive is returned as an ignored document without content.
+     * A link whose name is above the root of the archive is logged as a warning and left out.
      * @return A collection of documents that pass the file filter, empty if the content of the archive cannot be read.
      * @throws RatException if the file cannot be opened.
      */
@@ -171,8 +172,18 @@ public class ArchiveWalker extends Walker {
             ArchiveEntry entry;
             while ((entry = input.getNextEntry()) != null) {
                 if (!entry.isDirectory() && input.canReadEntryData(entry)) {
-                    final DocumentName innerName = DocumentName.builder().setName(entry.getName())
-                            .setBaseName(".").build();
+                    final DocumentName innerName;
+                    try {
+                        innerName = DocumentName.builder().setName(entry.getName()).setBaseName(".").build();
+                    } catch (IllegalStateException e) {
+                        if (!isLink(entry)) {
+                            // the content of a file must not go unchecked
+                            throw e;
+                        }
+                        DefaultLog.getInstance().warn(format("Ignoring link %s in %s: %s", entry.getName(),
+                                getDocument().getName(), e.getMessage()));
+                        continue;
+                    }
                     final DocumentNameMatcher documentNameMatcher = getDocument().getNameMatcher();
                     if (documentNameMatcher.matches(innerName)) {
                         if (entry instanceof ZipArchiveEntry zipEntry && zipEntry.getMethod() == ZipMethod.XZ.getCode()) {

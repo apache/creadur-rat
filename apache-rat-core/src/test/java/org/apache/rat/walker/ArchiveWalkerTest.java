@@ -211,6 +211,23 @@ class ArchiveWalkerTest {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"../link.java", "dir/../../link.java", "dir/.."})
+    void skipsLinkAboveRootOfTar_RAT633(final String linkName) throws IOException, RatException {
+        Path file = directory.resolve("test.tar");
+        try (TarArchiveOutputStream tar = new TarArchiveOutputStream(Files.newOutputStream(file))) {
+            TarArchiveEntry link = new TarArchiveEntry(linkName, TarConstants.LF_SYMLINK);
+            link.setLinkName("A.java");
+            tar.putArchiveEntry(link);
+            tar.closeArchiveEntry();
+            tar.putArchiveEntry(new TarArchiveEntry("A.java"));
+            tar.closeArchiveEntry();
+        }
+
+        assertThat(walker(file).getDocuments()).extracting(d -> d.getName().getShortName()).containsExactly("A.java");
+        assertThat(log.getCaptured()).contains("WARN: Ignoring link " + linkName + " in ");
+    }
+
+    @ParameterizedTest
     @ValueSource(ints = {3, 5, 12})
     void reportsNothingForDamagedGzipHeader(final int length) throws IOException, CompressorException, RatException {
         Path file = compressedTar(CompressorStreamFactory.GZIP);
