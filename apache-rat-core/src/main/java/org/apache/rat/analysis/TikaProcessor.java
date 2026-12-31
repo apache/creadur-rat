@@ -63,8 +63,8 @@ public final class TikaProcessor {
     private static final int BYTES_FOR_CHARSET_DETECTION = 256;
 
     /**
-     * Media type to DocumentType map.  The index of the map is the media type major part for the definition list.
-     * In the value list each {@code Pair} comprises a {@code char[]} created by converting the  media subtype, and
+     * MediaType to DocumentType map.  The index of the map is the media type pattern major part from the definition list.
+     * In the value list each {@code Pair} comprises a {@code char[]} created by converting the media subtype, and
      * the document type for that subtype.
      */
     private static final Map<String, List<Pair<char[], Document.Type>>>  TYPE_MAPPING;

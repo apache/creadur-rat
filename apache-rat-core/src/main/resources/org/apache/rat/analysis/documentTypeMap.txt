@@ -1,12 +1,20 @@
 ## SPDX-License-Identifier: Apache-2.0
-# This is a mapping of media types to document types.
-# media types in this list may contain '*' to match multiple character or '?' to match single characters
+# This file is a mapping of MediaType to Document.Type.
+# Any file starting with a "#" is a comment, blank lines are ignored.
 #
-# Matching is performed as follows:
-# Matching by mediaType major portion "application", "text", etc. are performed first.  So "application/foo" is checked
-# against all "application/..." entries below in the order specified.
-# if no match is found then the major patterns with "*"are checked in order specified.
-# If no match is found then the BINARY data type is assumed.
+# each non-comment line starts with a MediaType pattern in the form "majorType/subType" and is follows by the
+# name of the Document.Type.  The Docoument.Type name is always specified in UPPERCASE.
+#
+# The majorType of the MediaTypes in this list may be an '*'.  This will match any majorType.
+#
+# The subtype of the MediaType in this list may contain '*' to match multiple characters or '?' to match single characters.
+#
+# Matching of MediaTypes is performed as follows:
+# The list of all subTypes for the majorType specified in this file is checked against the MediaType.  This check is performed
+#      in the order the subtypes were listed in this file.
+# If no match is found, the majorType "*" is checked.  This check is also performed in the order specified in this file.
+# If no match is found in the majorType "*", the BINARY Document.Type is returned.
+#
 
 text/* STANDARD
 
