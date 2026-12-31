@@ -417,6 +417,15 @@ class XmlWriterTest {
     }
 
     @Test
+    void writesClosingBracketAsIs_RAT623() throws Exception {
+        StringWriter out = new StringWriter();
+        try (XmlWriter writer = new XmlWriter(out)) {
+            writer.startElement("test").attribute("name", "a[1].txt").content("b[2] ]]>").closeDocument();
+            assertThat(out).hasToString("<test name='a[1].txt'>b[2] ]]&gt;</test>");
+        }
+    }
+
+    @Test
     void writeCDataBeforeElement() throws IOException {
         StringWriter out = new StringWriter();
         try (XmlWriter writer = new XmlWriter(out)) {

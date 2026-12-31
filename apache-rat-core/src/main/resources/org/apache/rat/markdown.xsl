@@ -25,7 +25,7 @@
         <xsl:text>&#xa;</xsl:text>
     </xsl:variable>
     <!-- The characters that Markdown or a Markdown table can interpret and that a backslash escapes. -->
-    <xsl:variable name="special">\`*_[]|~</xsl:variable>
+    <xsl:variable name="special">\`*_{}[]&lt;&gt;()#+-.!|~</xsl:variable>
 
     <xsl:template match='/'>
         <xsl:text># Release Audit Tool report&#xa;&#xa;Generated at </xsl:text>
@@ -115,25 +115,18 @@
         </xsl:if>
     </xsl:template>
 
-    <!-- Puts a backslash before each special character, writes the characters < > and & as entities, which Markdown
-         renders as the character, and replaces line breaks, which would end a table row. -->
+    <!-- Puts a backslash before each special character, and before an ampersand that can start an entity such as &copy;,
+         and replaces line breaks, which would end a table row. -->
     <xsl:template name="escape">
         <xsl:param name="text"/>
         <xsl:variable name="first" select="substring($text, 1, 1)"/>
         <xsl:choose>
-            <xsl:when test="translate($text, concat($special, '&lt;&gt;&amp;&#xa;&#xd;'), '') = $text">
+            <xsl:when test="translate($text, concat($special, '&amp;&#xa;&#xd;'), '') = $text">
                 <xsl:value-of select="$text"/>
             </xsl:when>
             <xsl:otherwise>
-                <xsl:choose>
-                    <xsl:when test="$first = '&lt;'">&amp;lt;</xsl:when>
-                    <xsl:when test="$first = '&gt;'">&amp;gt;</xsl:when>
-                    <xsl:when test="$first = '&amp;'">&amp;amp;</xsl:when>
-                    <xsl:otherwise>
-                        <xsl:if test="contains($special, $first)">\</xsl:if>
-                        <xsl:value-of select="translate($first, '&#xa;&#xd;', '  ')"/>
-                    </xsl:otherwise>
-                </xsl:choose>
+                <xsl:if test="contains($special, $first) or ($first = '&amp;' and contains($text, ';'))">\</xsl:if>
+                <xsl:value-of select="translate($first, '&#xa;&#xd;', '  ')"/>
                 <xsl:call-template name="escape"><xsl:with-param name="text" select="substring($text, 2)"/></xsl:call-template>
             </xsl:otherwise>
         </xsl:choose>

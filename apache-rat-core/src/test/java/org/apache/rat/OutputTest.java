@@ -104,7 +104,7 @@ class OutputTest {
         try (InputStream xml = IOUtils.toInputStream("""
                 <rat-report timestamp="now">
                   <version product="RAT" vendor="ASF" version="1"/>
-                  <resource name="/a|b_[c]&lt;d&gt;&amp;&#10;*©®™.txt" type="STANDARD" mediaType="text/plain" encoding="UTF-8">
+                  <resource name="/a|b_[c]&lt;d&gt;&amp;&#10;*©®™&amp;lt;.txt" type="STANDARD" mediaType="text/plain" encoding="UTF-8">
                     <license approval="false" family="?????" id="?????" name="Unknown license"/>
                   </resource>
                 </rat-report>
@@ -115,7 +115,7 @@ class OutputTest {
 
         Reporter.Output.builder().document(document).build().format(StyleSheets.MARKDOWN.getStyleSheet().ioSupplier(), () -> out);
 
-        String name = "/a\\|b\\_\\[c\\]&lt;d&gt;&amp; \\*©®™.txt";
+        String name = "/a\\|b\\_\\[c\\]\\<d\\>\\& \\*©®™\\&lt;\\.txt";
         assertThat(out.toString(StandardCharsets.UTF_8).lines()).contains("- " + name,
                 "| " + name + " | STANDARD | text/plain | UTF-8 | Unknown license **(unapproved)** |");
     }
