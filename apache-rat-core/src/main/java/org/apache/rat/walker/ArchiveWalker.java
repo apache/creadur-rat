@@ -130,8 +130,36 @@ public class ArchiveWalker extends Walker {
     }
 
     /**
+     * Creates the document for an archive entry.
+     * @param entryName the name of the entry.
+     * @param nameMatcher the matcher of the archive.
+     * @param content the content of the entry.
+     * @return the document for the entry.
+     */
+    private static Document createDocument(final ArchiveEntryName entryName, final DocumentNameMatcher nameMatcher,
+                                           final byte[] content) {
+        return new Document(entryName, nameMatcher) {
+            @Override
+            public InputStream inputStream() {
+                return new ByteArrayInputStream(content);
+            }
+
+            @Override
+            public boolean isDirectory() {
+                return false;
+            }
+
+            @Override
+            public SortedSet<Document> listChildren() {
+                return Collections.emptySortedSet();
+            }
+        };
+    }
+
+    /**
      * Retrieves the documents from the archive. A file that is damaged, is not an archive or needs a decompression
      * library that RAT does not ship is logged as a warning and its document type is set to unknown.
+     * A link in a tar archive is returned as an ignored document without content.
      * @return A collection of documents that pass the file filter, empty if the content of the archive cannot be read.
      * @throws RatException if the file cannot be opened.
      */
@@ -142,7 +170,7 @@ public class ArchiveWalker extends Walker {
              ArchiveInputStream<? extends ArchiveEntry> input = new ArchiveStreamFactory().createArchiveInputStream(stream)) {
             ArchiveEntry entry;
             while ((entry = input.getNextEntry()) != null) {
-                if (!entry.isDirectory() && !isLink(entry) && input.canReadEntryData(entry)) {
+                if (!entry.isDirectory() && input.canReadEntryData(entry)) {
                     final DocumentName innerName = DocumentName.builder().setName(entry.getName())
                             .setBaseName(".").build();
                     final DocumentNameMatcher documentNameMatcher = getDocument().getNameMatcher();
@@ -152,24 +180,15 @@ public class ArchiveWalker extends Walker {
                             throw new IOException("zip entries compressed with xz are not supported");
                         }
                         ArchiveEntryName entryName = new ArchiveEntryName(getDocument().getName(), entry.getName());
-                        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                        IOUtils.copy(input, baos);
-                        result.add(new Document(entryName, documentNameMatcher) {
-                            @Override
-                            public InputStream inputStream() {
-                                return new ByteArrayInputStream(baos.toByteArray());
-                            }
-
-                            @Override
-                            public boolean isDirectory() {
-                                return false;
-                            }
-
-                            @Override
-                            public SortedSet<Document> listChildren() {
-                                return Collections.emptySortedSet();
-                            }
-                        });
+                        if (isLink(entry)) {
+                            Document link = createDocument(entryName, documentNameMatcher, new byte[0]);
+                            link.getMetaData().setDocumentType(Document.Type.IGNORED);
+                            result.add(link);
+                        } else {
+                            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                            IOUtils.copy(input, baos);
+                            result.add(createDocument(entryName, documentNameMatcher, baos.toByteArray()));
+                        }
                     }
                 }
             }
