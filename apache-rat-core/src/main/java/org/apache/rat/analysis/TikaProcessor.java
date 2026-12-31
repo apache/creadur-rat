@@ -26,6 +26,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.Charset;
 import java.nio.charset.UnsupportedCharsetException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -208,7 +209,7 @@ public final class TikaProcessor {
         if (lst != null) {
             char[] subMediaType = parts[1].toCharArray();
             for (Pair<char[], Document.Type> pair : lst) {
-                if (pair.getLeft().equals(subMediaType)) {
+                if (Arrays.equals(pair.getLeft(), subMediaType)) {
                     return true;
                 }
             }
@@ -224,10 +225,10 @@ public final class TikaProcessor {
     static List<String> getRegisteredMediaTypes() {
         List<String> result = new ArrayList<>();
 
-        for (String key : TYPE_MAPPING.keySet()) {
-            if (!key.equals("*")) {
-                TYPE_MAPPING.get(key).stream().map(Pair::getKey)
-                        .map(c -> key + "/" + new String(c))
+        for (Map.Entry<String, List<Pair<char[], Document.Type>>> entry : TYPE_MAPPING.entrySet()) {
+            if (!entry.getKey().equals("*")) {
+                entry.getValue().stream().map(Pair::getKey)
+                        .map(c -> entry.getKey() + "/" + new String(c))
                         .forEach(result::add);
             }
         }
