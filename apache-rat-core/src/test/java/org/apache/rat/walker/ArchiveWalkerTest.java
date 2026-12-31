@@ -20,6 +20,7 @@ package org.apache.rat.walker;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -27,6 +28,8 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -50,6 +53,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -216,6 +220,22 @@ class ArchiveWalkerTest {
         Files.write(file, Arrays.copyOf(Files.readAllBytes(file), 40));
 
         assertReportsNothingButAWarning(file);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"app.war, web.xml", "app.ear, application.xml", "app.tpk, tizen-manifest.xml"})
+    void readsEntriesOfZipBasedArchive_RAT628(final String fileName, final String descriptor) throws IOException, RatException {
+        Path file = Path.of("src/test/resources/tikaFiles/archive", fileName);
+
+        Map<String, String> contents = new HashMap<>();
+        for (Document document : walker(file).getDocuments()) {
+            try (InputStream content = document.inputStream()) {
+                contents.put(document.getName().getShortName(), new String(content.readAllBytes(), StandardCharsets.UTF_8));
+            }
+        }
+
+        assertThat(contents).containsKey(descriptor);
+        assertThat(contents.get(descriptor)).startsWith("<?xml").contains("SPDX-License-Identifier: Apache-2.0");
     }
 
     @ParameterizedTest
