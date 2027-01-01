@@ -71,8 +71,9 @@ public final class StandardXmlFactory {
     }
 
     /**
-     * Create a transformer with the specified stylesheet.
-     * @param styleIn the stylesheet to use.
+     * Create a transformer with the specified stylesheet. The stylesheet selects the output method, for example
+     * {@code <xsl:output method="text"/>}. Without a stylesheet the output is XML.
+     * @param styleIn the stylesheet to use, may be {@code null}.
      * @return the transformer.
      * @throws TransformerConfigurationException on error.
      */
@@ -80,8 +81,10 @@ public final class StandardXmlFactory {
     public static Transformer createTransformer(final InputStream styleIn) throws TransformerConfigurationException {
         TransformerFactory factory = SecureTransformerFactory.newInstance(); // NOSONAR
         Transformer transformer = styleIn == null ? factory.newTransformer() : factory.newTransformer(new StreamSource(styleIn));
+        if (styleIn == null) {
+            transformer.setOutputProperty(OutputKeys.METHOD, "xml");
+        }
         transformer.setOutputProperty(OutputKeys.OMIT_XML_DECLARATION, "yes");
-        transformer.setOutputProperty(OutputKeys.METHOD, "xml");
         transformer.setOutputProperty(OutputKeys.INDENT, "yes");
         transformer.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
         transformer.setOutputProperty("{http://xml.apache.org/xslt}indent-amount", "4");

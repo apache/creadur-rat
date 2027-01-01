@@ -247,7 +247,7 @@ public final class XmlWriter implements AutoCloseable {
                 appendable.append("&apos;");
             } else if (isAttributeContent && character == '\"') {
                 appendable.append("&quot;");
-            } else if (!(XMLChar.isContent(character) || XMLChar.isSpace(character))) {
+            } else if (!XMLChar.isValid(character)) {
                 appendable.append(String.format("\\u%X", (int) character));
             } else {
                 appendable.append(character);

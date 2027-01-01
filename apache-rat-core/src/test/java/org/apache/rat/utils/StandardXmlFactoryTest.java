@@ -28,10 +28,13 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.transform.TransformerConfigurationException;
 import javax.xml.transform.TransformerException;
+import javax.xml.transform.stream.StreamResult;
+import javax.xml.transform.stream.StreamSource;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.StringReader;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 
@@ -64,6 +67,15 @@ public class StandardXmlFactoryTest {
     @Test
     void noArg() throws TransformerConfigurationException {
         assertThat(StandardXmlFactory.createTransformer()).isNotNull();
+    }
+
+    @Test
+    void noArgWritesXmlForHtmlRoot_RAT623() throws TransformerException {
+        StringWriter out = new StringWriter();
+
+        StandardXmlFactory.createTransformer().transform(new StreamSource(new StringReader("<html><br/></html>")), new StreamResult(out));
+
+        assertThat(out.toString()).contains("<br/>");
     }
 
     @Test
