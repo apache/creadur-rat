@@ -177,6 +177,18 @@ public class ReportTest extends AbstractRatAntTaskTest {
     }
 
     @Test
+    public void testMultipleLicensesDenied() {
+        buildRule.executeTarget("testMultipleLicensesDenied");
+        assertLogMatches(logLine(false, documentName.localized("/"), "AL"));
+    }
+
+    @Test
+    public void testMultipleLicenseFamiliesDenied() {
+        buildRule.executeTarget("testMultipleLicenseFamiliesDenied");
+        assertLogMatches(logLine(false, documentName.localized("/"), "AL"));
+    }
+
+    @Test
     public void testCopyrightBuild() {
         try {
             buildRule.executeTarget("testCopyrightBuild");

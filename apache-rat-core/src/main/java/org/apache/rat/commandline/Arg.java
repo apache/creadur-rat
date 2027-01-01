@@ -164,7 +164,7 @@ public enum Arg {
             .type(String[].class)
             .build()),
             (context, selected) ->
-                  context.getConfiguration().addApprovedLicenseIds(context.getParsedOptionValue(selected))
+                  context.getConfiguration().addApprovedLicenseIds(processArray(context, selected))
     ),
 
     /**
@@ -186,7 +186,7 @@ public enum Arg {
             .converter(Converters.TEXT_LIST_CONVERTER)
             .type(String[].class)
             .build()),
-            (context, selected) -> context.getConfiguration().addApprovedLicenseCategories(context.getParsedOptionValue(selected))),
+            (context, selected) -> context.getConfiguration().addApprovedLicenseCategories(processArray(context, selected))),
 
     /**
      * Option that specifies approved license families from a file.
@@ -209,7 +209,7 @@ public enum Arg {
             .converter(Converters.TEXT_LIST_CONVERTER)
             .type(String[].class)
             .build()),
-            (context, selected) -> context.getConfiguration().removeApprovedLicenseIds(context.getParsedOptionValue(selected))),
+            (context, selected) -> context.getConfiguration().removeApprovedLicenseIds(processArray(context, selected))),
 
     /**
      * Option to read a file licenses to be removed from the approved list.
@@ -234,7 +234,7 @@ public enum Arg {
             .converter(Converters.TEXT_LIST_CONVERTER)
             .type(String[].class)
             .build()),
-            (context, selected) -> context.getConfiguration().removeApprovedLicenseCategories(context.getParsedOptionValue(selected))),
+            (context, selected) -> context.getConfiguration().removeApprovedLicenseCategories(processArray(context, selected))),
 
     /**
      * Option to read a list of license families to remove from the approved list.
@@ -336,8 +336,8 @@ public enum Arg {
                     .build()),
             (context, selected) -> {
                 try {
-                    DocumentName excludeFileName = context.getParsedOptionValue(selected);
-                    if (excludeFileName != null) {
+                    List<DocumentName> excludeFileNames = context.getParsedOptionValues(selected);
+                    for (DocumentName excludeFileName : excludeFileNames) {
                         context.getConfiguration().addExcludedPatterns(ExclusionUtils.asIterable(excludeFileName.asFile(), "#"));
                     }
                 } catch (Exception e) {
@@ -418,8 +418,8 @@ public enum Arg {
                     .build()),
             (context, selected) -> {
                 try {
-                    DocumentName includeFileName = context.getParsedOptionValue(selected);
-                    if (includeFileName != null) {
+                    List<DocumentName> includeFileNames = context.getParsedOptionValues(selected);
+                    for (DocumentName includeFileName : includeFileNames) {
                         context.getConfiguration().addIncludedPatterns(ExclusionUtils.asIterable(includeFileName.asFile(), "#"));
                     }
                 } catch (Exception e) {
@@ -771,34 +771,37 @@ public enum Arg {
     }
 
     /**
-     * Parses the option as a file.
+     * Parses the comma separated tokens of every occurrence of the option and returns them as a list of strings.
      * @param context the Argument context that provides the command line.
      * @param selected the selected option.
-     * @return Option as a file.
+     * @return the list of strings parsed from the option values.
      */
-    private static File commandLineFile(final ArgumentContext context, final Option selected) {
-        DocumentName documentName = context.getParsedOptionValue(selected);
-        return documentName.asFile();
+    private static List<String> processArray(final ArgumentContext context, final Option selected) {
+        List<List<String>> values = context.getParsedOptionValues(selected);
+        return values.stream().flatMap(List::stream).toList();
     }
 
     /**
-     * Parses lines with comma separated tokens from a file and returns the entire collection of tokens as a list of strings.
+     * Parses lines with comma separated tokens from the file of every occurrence of the option and returns the entire
+     * collection of tokens as a list of strings.
      * @param context the Argument context that provides the command line.
      * @param selected the selected option.
-     * @return the list of strings parsed from the file.
+     * @return the list of strings parsed from the files.
      */
     private static List<String> processArrayFile(final ArgumentContext context, final Option selected) {
         List<String> result = new ArrayList<>();
-        try (InputStream in = Files.newInputStream(commandLineFile(context, selected)
-                .toPath())) {
-            for (String line : IOUtils.readLines(in, StandardCharsets.UTF_8)) {
-                List<String> ids = Converters.TEXT_LIST_CONVERTER.apply(line);
-                result.addAll(ids);
+        List<DocumentName> fileNames = context.getParsedOptionValues(selected);
+        for (DocumentName fileName : fileNames) {
+            try (InputStream in = Files.newInputStream(fileName.asFile().toPath())) {
+                for (String line : IOUtils.readLines(in, StandardCharsets.UTF_8)) {
+                    List<String> ids = Converters.TEXT_LIST_CONVERTER.apply(line);
+                    result.addAll(ids);
+                }
+            } catch (IOException e) {
+                throw new ConfigurationException(e);
             }
-            return result;
-        } catch (IOException e) {
-            throw new ConfigurationException(e);
         }
+        return result;
     }
 
     /**

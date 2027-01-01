@@ -30,8 +30,15 @@
     protected List<String> args() {
         List<String> result = new ArrayList<>();
         for (Map.Entry<String, List<String>> entry : args.entrySet()) {
-            result.add("--" + entry.getKey());
-            result.addAll(entry.getValue().stream().filter(Objects::nonNull).toList());
+            String key = "--" + entry.getKey();
+            List<String> values = entry.getValue().stream().filter(Objects::nonNull).toList();
+            if (values.size() > 1 && !Arg.findArg(entry.getKey()).find(entry.getKey()).hasArgs()) {
+                // repeat an option that takes a single value, otherwise the other values are read as files to scan
+                values.forEach(value -> result.addAll(List.of(key, value)));
+            } else {
+                result.add(key);
+                result.addAll(values);
+            }
         }
         return result;
     }

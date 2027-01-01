@@ -169,6 +169,20 @@
 		</rat:report>
 	</target>
 
+	<target name="testMultipleLicensesDenied">
+		<rat:report>
+			<licensesDenied><lst>BSD-3</lst><lst>AL2.0</lst></licensesDenied>
+			<file file="${ant.file}" />
+		</rat:report>
+	</target>
+
+	<target name="testMultipleLicenseFamiliesDenied">
+		<rat:report>
+			<licenseFamiliesDenied><lst>BSD-3</lst><lst>AL</lst></licenseFamiliesDenied>
+			<file file="${ant.file}" />
+		</rat:report>
+	</target>
+
 	<target name="testCopyrightBuild">
 		<rat:report>
 			<file file="${resource.dir}/index.apt" />
