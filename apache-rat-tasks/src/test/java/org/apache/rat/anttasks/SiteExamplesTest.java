@@ -69,7 +69,7 @@ class SiteExamplesTest {
     void templatesAreResolved() {
         assertThat(buildFile).content(StandardCharsets.UTF_8)
                 .contains("apache-rat-" + VERSION + ".jar")
-                .doesNotContain("projectVersion", "$rat", "$style", "$family", "$esc", "$category", "#set", "#if");
+                .doesNotContain("projectVersion", "$rat", "$style", "$family", "$esc", "$category", "$denied", "#set", "#if");
     }
 
     @ParameterizedTest

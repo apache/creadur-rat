@@ -51,7 +51,7 @@ public class XMLConfigurationReaderTest {
     /**
      * The expected IDs for the default configuration.
      */
-    public static final String[] EXPECTED_IDS = {"AL", "BSD-3", "CDDL1", "EUPL", "GPL", "MIT", "OASIS",
+    public static final String[] EXPECTED_IDS = {"AGPL", "AL", "BSD-3", "CDDL1", "EUPL", "GPL", "LGPL", "MIT", "OASIS",
             "W3C", "W3CD"};
 
     /**
@@ -63,8 +63,8 @@ public class XMLConfigurationReaderTest {
     /**
      * The expected licenses for the default configuration.
      */
-    public static final String[] EXPECTED_LICENSES = {"AL1.0", "AL1.1", "AL2.0", "BSD-3", "DOJO", "TMF", "CDDL1", "ILLUMOS",
-            "EUPL-1.0", "EUPL-1.1", "EUPL-1.2", "GPL1", "GPL2", "GPL3", "MIT", "OASIS", "W3C", "W3CD"};
+    public static final String[] EXPECTED_LICENSES = {"AGPL-3.0", "AL1.0", "AL1.1", "AL2.0", "BSD-3", "DOJO", "TMF", "CDDL1", "ILLUMOS",
+            "EUPL-1.0", "EUPL-1.1", "EUPL-1.2", "GPL1", "GPL2", "GPL3", "LGPL-2.0", "LGPL-2.1", "LGPL-3.0", "MIT", "OASIS", "W3C", "W3CD"};
 
     /**
      * The approved licenses for the default configuration.

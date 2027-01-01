@@ -80,13 +80,18 @@
   <target name="javasources-w3c" depends="-taskdef"
           description="Checks the source directory and accepts only licenses of the family ${onlyFamily}">
     <rat:report>
-      <licenseFamiliesDenied>
+#set($denied = "")
 #foreach ($family in $rat.licenseFamilies())
 #set($category = $family.familyCategory.trim())
 #if ($category != $onlyFamily)
-        <lst>$esc.xml($category)</lst>
+#if ($denied != "")
+#set($denied = "${denied},")
+#end
+#set($denied = "${denied}${category}")
 #end
 #end
+      <licenseFamiliesDenied>
+        <lst>$esc.xml($denied)</lst>
       </licenseFamiliesDenied>
       <fileset dir="${src.dir}"/>
     </rat:report>
