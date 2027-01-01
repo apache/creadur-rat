@@ -156,7 +156,9 @@ public class DocumentAnalyserTest {
 
     private static List<ILicenseFamily> defaultAllLicenseFamilies() {
         List<ILicenseFamily> result = new ArrayList<>(defaultApprovedLicenseFamilies());
+        result.add(ILicenseFamily.builder().setLicenseFamilyCategory("AGPL").setLicenseFamilyName("GNU Affero General Public License").build());
         result.add(ILicenseFamily.builder().setLicenseFamilyCategory("EUPL").setLicenseFamilyName("European Union Public Licence").build());
+        result.add(ILicenseFamily.builder().setLicenseFamilyCategory("LGPL").setLicenseFamilyName("GNU Lesser General Public License family").build());
         result.add(gplLicenseFamily());
         return result;
     }
@@ -185,7 +187,11 @@ public class DocumentAnalyserTest {
                 new TestingLicense("EUPL", "EUPL-1.2"),
                 new TestingLicense("GPL", "GPL1"),
                 new TestingLicense("GPL", "GPL2"),
-                new TestingLicense("GPL", "GPL3")));
+                new TestingLicense("GPL", "GPL3"),
+                new TestingLicense("AGPL", "AGPL-3.0"),
+                new TestingLicense("LGPL", "LGPL-2.0"),
+                new TestingLicense("LGPL", "LGPL-2.1"),
+                new TestingLicense("LGPL", "LGPL-3.0")));
         return result;
     }
 

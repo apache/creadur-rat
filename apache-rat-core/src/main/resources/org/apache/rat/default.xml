@@ -17,11 +17,13 @@
 -->
 <rat-config>
 	<families>
+		<family id="AGPL" name="GNU Affero General Public License" />
 		<family id="AL" name="Apache License" />
 		<family id="CDDL1"
 			name="COMMON DEVELOPMENT AND DISTRIBUTION LICENSE Version 1.0" />
 		<family id="EUPL" name="European Union Public Licence" />
 		<family id="GPL" name="GNU General Public License family" />
+		<family id="LGPL" name="GNU Lesser General Public License family" />
 		<family id="MIT" name="The MIT License" />
 		<family id="OASIS" name="OASIS Open License" />
 		<family id="W3C" name="W3C Software Copyright" />
@@ -29,6 +31,21 @@
 		<family id='BSD-3' name="BSD 3 clause" />
 	</families>
 	<licenses>
+		<license family="AGPL" id="AGPL-3.0" name="GNU Affero General Public License V3.0">
+			<note>Found on Apache.org Category X list</note>
+			<any>
+				<text>GNU Affero General Public License as published by the Free Software
+					Foundation, either version 3 of the License</text>
+				<text>GNU Affero General Public License as published by the Free Software
+					Foundation, version 3 of the License</text>
+				<text>GNU Affero General Public License, version 3, as published by the
+					Free Software Foundation</text>
+				<spdx name='AGPL-3.0' />
+				<spdx name='AGPL-3.0-only' />
+				<spdx name='AGPL-3.0-or-later' />
+			</any>
+		</license>
+
 		<license family="AL" id="AL1.0" name="Apache License 1.0">
 			<any>
 				<copyright start="1995" end="1999" owner="The Apache Group"/>
@@ -171,6 +188,57 @@
 					option) any later version.</text>
 				<spdx
 					name='GPL-3.0-only' />
+			</any>
+		</license>
+
+		<license family="LGPL" id="LGPL-2.0" name="GNU Library General Public License V2.0">
+			<note>Found on Apache.org Category X list</note>
+			<any>
+				<text>GNU Library General Public License as published by the Free Software
+					Foundation, either version 2 of the License</text>
+				<text>GNU Library General Public License as published by the Free Software
+					Foundation, version 2 of the License</text>
+				<text>GNU Library General Public License, version 2, as published by the
+					Free Software Foundation</text>
+				<text>GNU Lesser General Public License as published by the Free Software
+					Foundation, either version 2 of the License</text>
+				<text>GNU Lesser General Public License as published by the Free Software
+					Foundation, version 2 of the License</text>
+				<text>GNU Lesser General Public License, version 2, as published by the
+					Free Software Foundation</text>
+				<spdx name='LGPL-2.0' />
+				<spdx name='LGPL-2.0-only' />
+				<spdx name='LGPL-2.0-or-later' />
+			</any>
+		</license>
+
+		<license family="LGPL" id="LGPL-2.1" name="GNU Lesser General Public License V2.1">
+			<note>Found on Apache.org Category X list</note>
+			<any>
+				<text>GNU Lesser General Public License as published by the Free Software
+					Foundation, either version 2.1 of the License</text>
+				<text>GNU Lesser General Public License as published by the Free Software
+					Foundation, version 2.1 of the License</text>
+				<text>GNU Lesser General Public License, version 2.1, as published by the
+					Free Software Foundation</text>
+				<spdx name='LGPL-2.1' />
+				<spdx name='LGPL-2.1-only' />
+				<spdx name='LGPL-2.1-or-later' />
+			</any>
+		</license>
+
+		<license family="LGPL" id="LGPL-3.0" name="GNU Lesser General Public License V3.0">
+			<note>Found on Apache.org Category X list</note>
+			<any>
+				<text>GNU Lesser General Public License as published by the Free Software
+					Foundation, either version 3 of the License</text>
+				<text>GNU Lesser General Public License as published by the Free Software
+					Foundation, version 3 of the License</text>
+				<text>GNU Lesser General Public License, version 3, as published by the
+					Free Software Foundation</text>
+				<spdx name='LGPL-3.0' />
+				<spdx name='LGPL-3.0-only' />
+				<spdx name='LGPL-3.0-or-later' />
 			</any>
 		</license>
 
