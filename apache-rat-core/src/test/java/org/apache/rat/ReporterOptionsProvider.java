@@ -216,9 +216,8 @@ class ReporterOptionsProvider extends AbstractOptionsProvider implements Argumen
     private void execLicensesDeniedTest(final Option option, final String[] args) {
         assertDoesNotThrow(() -> {
             configureSourceDir(option);
-            File illumosFile = writeFile("illumousFile.java", "The contents of this file are " +
-                    "subject to the terms of the Common Development and Distribution License (the \"License\") You " +
-                    "may not use this file except in compliance with the License.");
+            File dojoFile = writeFile("dojoFile.java",
+                    "// http://dojotoolkit.org/community/licensing.shtml");
 
             validateNoArgSetup();
 
@@ -232,13 +231,13 @@ class ReporterOptionsProvider extends AbstractOptionsProvider implements Argumen
 
     @OptionCollectionTest.TestFunction
     protected void licensesDeniedTest() {
-        execLicensesDeniedTest(Arg.LICENSES_DENIED.find("licenses-denied"), new String[]{"ILLUMOS"});
+        execLicensesDeniedTest(Arg.LICENSES_DENIED.find("licenses-denied"), new String[]{"DOJO"});
     }
 
     @OptionCollectionTest.TestFunction
     protected void licensesDeniedFileTest() {
         Option option = Arg.LICENSES_DENIED_FILE.find("licenses-denied-file");
-        File outputFile = FileUtils.writeFile(configureRatDir(option), "licensesDenied.txt", Collections.singletonList("ILLUMOS"));
+        File outputFile = FileUtils.writeFile(configureRatDir(option), "licensesDenied.txt", Collections.singletonList("DOJO"));
         execLicensesDeniedTest(option, new String[]{outputFile.getAbsolutePath()});
     }
 

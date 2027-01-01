@@ -373,11 +373,8 @@
 	<approved>
 		<family license_ref='AL' />
 		<family license_ref="BSD-3" />
-		<family license_ref='CDDL1' />
 		<family license_ref='MIT' />
-		<family license_ref='OASIS' />
 		<family license_ref='W3C' />
-		<family license_ref='W3CD' />
 	</approved>
 	<matchers>
 		<matcher class="org.apache.rat.configuration.builders.AllBuilder" />

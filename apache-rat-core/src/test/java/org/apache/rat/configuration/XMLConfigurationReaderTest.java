@@ -57,8 +57,7 @@ public class XMLConfigurationReaderTest {
     /**
      * The approved IDs for the default configuration.
      */
-    public static final String[] APPROVED_IDS = {"AL", "BSD-3", "CDDL1", "MIT", "OASIS",
-            "W3C", "W3CD"};
+    public static final String[] APPROVED_IDS = {"AL", "BSD-3", "MIT", "W3C"};
 
     /**
      * The expected licenses for the default configuration.
@@ -69,8 +68,7 @@ public class XMLConfigurationReaderTest {
     /**
      * The approved licenses for the default configuration.
      */
-    public static final String[] APPROVED_LICENSES = { "AL1.0", "AL1.1", "AL2.0", "BSD-3", "DOJO", "TMF", "CDDL1", "ILLUMOS",
-            "MIT", "OASIS", "W3C", "W3CD" };
+    public static final String[] APPROVED_LICENSES = { "AL1.0", "AL1.1", "AL2.0", "BSD-3", "DOJO", "TMF", "MIT", "W3C" };
 
 
     @Test

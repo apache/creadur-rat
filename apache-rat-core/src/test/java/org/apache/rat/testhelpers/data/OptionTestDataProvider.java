@@ -160,12 +160,12 @@ public class OptionTestDataProvider extends AbstractTestDataProvider {
     }
 
     private TestData execLicensesDeniedTest(final Option option, final String[] args, Consumer<Path> setup) {
-        return new TestData("ILLUMOS", Collections.singletonList(ImmutablePair.of(option, args)),
+        return new TestData("DOJO", Collections.singletonList(ImmutablePair.of(option, args)),
         setup,
         validatorData -> {
-            assertThat(validatorData.getConfiguration().getLicenseIds(LicenseSetFactory.LicenseFilter.ALL)).contains("ILLUMOS");
+            assertThat(validatorData.getConfiguration().getLicenseIds(LicenseSetFactory.LicenseFilter.ALL)).contains("DOJO");
             SortedSet<String> result = validatorData.getConfiguration().getLicenseIds(LicenseSetFactory.LicenseFilter.APPROVED);
-            assertThat(result).isNotEmpty().doesNotContain("ILLUMOS");
+            assertThat(result).isNotEmpty().doesNotContain("DOJO");
         });
     }
 
@@ -401,13 +401,13 @@ public class OptionTestDataProvider extends AbstractTestDataProvider {
 
     @Override
     protected void licensesDeniedTest(final Set<TestData> result, final Option option) {
-        result.add(execLicensesDeniedTest(option, new String[]{"ILLUMOS"}, DataUtils.NO_SETUP));
+        result.add(execLicensesDeniedTest(option, new String[]{"DOJO"}, DataUtils.NO_SETUP));
     }
 
     @Override
     protected void licensesDeniedFileTest(final Set<TestData> result, final Option option) {
         result.add(execLicensesDeniedTest(option, new String[]{"licensesDenied.txt"},
-                basePath -> writeFile(basePath.toFile(), "licensesDenied.txt", Collections.singletonList("ILLUMOS"))));
+                basePath -> writeFile(basePath.toFile(), "licensesDenied.txt", Collections.singletonList("DOJO"))));
     }
 
     @Override

@@ -81,6 +81,18 @@ class DefaultsTest {
         assertThat(config.getLicenses(LicenseFilter.APPROVED)).extracting(ILicense::getId).containsExactly("ONE");
     }
 
+    @Test
+    void commandLineApprovesFamiliesThatAreNotApprovedByDefault(@TempDir final Path dir) throws IOException {
+        String[] licenseIds = {"CDDL1", "ILLUMOS", "OASIS", "W3CD"};
+        ReportConfiguration config = OptionCollection.parseCommands(dir.toFile(), new String[] {"--", "."}, o -> { }, true);
+        assertThat(config.getLicenses(LicenseFilter.ALL)).extracting(ILicense::getId).contains(licenseIds);
+        assertThat(config.getLicenses(LicenseFilter.APPROVED)).extracting(ILicense::getId).doesNotContain(licenseIds);
+
+        String[] args = {"--license-families-approved", "CDDL1,OASIS,W3CD", "--", "."};
+        config = OptionCollection.parseCommands(dir.toFile(), args, o -> { }, true);
+        assertThat(config.getLicenses(LicenseFilter.APPROVED)).extracting(ILicense::getId).contains(licenseIds);
+    }
+
     private static File extraLicense() throws IOException {
         return Resources.getResourceFile("OptionTools/One.xml");
     }
