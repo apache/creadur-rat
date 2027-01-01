@@ -30,6 +30,7 @@ application/x-brotli ARCHIVE
 application/x-bzip ARCHIVE
 application/x-compress ARCHIVE
 application/x-cpio ARCHIVE
+application/x-gtar ARCHIVE
 application/x-java-pack200 ARCHIVE
 application/x-lz4 ARCHIVE
 application/x-lzma ARCHIVE
