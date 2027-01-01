@@ -225,6 +225,11 @@ public class TikaProcessorTest {
         assertStandardAndLicense(document, expectedMimeType);
     }
 
+    @Test
+    void ditaIsScanned_RAT629() throws Exception {
+        assertStandardAndLicense(mkDocument("/tikaFiles/standard/topic.dita"), "application/dita+xml; format=topic");
+    }
+
     private void assertStandardAndLicense(Document document, String mimeType) throws RatDocumentAnalysisException {
         ReportConfiguration configuration = new ReportConfiguration();
         configuration.setFrom(Defaults.builder().build());
