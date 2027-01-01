@@ -83,6 +83,7 @@ public final class TikaProcessor {
         DOCUMENT_TYPE_MAP.put("application/x-xz", Document.Type.ARCHIVE);
         // org.apache.tika.parser.pkg.PackageParser
         DOCUMENT_TYPE_MAP.put("application/x-tar", Document.Type.ARCHIVE);
+        DOCUMENT_TYPE_MAP.put("application/x-gtar", Document.Type.ARCHIVE);
         DOCUMENT_TYPE_MAP.put("application/java-archive", Document.Type.ARCHIVE);
         DOCUMENT_TYPE_MAP.put("application/x-tika-java-web-archive", Document.Type.ARCHIVE);
         DOCUMENT_TYPE_MAP.put("application/x-tika-java-enterprise-archive", Document.Type.ARCHIVE);

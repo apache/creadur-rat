@@ -18,6 +18,9 @@
  */
 package org.apache.rat.analysis;
 
+import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
+import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream;
+import org.apache.commons.compress.archivers.tar.TarConstants;
 import org.apache.rat.Defaults;
 import org.apache.rat.ReportConfiguration;
 import org.apache.rat.api.Document;
@@ -35,6 +38,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -147,6 +151,7 @@ public class TikaProcessorTest {
         "application/gzip, ARCHIVE",
         "application/x-compress, ARCHIVE",
         "application/x-tar, ARCHIVE",
+        "application/x-gtar, ARCHIVE",
         "application/java-archive, ARCHIVE",
         "application/x-tika-java-web-archive, ARCHIVE",
         "application/x-tika-java-enterprise-archive, ARCHIVE",
@@ -270,6 +275,21 @@ public class TikaProcessorTest {
         for (Document.Type type : Document.Type.values()) {
             System.out.format("Tested %s %s files%n", statistic.getCounter(type), type);
         }
+    }
+
+    @Test
+    void gnuTarWithLongEntryName_RAT622() throws Exception {
+        ByteArrayOutputStream content = new ByteArrayOutputStream();
+        try (TarArchiveOutputStream tar = new TarArchiveOutputStream(content)) {
+            // an entry for a long name in the GNU format starts with the GNU signature
+            tar.setLongFileMode(TarArchiveOutputStream.LONGFILE_GNU);
+            tar.putArchiveEntry(new TarArchiveEntry("a".repeat(TarConstants.NAMELEN + 1)));
+            tar.closeArchiveEntry();
+        }
+        Document document = new TestingDocument(() -> new ByteArrayInputStream(content.toByteArray()), "long-name.tar");
+
+        assertThat(TikaProcessor.process(document)).isEqualTo("application/x-gtar");
+        assertThat(document.getMetaData().getDocumentType()).isEqualTo(Document.Type.ARCHIVE);
     }
 
     @Test

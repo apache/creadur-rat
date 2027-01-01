@@ -102,6 +102,9 @@ in order to be properly linked in site reports.
         Text reports show the characters &amp;, &lt; and &gt; in file names as they are, instead of as XML entities such as &amp;amp;. The output method that a stylesheet selects with xsl:output is no longer ignored.
         All reports show the character ] as it is, instead of as \u5D. The Markdown report escapes all characters that have a meaning in Markdown.
       </action>
+      <action issue="RAT-622" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        Uncompressed tar files in the GNU format, which GNU tar usually writes by default, are archives and no longer binary files. As for other archives, their content is checked with --output-archive ABSENCE or PRESENCE.
+      </action>
       <action issue="RAT-621" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         The Ant task generator can create a nested element for an option whose argument has no specific Ant type, instead of failing with an UnknownFormatConversionException.
       </action>
