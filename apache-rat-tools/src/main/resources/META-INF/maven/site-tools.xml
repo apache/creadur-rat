@@ -18,6 +18,5 @@
 <tools>
     <toolbox scope="application">
         <tool class="org.apache.rat.documentation.velocity.RatTool"/>
-        <tool key="stringUtils" class="org.apache.commons.lang3.StringUtils"/>
     </toolbox>
 </tools>

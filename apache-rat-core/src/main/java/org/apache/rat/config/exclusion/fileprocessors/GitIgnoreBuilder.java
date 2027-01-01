@@ -26,7 +26,6 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -84,12 +83,12 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
      * @param displayName the name to display for the file.
      * @return A matcher set based on the entries.
      */
-    MatcherSet processEntries(final Consumer<MatcherSet> matcherSetConsumer, final Iterator<String> entries, final DocumentName documentName,
+    MatcherSet processEntries(final Consumer<MatcherSet> matcherSetConsumer, final Iterable<String> entries, final DocumentName documentName,
                               final DocumentName directory, final DocumentName displayName) {
         final MatcherSet.Builder matcherSetBuilder = new MatcherSet.Builder();
         final List<String> iterable = new ArrayList<>();
         // the global gitignore isn't in the directory that its entries are relative to, so a RangePredicate needs that directory
-        entries.forEachRemaining(entry -> modifyEntry(matcherSetConsumer, entry.contains(BRACKET) ? directory : documentName, entry).ifPresent(pattern -> {
+        entries.forEach(entry -> modifyEntry(matcherSetConsumer, entry.contains(BRACKET) ? directory : documentName, entry).ifPresent(pattern -> {
             if (!pattern.contains(BRACKET)) {
                 iterable.add(ExclusionUtils.qualifyPattern(directory, pattern));
             } else if (entry.startsWith(NEGATION_PREFIX)) { // not the pattern, as "\!" is an escaped "!"
@@ -108,12 +107,12 @@ public class GitIgnoreBuilder extends AbstractFileProcessorBuilder {
     }
 
     private MatcherSet processFile(final Consumer<MatcherSet> matcherSetConsumer, final DocumentName root, final DocumentName documentName) {
-        return processEntries(matcherSetConsumer, ExclusionUtils.asIterator(documentName.asFile(), commentFilter), documentName,
+        return processEntries(matcherSetConsumer, ExclusionUtils.asIterable(documentName.asFile(), commentFilter), documentName,
                 documentName.getBaseDocumentName(), DocumentName.builder(root).setName(documentName.getName()).build());
     }
 
     private MatcherSet processGlobalIgnore(final Consumer<MatcherSet> matcherSetConsumer, final DocumentName root, final DocumentName globalGitIgnore) {
-        return processEntries(matcherSetConsumer, ExclusionUtils.asIterator(globalGitIgnore.asFile(), commentFilter), globalGitIgnore,
+        return processEntries(matcherSetConsumer, ExclusionUtils.asIterable(globalGitIgnore.asFile(), commentFilter), globalGitIgnore,
                 root, DocumentName.builder(root).setName("global gitignore").build());
     }
 

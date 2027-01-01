@@ -37,4 +37,9 @@ public class CVSIgnoreBuilderTest extends AbstractIgnoreBuilderTest {
         writeFile(".cvsignore", Arrays.asList(lines));
         assertCorrect(new CVSIgnoreBuilder(), matching, notMatching);
     }
+
+    @Test
+    void closesFile_RAT624() throws IOException {
+        assertClosesFile(new CVSIgnoreBuilder(), ".cvsignore");
+    }
 }

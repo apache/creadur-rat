@@ -28,7 +28,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.SortedMap;
@@ -156,11 +155,11 @@ public abstract class AbstractFileProcessorBuilder {
     protected MatcherSet process(final Consumer<MatcherSet> matcherSetConsumer, final DocumentName root, final DocumentName documentName) {
         final MatcherSet.Builder matcherSetBuilder = new MatcherSet.Builder();
         final List<String> iterable = new ArrayList<>();
-        ExclusionUtils.asIterator(documentName.asFile(), commentFilter)
-                .map(entry -> modifyEntry(matcherSetConsumer, documentName, entry).orElse(null))
-                .filter(Objects::nonNull)
-                .map(entry -> ExclusionUtils.qualifyPattern(documentName.getBaseDocumentName(), entry))
-                .forEachRemaining(iterable::add);
+        for (String line : ExclusionUtils.asIterable(documentName.asFile(), commentFilter)) {
+            modifyEntry(matcherSetConsumer, documentName, line)
+                    .map(entry -> ExclusionUtils.qualifyPattern(documentName.getBaseDocumentName(), entry))
+                    .ifPresent(iterable::add);
+        }
 
         Set<String> included = new HashSet<>();
         Set<String> excluded = new HashSet<>();

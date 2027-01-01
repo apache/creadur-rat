@@ -68,8 +68,8 @@ java -jar apache-rat/target/apache-rat-${project.version}.jar --exclude-file /pa
 ${esc.hash}${esc.hash} Command Line Options
 
 #foreach ($option in $Options)
-  #set($desc = $markdown.escape($stringUtils.replace(${option.description}, ${newline}, ${doublespace})))
-  #set($desc = $stringUtils.replace($desc, ${tab}, " - "))
+  #set($desc = $markdown.escape($option.description.replace(${newline}, ${doublespace})))
+  #set($desc = $desc.replace(${tab}, " - "))
 
   ${esc.hash}${esc.hash}${esc.hash} #if(${option.longOpt})--${option.longOpt}#if(${option.opt}) or -${option.opt}#end#else-${option.opt}#end
 
@@ -88,8 +88,8 @@ The above list references a number of argument types. This is the definition of 
 
 
 #foreach ($type in $ArgumentTypes)
-  #set($desc = $markdown.escape($stringUtils.replace(${type.description.get}, ${newline}, ${doublespace})))
-  #set($desc = $stringUtils.replace($desc, ${tab}, " - "))
+  #set($desc = $markdown.escape($type.description.get.replace(${newline}, ${doublespace})))
+  #set($desc = $desc.replace(${tab}, " - "))
 
 ${esc.hash}${esc.hash} \<${type.displayName}\>
 

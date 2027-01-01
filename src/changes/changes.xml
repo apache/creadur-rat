@@ -68,11 +68,29 @@ in order to be properly linked in site reports.
     </release>
     -->
     <release version="0.19" date="xxxx-yy-zz" description="Current SNAPSHOT - release to be done">
-      <action issue="RAT-606" type="fix" dev="pottlinger" due-to="Tommy Quak">
-        .gitignore entries with bracket expressions, such as *.[oa], [!a]b or [[:digit:]], now exclude the files git ignores; they were compared literally before.
+      <action issue="RAT-630" type="remove" dev="pottlinger">
+        Remove the method RatTool.stringUtils() and the Velocity tool stringUtils, which instantiated the StringUtils class of commons-lang3 through its deprecated constructor. Templates can call replace directly on the string instead.
+      </action>
+      <action issue="RAT-628" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        The .war and .ear files are archives again, as up to release 0.16.1, and no longer binary files. As for other archives, their content is checked with --output-archive ABSENCE or PRESENCE.
+      </action>
+      <action issue="RAT-627" type="add" dev="pottlinger">
+        Generate the example build file ant-task-examples.xml for the Ant task as part of the site instead of maintaining it manually within the source tree.
       </action>
       <action issue="RAT-627" type="remove" dev="pottlinger">
         Remove the undocumented and unmaintained helper script src/python/recursive-rat.py, which only ran with Python 2.
+      </action>
+      <action issue="RAT-626" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        Custom stylesheets outside the working directory are found again, by an absolute path or by a relative one such as ../custom.xsl.
+      </action>
+      <action issue="RAT-625" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        The tests for input-source, input-exclude-std, license-families-denied and license-families-denied-file fail if the option has no effect.
+      </action>
+      <action issue="RAT-624" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        RAT closes .gitignore, .cvsignore and other ignore files after reading them. Previously they stayed open until the next garbage collection, so on Windows they could not be deleted in the meantime.
+      </action>
+      <action issue="RAT-624" type="remove" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        Remove the method ExclusionUtils.asIterator, which left the file open. Use ExclusionUtils.asIterable instead.
       </action>
       <action issue="RAT-621" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         The Ant task generator can create a nested element for an option whose argument has no specific Ant type, instead of failing with an UnknownFormatConversionException.
@@ -80,8 +98,14 @@ in order to be properly linked in site reports.
       <action issue="RAT-620" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         Fix or exclude the SpotBugs findings in the tools and Maven plugin modules. The Ant and Maven class generators now fail with the cause when the target directory cannot be created.
       </action>
+      <action issue="RAT-619" type="update" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        The Maven plugin tests use the JUnit 5 API of maven-plugin-testing-harness, and plexus-testing is no longer a compile dependency of the plugin.
+      </action>
       <action issue="RAT-617" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         The SpotBugs check reports findings in the core, tools and Maven plugin modules again; their exclude filters contained an empty match, which hid every finding.
+      </action>
+      <action issue="RAT-616" type="update" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        GitHub CI builds the site once, on Linux with JDK 21, and the Javadoc once with every JDK. The jobs that skip the site run the packaged apache-rat jar instead.
       </action>
       <action issue="RAT-616" type="update" dev="pottlinger" due-to="Sylwester Lachiewicz">
         GitHub CI cancels the running build of a pull request when a new commit is pushed to it. Builds of master are never cancelled.
@@ -92,6 +116,9 @@ in order to be properly linked in site reports.
       <action issue="RAT-615" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         A zip file with an entry compressed with zstd or xz, which RAT cannot decompress, no longer ends the run with an uncaught error. The archive is now logged with a warning and reported as unknown, like a damaged archive, and its entries are not checked.
       </action>
+      <action issue="RAT-614" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        A directory that cannot be listed, for example because it is not readable, now fails the run. Previously it was treated as empty, so its files were left unchecked without a message and runs that passed before may now fail. Excluded directories are still skipped.
+      </action>
       <action issue="RAT-613" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         The search for ignore files such as .gitignore, started by --input-exclude-parsed-scm, no longer follows symbolic links that lead back to a directory on the path to them. Two such links in one directory kept the run from finishing.
       </action>
@@ -99,7 +126,7 @@ in order to be properly linked in site reports.
         A broken symbolic link listed in an --input-source file or matched by an Ant fileset no longer stops the run, which left the remaining files unchecked. It is now ignored with a warning, as in a directory walk.
       </action>
       <action issue="RAT-611" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
-        A file that cannot be processed, such as an unreadable file or a missing --input-source entry, now fails the run and no report is written. Previously the error was only logged, the remaining files were left unchecked and the run could still succeed, so runs that passed before may now fail. This also applies to Maven builds that set rat.ignoreErrors, which covers only exceeded counter limits. Damaged archives and broken symbolic links do not fail the run; they are only reported with a warning. Unreadable directories and errors while reading a file header are not covered.
+        A file that cannot be processed, such as an unreadable file or a missing --input-source entry, now fails the run and no report is written. Previously the error was only logged, the remaining files were left unchecked and the run could still succeed, so runs that passed before may now fail. This also applies to Maven builds that set rat.ignoreErrors, which covers only exceeded counter limits. Damaged archives and broken symbolic links do not fail the run; they are only reported with a warning. Errors while reading a file header are not covered.
         ReportableListWalker.run now declares RatException, which its callers must handle.
       </action>
       <action issue="RAT-610" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
@@ -109,10 +136,13 @@ in order to be properly linked in site reports.
         Remove ant-testutil, and with it junit:junit and hamcrest-core, from the Ant task tests.
       </action>
       <action issue="RAT-608" type="remove" dev="pottlinger" due-to="Sylwester Lachiewicz">
-        Remove junit:junit and maven-plugin-testing-harness from the Maven plugin tests; their mojo helper no longer extends the JUnit 3 based AbstractMojoTestCase.
+        Remove junit:junit from the Maven plugin tests.
       </action>
       <action issue="RAT-607" type="update" dev="pottlinger" due-to="Sylwester Lachiewicz">
         Remove the unused junit-vintage-engine and hamcrest-library test dependencies.
+      </action>
+      <action issue="RAT-606" type="fix" dev="pottlinger" due-to="Tommy Quak">
+        .gitignore entries with bracket expressions, such as *.[oa], [!a]b or [[:digit:]], now exclude the files git ignores; they were compared literally before.
       </action>
       <action issue="RAT-605" type="fix" dev="claudenw" due-to="Sylwester Lachiewicz">
         ArgumentTracker now records options that take no argument, such as --force or --dry-run, when they are set; previously it dropped them.
@@ -275,6 +305,9 @@ in order to be properly linked in site reports.
       <action issue="RAT-520" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         A custom matcher without a "name" attribute in the configuration file is now also registered with the name from the ConfigComponent annotation of the matcher class, unless another matcher has that name. RAT uses that name when it writes a configuration.
       </action>
+      <action issue="RAT-518" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        A configuration file without an approved section no longer approves every license it defines; only explicitly approved licenses are approved. Builds that passed before may now fail with unapproved licenses. To approve such a license, add its family to an approved section of the configuration file, for example &lt;approved&gt;&lt;family license_ref="ID"/&gt;&lt;/approved&gt;, or approve the family with --license-families-approved on the command line or licenseFamiliesApproved in the Maven plugin configuration.
+      </action>
       <action issue="RAT-517" type="add" dev="pottlinger">
         Add license headers to Markdown and AsciiDoc documents without disrupting their document metadata.
         YAML, TOML and JSON front matter stays at the beginning of both Markdown and AsciiDoc files, so site generators can still recognize it;
@@ -308,6 +341,9 @@ in order to be properly linked in site reports.
       <action issue="RAT-332" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         Overwriting files with --edit-license no longer fails with a NoSuchFileException when *.new files from an earlier run exist, and no longer replaces or removes those files; a uniquely named temporary file is used instead.
       </action>
+      <action issue="RAT-313" type="add" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        Detect the European Union Public Licence (EUPL 1.0, 1.1 and 1.2) by its licence notice and SPDX tags. The new EUPL family is not approved by default, so a file carrying this notice next to an approved license is now reported as unapproved unless EUPL is approved.
+      </action>
       <action issue="RAT-263" type="add" dev="pottlinger" due-to="Sylwester Lachiewicz">
         Add the output style "markdown", which writes the report as Markdown.
       </action>
@@ -316,6 +352,12 @@ in order to be properly linked in site reports.
       </action>
       <action issue="RAT-47, RAT-48" type="add" dev="pottlinger" due-to="Sylwester Lachiewicz">
         Detect the reference headers of script.aculo.us and Prototype ("... is freely distributable under the terms of an MIT-style license", with the project name) as MIT, which is approved by default.
+      </action>
+      <action issue="RAT-235" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        Symbolic and hard links in a tar archive are no longer reported as files with an unknown license.
+      </action>
+      <action issue="RAT-90" type="add" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        Add an integration test for the Maven plugin with modules next to the parent, and describe in the migration guide how to check such a project as a whole.
       </action>
     </release>
     <release version="0.18" date="2026-03-11" description=

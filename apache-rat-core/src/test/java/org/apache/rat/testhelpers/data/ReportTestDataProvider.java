@@ -798,6 +798,7 @@ public class ReportTestDataProvider extends AbstractTestDataProvider {
                     assertCounter(validatorData, ClaimStatistic.Counter.STANDARDS, 2);
                     assertCounter(validatorData, ClaimStatistic.Counter.APPROVED, 1);
                     assertCounter(validatorData, ClaimStatistic.Counter.UNAPPROVED, 1);
+                    assertCounter(validatorData, ClaimStatistic.Counter.UNKNOWN, 1);
                 }));
 
         result.add(new TestData("withDefaults", Collections.singletonList(underTest),
@@ -805,8 +806,9 @@ public class ReportTestDataProvider extends AbstractTestDataProvider {
                 validatorData -> {
                     DefaultLog.getInstance().warn("validating configTest for " + validatorData.getBaseDir());
                     assertCounter(validatorData, ClaimStatistic.Counter.STANDARDS, 2);
-                    assertCounter(validatorData, ClaimStatistic.Counter.APPROVED, 2);
-                    assertCounter(validatorData, ClaimStatistic.Counter.UNAPPROVED, 0);
+                    assertCounter(validatorData, ClaimStatistic.Counter.APPROVED, 1);
+                    assertCounter(validatorData, ClaimStatistic.Counter.UNAPPROVED, 1);
+                    assertCounter(validatorData, ClaimStatistic.Counter.UNKNOWN, 0);
                 }));
 
         if (!Arg.CONFIGURATION_NO_DEFAULTS.isEmpty()) {
@@ -817,8 +819,9 @@ public class ReportTestDataProvider extends AbstractTestDataProvider {
                     validatorData -> {
                         DefaultLog.getInstance().warn("validating configTest for " + validatorData.getBaseDir());
                         assertCounter(validatorData, ClaimStatistic.Counter.STANDARDS, 2);
-                        assertCounter(validatorData, ClaimStatistic.Counter.APPROVED, 1);
-                        assertCounter(validatorData, ClaimStatistic.Counter.UNAPPROVED, 1);
+                        assertCounter(validatorData, ClaimStatistic.Counter.APPROVED, 0);
+                        assertCounter(validatorData, ClaimStatistic.Counter.UNAPPROVED, 2);
+                        assertCounter(validatorData, ClaimStatistic.Counter.UNKNOWN, 1);
                     }));
         }
     }

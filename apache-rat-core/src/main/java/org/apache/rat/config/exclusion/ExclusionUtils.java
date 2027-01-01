@@ -31,8 +31,6 @@ import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
-import org.apache.commons.collections4.iterators.ExtendedIterator;
-import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.LineIterator;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.rat.ConfigurationException;
@@ -124,23 +122,6 @@ public final class ExclusionUtils {
             return EnvVar.RAT_DECOMPOSE_MATCHER_ON_USE.isSet() ? nameMatcher.logDecompositionWhileMatching(candidate) :
                 nameMatcher.matches(candidate);
         };
-    }
-
-    /**
-     * Creates an iterator of Strings from a file of patterns.
-     * Removes comment lines.
-     * @param patternFile the file to read.
-     * @param commentFilters A predicate returning {@code true} for non-comment lines.
-     * @return the iterable of Strings from the file.
-     */
-    public static ExtendedIterator<String> asIterator(final File patternFile, final Predicate<String> commentFilters) {
-        verifyFile(patternFile);
-        Objects.requireNonNull(commentFilters, "commentFilters");
-        try {
-            return ExtendedIterator.create(IOUtils.lineIterator(new FileReader(patternFile, StandardCharsets.UTF_8))).filter(commentFilters);
-        } catch (IOException e) {
-            throw new ConfigurationException(format("%s is not a valid file.", patternFile), e);
-        }
     }
 
     /**

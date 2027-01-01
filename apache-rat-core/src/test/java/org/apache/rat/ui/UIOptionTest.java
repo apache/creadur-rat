@@ -20,7 +20,6 @@ package org.apache.rat.ui;
 
 import org.apache.commons.cli.DeprecatedAttributes;
 import org.apache.commons.cli.Option;
-import org.apache.rat.OptionCollection;
 import org.apache.rat.TestOption;
 import org.apache.rat.utils.CasedString;
 import org.junit.jupiter.api.Test;
@@ -159,27 +158,27 @@ class UIOptionTest {
                 .optionCollection(mockOptionCollection)
                 .build();
 
-        assertThat(opt.getArgType()).isEqualTo(OptionCollection.ArgumentType.NONE);
+        assertThat(opt.getArgType()).isEqualTo(ArgumentType.NONE);
 
         opt = new TestOption.TestOptionBuilder().option(Option.builder("hello-world").hasArg().build())
                 .optionCollection(mockOptionCollection)
                 .build();
 
-        assertThat(opt.getArgType()).isEqualTo(OptionCollection.ArgumentType.ARG);
+        assertThat(opt.getArgType()).isEqualTo(ArgumentType.ARG);
 
         opt = new TestOption.TestOptionBuilder().option(Option.builder("hello-world").hasArg()
                         .argName("file").build())
                 .optionCollection(mockOptionCollection)
                 .build();
 
-        assertThat(opt.getArgType()).isEqualTo(OptionCollection.ArgumentType.FILE);
+        assertThat(opt.getArgType()).isEqualTo(ArgumentType.FILE);
 
         opt = new TestOption.TestOptionBuilder().option(Option.builder("hello-world").hasArg()
                         .argName("dummy").build())
                 .optionCollection(mockOptionCollection)
                 .build();
 
-        assertThat(opt.getArgType()).isEqualTo(OptionCollection.ArgumentType.ARG);
+        assertThat(opt.getArgType()).isEqualTo(ArgumentType.ARG);
     }
 
     @Test

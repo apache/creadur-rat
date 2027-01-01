@@ -131,6 +131,23 @@ public class GitIgnoreBuilderTest extends AbstractIgnoreBuilderTest {
     }
 
     @Test
+    void closesFile_RAT624() throws IOException {
+        assertClosesFile(new GitIgnoreBuilder(), ".gitignore");
+    }
+
+    @Test
+    void closesGlobalFile_RAT624() throws IOException {
+        File global = new File(tmpPath.toFile(), "global-gitignore");
+        writeFile(".gitignore", List.of("three"));
+        assertClosesFile(new GitIgnoreBuilder() {
+            @Override
+            protected Optional<File> globalGitIgnore() {
+                return Optional.of(global);
+            }
+        }, global.getName());
+    }
+
+    @Test
     public void test_RAT_335() throws URISyntaxException {
         GitIgnoreBuilder underTest = new GitIgnoreBuilder() {
             @Override
@@ -421,7 +438,7 @@ public class GitIgnoreBuilderTest extends AbstractIgnoreBuilderTest {
     }
 
     private static MatcherSet process(final DocumentName directory, final String entry) {
-        return new GitIgnoreBuilder().processEntries(matcherSet -> { }, List.of(entry).iterator(), directory, directory, directory);
+        return new GitIgnoreBuilder().processEntries(matcherSet -> { }, List.of(entry), directory, directory, directory);
     }
 
     @Test

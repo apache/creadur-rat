@@ -32,9 +32,9 @@ import java.util.stream.Collectors;
 import org.apache.commons.cli.Option;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.text.WordUtils;
-import org.apache.rat.OptionCollection;
 import org.apache.rat.commandline.Arg;
 import org.apache.rat.document.DocumentName;
+import org.apache.rat.ui.ArgumentType;
 import org.apache.rat.ui.UIOptionCollection;
 
 import static java.lang.String.format;
@@ -108,7 +108,7 @@ public final class AntOptionCollection extends UIOptionCollection<AntOption> {
     /**
      * Returns the set of AntOptions that the argument was converted from.
      * @param antOption the AntOption to check.
-     * @return returns a Set of AntOptions that were converted to the argument. May be an empty set.
+     * @return returns a set of AntOptions that were converted to the argument. Can be an empty set.
      */
     public Set<AntOption> convertedFrom(final AntOption antOption) {
         return conversionMap.entrySet().stream().filter(e -> e.getValue().equals(antOption.getOption()))
@@ -153,7 +153,7 @@ public final class AntOptionCollection extends UIOptionCollection<AntOption> {
      * @param type ArgumentType to get the Ant build type for.
      * @return the Ant build type for the ArgumentType
      */
-    BuildType buildType(final OptionCollection.ArgumentType type) {
+    BuildType buildType(final ArgumentType type) {
         return switch (type) {
             case FILE, DIRORARCHIVE -> new BuildType("filename") {
                 @Override

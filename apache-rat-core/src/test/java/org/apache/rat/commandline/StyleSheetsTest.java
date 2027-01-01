@@ -21,8 +21,13 @@ package org.apache.rat.commandline;
 import org.apache.rat.ConfigurationException;
 import org.apache.rat.document.DocumentName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -45,6 +50,27 @@ class StyleSheetsTest {
                 () -> StyleSheets.getStyleSheet("does-not-exist", documentName)
         );
         assertThat(exception.getMessage()).isEqualTo("Stylesheet file 'does-not-exist' not found: null");
+    }
+
+    @Test
+    void shouldFindStylesheetByAbsolutePathOutsideWorkingDirectory(@TempDir Path tempDir) throws IOException {
+        Path xslt = Files.writeString(tempDir.resolve("custom.xsl"), "custom stylesheet");
+
+        assertStyleSheetFound(xslt.toString(), Files.createDirectory(tempDir.resolve("project")));
+    }
+
+    @Test
+    void shouldFindStylesheetByRelativePathOutsideWorkingDirectory(@TempDir Path tempDir) throws IOException {
+        Files.writeString(tempDir.resolve("custom.xsl"), "custom stylesheet");
+
+        assertStyleSheetFound("../custom.xsl", Files.createDirectory(tempDir.resolve("project")));
+    }
+
+    private static void assertStyleSheetFound(String name, Path workingDirectory) throws IOException {
+        try (InputStream actual = StyleSheets.getStyleSheet(name,
+                DocumentName.builder(workingDirectory.toFile()).build()).ioSupplier().get()) {
+            assertThat(actual).hasContent("custom stylesheet");
+        }
     }
 
 }

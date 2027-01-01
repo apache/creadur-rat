@@ -30,8 +30,10 @@ import org.apache.rat.configuration.builders.NotBuilder;
 import org.apache.rat.configuration.builders.RegexBuilder;
 import org.apache.rat.configuration.builders.SpdxBuilder;
 import org.apache.rat.configuration.builders.TextBuilder;
+import org.apache.rat.test.utils.Resources;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.io.StringReader;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -49,7 +51,7 @@ public class XMLConfigurationReaderTest {
     /**
      * The expected IDs for the default configuration.
      */
-    public static final String[] EXPECTED_IDS = {"AL", "BSD-3", "CDDL1", "GPL", "MIT", "OASIS",
+    public static final String[] EXPECTED_IDS = {"AL", "BSD-3", "CDDL1", "EUPL", "GPL", "MIT", "OASIS",
             "W3C", "W3CD"};
 
     /**
@@ -61,8 +63,8 @@ public class XMLConfigurationReaderTest {
     /**
      * The expected licenses for the default configuration.
      */
-    public static final String[] EXPECTED_LICENSES = {"AL1.0", "AL1.1", "AL2.0", "BSD-3", "DOJO", "TMF", "CDDL1", "ILLUMOS", "GPL1", "GPL2",
-            "GPL3", "MIT", "OASIS", "W3C", "W3CD"};
+    public static final String[] EXPECTED_LICENSES = {"AL1.0", "AL1.1", "AL2.0", "BSD-3", "DOJO", "TMF", "CDDL1", "ILLUMOS",
+            "EUPL-1.0", "EUPL-1.1", "EUPL-1.2", "GPL1", "GPL2", "GPL3", "MIT", "OASIS", "W3C", "W3CD"};
 
     /**
      * The approved licenses for the default configuration.
@@ -80,6 +82,14 @@ public class XMLConfigurationReaderTest {
 
         Collection<String> actual = reader.approvedLicenseId();
         assertThat(actual).containsExactlyInAnyOrder(APPROVED_IDS);
+    }
+
+    @Test
+    void approvedLicenseIdWithoutApprovedSectionTest() throws IOException {
+        XMLConfigurationReader reader = new XMLConfigurationReader();
+        reader.read(Resources.getResourceFile("OptionTools/One.xml").toURI());
+
+        assertThat(reader.approvedLicenseId()).isEmpty();
     }
 
     @Test

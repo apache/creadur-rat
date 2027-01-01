@@ -29,11 +29,9 @@ import java.util.stream.Collectors;
 
 import org.apache.commons.cli.Option;
 import org.apache.commons.collections4.set.UnmodifiableSortedSet;
-import org.apache.commons.lang3.StringUtils;
 import org.apache.rat.CLIOption;
 import org.apache.rat.CLIOptionCollection;
 import org.apache.rat.Defaults;
-import org.apache.rat.OptionCollection;
 import org.apache.rat.api.EnvVar;
 import org.apache.rat.commandline.StyleSheets;
 import org.apache.rat.config.exclusion.StandardCollection;
@@ -47,7 +45,9 @@ import org.apache.rat.documentation.options.MavenOption;
 import org.apache.rat.documentation.options.MavenOptionCollection;
 import org.apache.rat.help.AbstractHelp;
 import org.apache.rat.license.ILicense;
+import org.apache.rat.license.ILicenseFamily;
 import org.apache.rat.license.LicenseSetFactory;
+import org.apache.rat.ui.ArgumentType;
 import org.apache.rat.ui.UIOption;
 import org.apache.velocity.tools.config.DefaultKey;
 import org.apache.velocity.tools.config.ValidScope;
@@ -185,9 +185,9 @@ public class RatTool {
      * Gets the list of argument types.
      * @return a list of argument types.
      */
-    public List<OptionCollection.ArgumentType> argumentTypes() {
-        return Arrays.stream(OptionCollection.ArgumentType.values()).filter(t -> t != OptionCollection.ArgumentType.NONE)
-                .sorted(Comparator.comparing(OptionCollection.ArgumentType::getDisplayName))
+    public List<ArgumentType> argumentTypes() {
+        return Arrays.stream(ArgumentType.values()).filter(t -> t != ArgumentType.NONE)
+                .sorted(Comparator.comparing(ArgumentType::getDisplayName))
                 .collect(Collectors.toList());
     }
 
@@ -235,15 +235,6 @@ public class RatTool {
     }
 
     /**
-     * Gets the {@link StringUtils} object in order to work with it in RAT Velocity templates.
-     * @return the org.apache.commons.lang3 StringUtils object.
-     * @see org.apache.commons.lang3.StringUtils
-     */
-    public StringUtils stringUtils() {
-        return new StringUtils();
-    }
-
-    /**
      * Gets a tab character.
      * @return the tab character.
      */
@@ -278,6 +269,14 @@ public class RatTool {
     public List<License> licenses() {
         UnmodifiableSortedSet<ILicense> licenses = licenseSetFactory.getLicenses(LicenseSetFactory.LicenseFilter.ALL);
         return licenses.stream().map(License::new).collect(Collectors.toList());
+    }
+
+    /**
+     * Gets the families of the defined licenses.
+     * @return the families of the defined licenses.
+     */
+    public Set<ILicenseFamily> licenseFamilies() {
+        return licenseSetFactory.getLicenseFamilies(LicenseSetFactory.LicenseFilter.ALL);
     }
 
     /**

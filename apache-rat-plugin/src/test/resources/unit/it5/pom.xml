@@ -31,9 +31,11 @@
           <configs>
             <config>.rat/customConfig.xml</config>
           </configs>
-          <inputExcludes>.rat/**</inputExcludes>
-          <inputExcludes>pom.xml</inputExcludes>
-          <inputExcludes>invoker.properties</inputExcludes>
+          <inputExcludes>
+            <exclude>.rat/**</exclude>
+            <exclude>pom.xml</exclude>
+            <exclude>invoker.properties</exclude>
+          </inputExcludes>
         </configuration>
       </plugin>
     </plugins>

@@ -129,7 +129,7 @@ public class ReportTest extends AbstractRatAntTaskTest {
     public void testCustomLicense() {
         buildRule.executeTarget("testCustomLicense");
         assertLogDoesNotMatch(logLine("AL"));
-        assertLogMatches(logLine("newFa"));
+        assertLogMatches(logLine(false, documentName.localized("/"), "newFa"));
     }
 
     @Test

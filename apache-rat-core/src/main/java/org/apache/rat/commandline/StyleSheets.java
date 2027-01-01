@@ -18,6 +18,7 @@
  */
 package org.apache.rat.commandline;
 
+import java.io.File;
 import java.io.InputStream;
 import java.net.URL;
 import java.nio.file.Files;
@@ -90,7 +91,7 @@ public enum StyleSheets {
     /**
      * Gets the IODescriptor for a style sheet.
      * @param name the short name for or the path to a style sheet.
-     * @param workingDirectory the working directory to resolve the name against.
+     * @param workingDirectory the working directory to resolve a relative path against.
      * @return the IODescriptor for the style sheet.
      * @throws ConfigurationException if the style sheet can not be found.
      */
@@ -98,6 +99,12 @@ public enum StyleSheets {
         URL url = StyleSheets.class.getClassLoader().getResource(format("org/apache/rat/%s.xsl", name));
         if (url != null) {
             return new ReportConfiguration.IODescriptor<>(name, url::openStream);
+        }
+        // DocumentName.resolve() does not find files outside the working directory
+        File path = new File(name);
+        File file = path.isAbsolute() ? path : new File(workingDirectory.getName(), name);
+        if (file.exists()) {
+            return new ReportConfiguration.IODescriptor<>(name, () -> Files.newInputStream(file.toPath()));
         }
         DocumentName xslt = workingDirectory.resolve(name);
         if (xslt.asFile().exists()) {

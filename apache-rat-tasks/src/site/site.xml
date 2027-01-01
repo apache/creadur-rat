@@ -27,6 +27,7 @@
     </menu>
     <menu name="Examples">
       <item name="Basic Usage" href="examples/basic.html"/>
+      <item name="Example Build File" href="examples/build_file.html"/>
     </menu>
     <menu ref="reports"/>
   </body>

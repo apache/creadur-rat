@@ -14,7 +14,6 @@
 ~~   See the License for the specific language governing permissions and
 ~~   limitations under the License.
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-#set($stringUtils = ${rat.stringUtils})
 #set($newTab = ${rat.doubleLine}+" * ")
 
                    --------------------------
@@ -31,7 +30,7 @@ Standard Collections
 #set($descEnd = ${rat.doubleLine} + " ")
 #foreach ($stdCol in ${rat.standardCollections})
 #set($desc = $rat.aptEscape(${stdCol.desc}))
-#set($desc = $stringUtils.replace($desc, ${esc.N}, ${descEnd}))
+#set($desc = $desc.replace(${esc.N}, ${descEnd}))
 
 ** ${stdCol.name}
 
