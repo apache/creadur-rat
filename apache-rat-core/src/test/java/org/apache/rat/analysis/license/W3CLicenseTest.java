@@ -34,7 +34,8 @@ public class W3CLicenseTest extends AbstractLicenseTest {
                     { "spdx-space", "SPDX-License-Identifier: W3C" }, });
 
     private static final String W3CD_note = "Note that W3CD does not allow modifications.\n"
-            + "See http://www.w3.org/Consortium/Legal/2002/copyright-documents-20021231.";
+            + "See http://www.w3.org/Consortium/Legal/2002/copyright-documents-20021231.\n"
+            + "Generally not allowed in source releases, see https://issues.apache.org/jira/browse/LEGAL-111";
     private static final Arguments W3CD = Arguments.of("W3CD", "W3CD", "W3C Document Copyright", W3CD_note,
             new String[][] { { "fulltext", "http://www.w3.org/Consortium/Legal/2002/copyright-documents-20021231" }, });
 

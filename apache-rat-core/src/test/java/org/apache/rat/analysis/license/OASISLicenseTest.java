@@ -26,7 +26,8 @@ public class OASISLicenseTest extends AbstractLicenseTest {
 
     private static final String id = "OASIS";
     private static final String name = "OASIS Open License";
-    private static final String notes = "No modifications allowed";
+    private static final String notes = "No modifications allowed\n"
+            + "Generally not allowed in source releases, see https://issues.apache.org/jira/browse/LEGAL-387";
     private static final String[][] targets = { { "fulltext",
             "This document and translations of it may be copied and furnished to "
                     + "others and derivative works that comment on or otherwise explain it or assist "
