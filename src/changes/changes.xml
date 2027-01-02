@@ -71,6 +71,9 @@ in order to be properly linked in site reports.
       <action issue="RAT-635" type="add" dev="pottlinger" due-to="Sylwester Lachiewicz">
         Detect the GNU Library/Lesser General Public License 2.0, 2.1 and 3.0 and the GNU Affero General Public License 3.0. They are on the Apache Category X list and are not approved by default.
       </action>
+      <action issue="RAT-633" type="fix" dev="claudenw" due-to="Sylwester Lachiewicz">
+        Symbolic and hard links in a tar archive are reported as ignored files when RAT is run on the archive. They count as IGNORED. A link whose name is above the root of the archive is left out with a warning.
+      </action>
       <action issue="RAT-630" type="remove" dev="pottlinger">
         Remove the method RatTool.stringUtils() and the Velocity tool stringUtils, which instantiated the StringUtils class of commons-lang3 through its deprecated constructor. Templates can call replace directly on the string instead.
       </action>

@@ -42,6 +42,7 @@ import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
 import org.apache.commons.compress.archivers.zip.ZipMethod;
 import org.apache.commons.compress.compressors.CompressorException;
 import org.apache.commons.compress.compressors.CompressorStreamFactory;
+import org.apache.rat.analysis.TikaProcessor;
 import org.apache.rat.api.Document;
 import org.apache.rat.api.RatException;
 import org.apache.rat.document.DocumentName;
@@ -185,7 +186,7 @@ class ArchiveWalkerTest {
 
     @ParameterizedTest
     @ValueSource(bytes = {TarConstants.LF_SYMLINK, TarConstants.LF_LINK})
-    void ignoresLinksInTar(final byte linkFlag) throws IOException, RatException {
+    void reportsLinksInTarAsIgnored_RAT633(final byte linkFlag) throws IOException, RatException {
         Path file = directory.resolve("test.tar");
         try (TarArchiveOutputStream tar = new TarArchiveOutputStream(Files.newOutputStream(file))) {
             tar.putArchiveEntry(new TarArchiveEntry("A.java"));
@@ -196,8 +197,34 @@ class ArchiveWalkerTest {
             tar.closeArchiveEntry();
         }
 
-        assertThat(walker(file).getDocuments()).extracting((Document d) -> d.getName().getShortName())
-                .containsExactly("A.java");
+        Collection<Document> documents = walker(file).getDocuments();
+
+        assertThat(documents).extracting((Document d) -> d.getName().getShortName())
+                .containsExactly("A.java", "link.java");
+        assertThat(documents).filteredOn(Document::isIgnored).singleElement().satisfies(link -> {
+            assertThat(link.getName().getShortName()).isEqualTo("link.java");
+            assertThat(link.inputStream()).isEmpty();
+            // the analysis must not turn the link into a file that needs a license
+            TikaProcessor.process(link);
+            assertThat(link.isIgnored()).isTrue();
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"../link.java", "dir/../../link.java", "dir/.."})
+    void skipsLinkAboveRootOfTar_RAT633(final String linkName) throws IOException, RatException {
+        Path file = directory.resolve("test.tar");
+        try (TarArchiveOutputStream tar = new TarArchiveOutputStream(Files.newOutputStream(file))) {
+            TarArchiveEntry link = new TarArchiveEntry(linkName, TarConstants.LF_SYMLINK);
+            link.setLinkName("A.java");
+            tar.putArchiveEntry(link);
+            tar.closeArchiveEntry();
+            tar.putArchiveEntry(new TarArchiveEntry("A.java"));
+            tar.closeArchiveEntry();
+        }
+
+        assertThat(walker(file).getDocuments()).extracting(d -> d.getName().getShortName()).containsExactly("A.java");
+        assertThat(log.getCaptured()).contains("WARN: Ignoring link " + linkName + " in ");
     }
 
     @ParameterizedTest
