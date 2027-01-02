@@ -68,6 +68,9 @@ in order to be properly linked in site reports.
     </release>
     -->
     <release version="0.19" date="xxxx-yy-zz" description="Current SNAPSHOT - release to be done">
+      <action issue="RAT-637" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        The options that approve or deny licenses or license families, their variants that read a file, --input-exclude-file and --input-include-file apply all values if they are given more than once. Previously only the first value was applied. In the Ant task, this includes multiple nested lst elements.
+      </action>
       <action issue="RAT-635" type="add" dev="pottlinger" due-to="Sylwester Lachiewicz">
         Detect the GNU Library/Lesser General Public License 2.0, 2.1 and 3.0 and the GNU Affero General Public License 3.0. They are on the Apache Category X list and are not approved by default.
       </action>
