@@ -358,7 +358,7 @@ public final class DocumentNameMatcher {
      * @param documentName the document name that was tested.
      * @return {@code result}.
      */
-    private static boolean logMatch(final boolean result, final MatchPatterns patterns, final DocumentName documentName) {
+    public static boolean logMatch(final boolean result, final Object patterns, final DocumentName documentName) {
         if (result) {
             Log log = DefaultLog.getInstance();
             if (log.isEnabled(Log.Level.DEBUG)) {
