@@ -621,6 +621,8 @@ agnostic home for software distribution comprehension and audit tools.
             <!-- Only prompt once for the release version -->
             <autoVersionSubmodules>true</autoVersionSubmodules>
             <mavenExecutorId>forked-path</mavenExecutorId>
+            <!-- The Gradle plugin build takes the RAT modules from the local Maven repository, so verify is not enough. -->
+            <preparationGoals>clean install</preparationGoals>
           </configuration>
         </plugin>
         <plugin>
@@ -976,6 +978,7 @@ agnostic home for software distribution comprehension and audit tools.
     <module>apache-rat</module>
     <module>apache-rat-tools</module>
     <module>apache-rat-testdata</module>
+    <module>apache-rat-gradle-plugin</module>
   </modules>
   <licenses>
     <license>

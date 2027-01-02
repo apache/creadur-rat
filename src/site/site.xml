@@ -68,6 +68,10 @@
       <item name="Maven Options" href="apache-rat-plugin/mvn_options.html"/>
       <item name="Maven Examples" href="apache-rat-plugin/examples/index.html"/>
     </menu>
+    <menu name="RAT from Gradle" inherit="bottom">
+      <item name="Gradle Plugin Introduction" href="org.apache.rat.gradle.plugin/index.html"/>
+      <item name="Gradle Options" href="org.apache.rat.gradle.plugin/gradle_options.html"/>
+    </menu>
     <menu name="Configuring RAT" inherit="bottom">
       <item name="Option Name Cross Reference" href="apache-rat/name_xref.html"/>
       <item name="Default Licenses" href="apache-rat/default_licenses.html"/>

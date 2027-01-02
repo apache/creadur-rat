@@ -41,6 +41,8 @@ import org.apache.rat.config.parameters.DescriptionBuilder;
 import org.apache.rat.configuration.MatcherBuilderTracker;
 import org.apache.rat.documentation.options.AntOption;
 import org.apache.rat.documentation.options.AntOptionCollection;
+import org.apache.rat.documentation.options.GradleOption;
+import org.apache.rat.documentation.options.GradleOptionCollection;
 import org.apache.rat.documentation.options.MavenOption;
 import org.apache.rat.documentation.options.MavenOptionCollection;
 import org.apache.rat.help.AbstractHelp;
@@ -106,6 +108,11 @@ public class RatTool {
     private final MavenOptionCollection mavenOptions = new MavenOptionCollection();
 
     /**
+     * The Gradle option instance.
+     */
+    private final GradleOptionCollection gradleOptions = new GradleOptionCollection();
+
+    /**
      * Constructor.
      */
     public RatTool() {
@@ -144,6 +151,14 @@ public class RatTool {
      */
     public Map<String, MavenOption> mvnOptions() {
         return mavenOptions.getOptionMap();
+    }
+
+    /**
+     * Gets a map client option name to Gradle Option.
+     * @return a map client option name to Gradle Option.
+     */
+    public Map<String, GradleOption> gradleOptions() {
+        return gradleOptions.getOptionMap();
     }
 
     /**

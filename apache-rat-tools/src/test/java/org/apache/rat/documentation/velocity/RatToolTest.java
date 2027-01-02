@@ -32,6 +32,8 @@ import org.apache.rat.config.exclusion.StandardCollection;
 import org.apache.rat.config.parameters.Description;
 import org.apache.rat.documentation.options.AntOption;
 import org.apache.rat.documentation.options.AntOptionCollection;
+import org.apache.rat.documentation.options.GradleOption;
+import org.apache.rat.documentation.options.GradleOptionCollection;
 import org.apache.rat.documentation.options.MavenOption;
 import org.apache.rat.documentation.options.MavenOptionCollection;
 import org.apache.rat.license.ILicense;
@@ -82,6 +84,13 @@ public class RatToolTest {
         Map<String, MavenOption> options = underTest.mvnOptions();
         assertThat(options).isNotEmpty();
         assertThat(options.values()).containsExactlyInAnyOrderElementsOf(mavenOptionCollection.getMappedOptions().toList());
+    }
+
+    @Test
+    void gradleOptions() {
+        Map<String, GradleOption> options = underTest.gradleOptions();
+        assertThat(options).isNotEmpty();
+        assertThat(options.values()).containsExactlyInAnyOrderElementsOf(new GradleOptionCollection().getMappedOptions().toList());
     }
 
     @Test

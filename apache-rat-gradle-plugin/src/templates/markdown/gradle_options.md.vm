@@ -1,0 +1,65 @@
+<!---
+ Licensed to the Apache Software Foundation (ASF) under one or more
+ contributor license agreements.  See the NOTICE file distributed with
+ this work for additional information regarding copyright ownership.
+ The ASF licenses this file to You under the Apache License, Version 2.0
+ (the "License"); you may not use this file except in compliance with
+ the License.  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+
+#set($stringUtils = $rat.stringUtils())
+#set($listItem = "$rat.doubleLine()* ")
+${esc.hash} Gradle Options
+
+The RAT Gradle plugin has many of the same options as the command line. Set them in the `rat` extension, which applies to every RAT task, or on a single task of type `org.apache.rat.gradle.RatTask`. The argument types specified in the list below are defined in the section following.
+
+The examples need these imports in the build script:
+
+```kotlin
+import org.apache.rat.config.exclusion.StandardCollection
+import org.apache.rat.report.claim.ClaimStatistic
+```
+
+${esc.hash}${esc.hash} The Options
+
+#foreach ($option in $rat.gradleOptions().values())
+${esc.hash}${esc.hash}${esc.hash} ${option.text}
+
+#if(${option.deprecated})
+**$rat.markdownEscape(${option.deprecated})**
+
+#end
+$rat.markdownEscape(${option.description})
+
+#if(${option.hasArg()})
+* Argument Type: ${option.argName}
+* Argument Count: #if(${option.hasArgs()})Unlimited#{else}1#end
+
+#end
+* Example: `${option.example}`
+
+#end
+${esc.hash}${esc.hash} Argument Types
+
+#foreach ($type in $rat.argumentTypes())
+${esc.hash}${esc.hash}${esc.hash} ${type.displayName}
+
+$stringUtils.replace($rat.markdownEscape(${type.description.get()}), $rat.tab(), $listItem)
+
+#if(${type.displayName} == "CounterPattern")
+The Gradle properties are maps, so give the counter and the count as separate values, as in the example.
+
+#end
+#if(${type.displayName} == "StandardCollection")
+A complete description of each of the [standard collection](../apache-rat/standard_collections.html) types is available.
+
+#end
+#end
