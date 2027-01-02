@@ -1,7 +1,7 @@
 --output-archive
 ABSENCE
 --counter-max
-UNAPPROVED:4
+UNAPPROVED:7
 --counter-min
 STANDARDS:0
 --

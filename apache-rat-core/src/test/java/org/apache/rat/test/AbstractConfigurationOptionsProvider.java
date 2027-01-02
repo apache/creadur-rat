@@ -427,18 +427,18 @@ public abstract class AbstractConfigurationOptionsProvider extends AbstractOptio
     private void execLicensesDeniedTest(final Option option, final String[] args) {
         assertDoesNotThrow(() -> {
             ReportConfiguration config = generateConfig(ImmutablePair.of(option, args));
-            assertThat(config.getLicenseIds(LicenseSetFactory.LicenseFilter.ALL)).contains("ILLUMOS");
+            assertThat(config.getLicenseIds(LicenseSetFactory.LicenseFilter.ALL)).contains("DOJO");
             SortedSet<String> result = config.getLicenseIds(LicenseSetFactory.LicenseFilter.APPROVED);
-            assertThat(result).doesNotContain("ILLUMOS");
+            assertThat(result).doesNotContain("DOJO");
         });
     }
 
     protected void licensesDeniedTest() {
-        execLicensesDeniedTest(Arg.LICENSES_DENIED.find("licenses-denied"), new String[]{"ILLUMOS"});
+        execLicensesDeniedTest(Arg.LICENSES_DENIED.find("licenses-denied"), new String[]{"DOJO"});
     }
 
     protected void licensesDeniedFileTest() {
-        File outputFile = writeFile("licensesDenied.txt", Collections.singletonList("ILLUMOS"));
+        File outputFile = writeFile("licensesDenied.txt", Collections.singletonList("DOJO"));
         execLicensesDeniedTest(Arg.LICENSES_DENIED_FILE.find("licenses-denied-file"),
                 new String[]{outputFile.getAbsolutePath()});
     }

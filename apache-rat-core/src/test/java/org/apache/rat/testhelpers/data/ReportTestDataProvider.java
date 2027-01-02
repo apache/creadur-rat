@@ -582,11 +582,10 @@ public class ReportTestDataProvider extends AbstractTestDataProvider {
         Consumer<Path> setup = setupFiles.andThen(basePath -> {
             DefaultLog.getInstance().warn("execLicensesDeniedTest setup for " + basePath);
             File baseDir = basePath.toFile();
-            writeFile(baseDir, "illumousFile.java", "The contents of this file are " +
-                    "subject to the terms of the Common Development and Distribution License (the \"License\") You " +
-                    "may not use this file except in compliance with the License.");
+            writeFile(baseDir, "dojoFile.java",
+                    "// http://dojotoolkit.org/community/licensing.shtml");
         });
-        TestData test1 = new TestData("ILLUMOS", Collections.singletonList(ImmutablePair.of(option, args)),
+        TestData test1 = new TestData("DOJO", Collections.singletonList(ImmutablePair.of(option, args)),
                 setup,
                 validatorData -> {
                     DefaultLog.getInstance().warn("validating execLicensesDeniedTest for " + validatorData.getBaseDir());
@@ -599,13 +598,13 @@ public class ReportTestDataProvider extends AbstractTestDataProvider {
 
     @Override
     protected void licensesDeniedTest(final Set<TestData> result, final Option option) {
-        result.addAll(execLicensesDeniedTest(option, new String[]{"ILLUMOS"}, NO_SETUP));
+        result.addAll(execLicensesDeniedTest(option, new String[]{"DOJO"}, NO_SETUP));
     }
 
     @Override
     protected void licensesDeniedFileTest(final Set<TestData> result, final Option option) {
         result.addAll(execLicensesDeniedTest(option, new String[]{"licensesDenied.txt"},
-                basePath -> writeFile(basePath.toFile(), "licensesDenied.txt", Collections.singletonList("ILLUMOS"))));
+                basePath -> writeFile(basePath.toFile(), "licensesDenied.txt", Collections.singletonList("DOJO"))));
     }
 
     private List<TestData> execLicenseFamiliesApprovedTest(final Option option, final String[] args, Consumer<Path> extraSetup) {

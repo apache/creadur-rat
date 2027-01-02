@@ -81,6 +81,8 @@
 		</license>
 
 		<license family="CDDL1">
+			<note>Found on Apache.org Category B list, requires inclusion in NOTICE or README.</note>
+			<note>Generally not allowed in source releases.</note>
 			<any>
 				<text>The contents of this file are subject to the terms of the
 					Common Development and Distribution License("CDDL") (the
@@ -92,6 +94,8 @@
 
 		<license family="CDDL1" id="ILLUMOS" name="ILLUMOS CDDL1 Derived license">
 			<note>Modified CDDL1 license</note>
+			<note>Found on Apache.org Category B list, requires inclusion in NOTICE or README.</note>
+			<note>Generally not allowed in source releases.</note>
 			<text>The contents of this file are subject to the terms of
 					the Common Development and Distribution License (the
 					"License") You may not use this file except in compliance
@@ -281,6 +285,7 @@
 
 		<license family="OASIS">
 			<note>No modifications allowed</note>
+			<note>Generally not allowed in source releases, see https://issues.apache.org/jira/browse/LEGAL-387</note>
 			<all>
 				<text>This document and translations of it may be
 					copied and furnished to others and derivative works that
@@ -324,6 +329,7 @@
 			<note>
 				See
 				http://www.w3.org/Consortium/Legal/2002/copyright-documents-20021231.</note>
+			<note>Generally not allowed in source releases, see https://issues.apache.org/jira/browse/LEGAL-111</note>
 			<text>
 				http://www.w3.org/Consortium/Legal/2002/copyright-documents-20021231</text>
 		</license>
@@ -376,11 +382,8 @@
 	<approved>
 		<family license_ref='AL' />
 		<family license_ref="BSD-3" />
-		<family license_ref='CDDL1' />
 		<family license_ref='MIT' />
-		<family license_ref='OASIS' />
 		<family license_ref='W3C' />
-		<family license_ref='W3CD' />
 	</approved>
 	<matchers>
 		<matcher class="org.apache.rat.configuration.builders.AllBuilder" />

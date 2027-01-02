@@ -25,6 +25,9 @@ import org.junit.jupiter.params.provider.Arguments;
 public class CDDL1LicenseTest extends AbstractLicenseTest {
     public static final String id = "CDDL1";
     public static final String name = "COMMON DEVELOPMENT AND DISTRIBUTION LICENSE Version 1.0";
+    /** The note that explains why the license is not approved by default. */
+    static final String note = "Found on Apache.org Category B list, requires inclusion in NOTICE or README.\n"
+            + "Generally not allowed in source releases.";
     private static final String[][] targets = {
             { "fullTxt",
                     "The contents of this file are subject to the terms of the Common Development "
@@ -43,7 +46,7 @@ public class CDDL1LicenseTest extends AbstractLicenseTest {
             { "spdx-space", "SPDX-License-Identifier: CDDL-1.0" } };
 
     public static Stream<Arguments> parameterProvider() {
-        return Stream.of(Arguments.of(id, id, name, null, targets));
+        return Stream.of(Arguments.of(id, id, name, note, targets));
     }
 
 }

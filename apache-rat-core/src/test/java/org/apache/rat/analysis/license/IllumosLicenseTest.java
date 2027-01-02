@@ -24,7 +24,7 @@ import org.junit.jupiter.params.provider.Arguments;
 
 public class IllumosLicenseTest extends AbstractLicenseTest {
     private static final String id = "ILLUMOS";
-    private static final String note = "Modified CDDL1 license";
+    private static final String note = "Modified CDDL1 license\n" + CDDL1LicenseTest.note;
     private static final String[][] targets = { { "illumos",
             "The contents of this file are subject to the terms of the "
                     + "Common Development and Distribution License (the \"License\") "

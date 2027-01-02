@@ -113,6 +113,7 @@ public class AnalyserFactoryTest {
     @CsvSource({
             "Apache-2.0, AL2.0, true",
             "AGPL-3.0-only, AGPL-3.0, false",
+            "CDDL-1.0, CDDL1, false",
             "GPL-3.0-only, GPL3, false",
             "LGPL-2.1-or-later, LGPL-2.1, false",
             "LicenseRef-Proprietary, ?????, false",

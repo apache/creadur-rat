@@ -41,15 +41,12 @@ public class LicenseSetFactoryTest {
      * This is the number of accepted licenses in the default license file:
      * {@code /org/apache/rat/default.xml}
      */
-    private static final int NUMBER_OF_DEFAULT_ACCEPTED_LICENSES = 7;
+    private static final int NUMBER_OF_DEFAULT_ACCEPTED_LICENSES = 4;
 
     private static final ILicenseFamily[] APPROVED_FAMILIES = { //
             makeFamily("AL", "Apache License"),
             makeFamily("BSD-3", "BSD 3 clause"),
-            makeFamily("CDDL1", "COMMON DEVELOPMENT AND DISTRIBUTION LICENSE Version 1.0"),
             makeFamily("MIT", "The MIT License"),
-            makeFamily("OASIS", "OASIS Open License"),
-            makeFamily("W3CD", "W3C Document Copyright"),
             makeFamily("W3C", "W3C Software Copyright"),};
 
     private Defaults defaults;
