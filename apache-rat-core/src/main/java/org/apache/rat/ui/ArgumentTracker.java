@@ -29,10 +29,14 @@ import java.util.function.BiConsumer;
 
 import org.apache.commons.cli.Option;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.rat.ConfigurationException;
 import org.apache.rat.commandline.Arg;
 import org.apache.rat.utils.CasedString;
 import org.apache.rat.utils.DefaultLog;
 import org.apache.rat.utils.Log;
+
+import static org.apache.commons.cli.Option.UNINITIALIZED;
+import static org.apache.commons.cli.Option.UNLIMITED_VALUES;
 
 /**
  * Tracks Arg values that are set and their values for conversion from native UI to
@@ -92,6 +96,7 @@ public final class ArgumentTracker {
             result.add("--" + entry.getKey());
             result.addAll(entry.getValue().stream().filter(Objects::nonNull).toList());
         }
+        result.add("--");
         return result;
     }
 
@@ -157,10 +162,10 @@ public final class ArgumentTracker {
                     values.add(value);
                     args.put(trackerKey, values);
                 } else {
-                    DefaultLog.getInstance().warn(String.format("Key '%s' does not accept arguments.", trackerKey));
+                    throw new ConfigurationException(String.format("Key '%s' does not accept arguments.", trackerKey));
                 }
             } else {
-                DefaultLog.getInstance().warn(String.format("Key '%s' is unknown", trackerKey));
+                throw new ConfigurationException(String.format("Key '%s' is unknown", trackerKey));
             }
         }
     }
@@ -202,15 +207,30 @@ public final class ArgumentTracker {
             return;
         }
         Option ratOption = Arg.findArg(trackerKey).find(trackerKey);
-        if (!ratOption.hasArgs()) {
-            DefaultLog.getInstance().warn(String.format("Key '%s' does not accept %sarguments.", trackerKey,
-                    ratOption.hasArg() ? "more that one " : ""));
-        }
         if (DefaultLog.getInstance().isEnabled(Log.Level.DEBUG)) {
             DefaultLog.getInstance().debug(String.format("Adding [%s] to %s", String.join(", ", Arrays.asList(value)), trackerKey));
         }
         List<String> values = args.computeIfAbsent(trackerKey, k -> new ArrayList<>());
         values.addAll(newValues);
+
+        int actualCount = argCount(ratOption);
+        if (values.size() > actualCount) {
+            DefaultLog.getInstance().warn(String.format("Key '%s' does not accept %sarguments.", trackerKey,
+                    actualCount == 1 ? "more than one " : ""));
+        }
+    }
+
+    /**
+     * Returns the upper limit of the number of arguments for an option.
+     * @param ratOption the option to check.
+     * @return the upper limit of the number of arguments for an option.
+     */
+    private int argCount(final Option ratOption) {
+        switch (ratOption.getArgs()) {
+            case UNINITIALIZED : return 0;
+            case UNLIMITED_VALUES : return Integer.MAX_VALUE;
+            default : return ratOption.getArgs();
+        }
     }
 
     /**

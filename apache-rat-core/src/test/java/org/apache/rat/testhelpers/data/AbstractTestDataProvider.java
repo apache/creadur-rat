@@ -18,7 +18,6 @@
  */
 package org.apache.rat.testhelpers.data;
 
-import com.google.common.collect.ImmutableList;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -50,7 +49,16 @@ public abstract class AbstractTestDataProvider {
     /** The list of include arguments. */
     static final String[] INCLUDE_ARGS = {"B.bar", "justbaz"};
     // Sonar suggests List.of(), but we need an Immutable list.
-    public static final ImmutableList<ImmutablePair<Option, String[]>> NO_OPTIONS = ImmutableList.of(ImmutablePair.nullPair()); // NOSONAR
+    public static final List<ImmutablePair<Option, String[]>> NO_OPTIONS = List.of(ImmutablePair.nullPair()); // NOSONAR
+
+    /**
+     * Constructs the default test name when no options are provided.  Gives the base expected data for the configuration.
+     * @param option the option that is being tested.
+     * @return the name for the test
+     */
+    protected final String defaultSetupTestName(Option option) {
+        return DataUtils.asDirName(option)+"Setup";
+    }
 
     /**
      * Generates a map of TestData indexed by the testName.
@@ -118,12 +126,18 @@ public abstract class AbstractTestDataProvider {
                 }
             }
         }
-        validate(result);
+        validate(result, unsupportedOptions);
         return result;
     }
 
-    private void validate(Set<TestData> result) {
+    /**
+     * Validates that the test data accounts for every option available.
+     * @param result
+     * @param unsupportedOptions the list of unsupported options for the OptionCollection under test.
+     */
+    private void validate(Set<TestData> result, List<Option> unsupportedOptions) {
         Set<Option> options = new HashSet<>(Arg.getOptions().getOptions());
+        options.removeAll(unsupportedOptions);
         result.forEach(testData -> options.remove(testData.getOption()));
         // TODO fix this once deprecated options are removed  NOSONAR
         options.forEach(opt -> DefaultLog.getInstance().warn("Option " + ArgumentTracker.extractKey(opt) + " was not tested."));

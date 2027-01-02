@@ -49,6 +49,7 @@ import static org.assertj.core.api.Fail.fail;
  * tests an option from OptionCollection that must be implemented in the UI.
  * Each method in this interface tests an Option in {@link org.apache.rat.OptionCollection}.
  */
+@Deprecated
 public abstract class AbstractOptionsProvider implements ArgumentsProvider {
     /**
      * A map of test options to tests.

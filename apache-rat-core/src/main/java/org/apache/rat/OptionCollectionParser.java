@@ -31,14 +31,20 @@ import org.apache.commons.cli.DefaultParser;
 import org.apache.commons.cli.Option;
 import org.apache.commons.cli.Options;
 import org.apache.commons.cli.ParseException;
+import org.apache.rat.api.Document;
 import org.apache.rat.api.RatException;
 import org.apache.rat.commandline.Arg;
 import org.apache.rat.commandline.ArgumentContext;
+import org.apache.rat.document.DocumentName;
+import org.apache.rat.document.DocumentNameMatcher;
+import org.apache.rat.document.FileDocument;
 import org.apache.rat.help.Licenses;
 import org.apache.rat.report.Reportable;
 import org.apache.rat.ui.UIOption;
 import org.apache.rat.ui.UIOptionCollection;
 import org.apache.rat.utils.DefaultLog;
+import org.apache.rat.walker.ArchiveWalker;
+import org.apache.rat.walker.DirectoryWalker;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 
@@ -65,6 +71,36 @@ public final class OptionCollectionParser<T extends UIOption<T>> {
 
     /** The Option comparator to sort the help. */
     public static final Comparator<Option> OPTION_COMPARATOR = new OptionComparator();
+
+    /**
+     * Creates a Reportable object from the directory name and ReportConfiguration
+     * object.
+     *
+     * @param base the directory that contains the files to report on.
+     * @param config the ReportConfiguration.
+     * @return the Reportable instance containing the files.
+     */
+    public static Reportable getReportable(final File base, final ReportConfiguration config) {
+        File absBase = base.getAbsoluteFile();
+        DocumentName documentName = DocumentName.builder(absBase).build();
+        if (!absBase.exists()) {
+            DefaultLog.getInstance().error("Directory '" + documentName + "' does not exist.");
+            return null;
+        }
+        DocumentNameMatcher documentExcluder = config.getDocumentExcluder(documentName);
+
+        Document doc = new FileDocument(documentName, absBase, documentExcluder);
+        if (!documentExcluder.matches(doc.getName())) {
+            DefaultLog.getInstance().error("Directory '" + documentName + "' is in excluded list.");
+            return null;
+        }
+
+        if (absBase.isDirectory()) {
+            return new DirectoryWalker(doc);
+        }
+
+        return new ArchiveWalker(doc);
+    }
 
     /**
      * Parses the standard options to create a ReportConfiguration.
@@ -125,9 +161,9 @@ public final class OptionCollectionParser<T extends UIOption<T>> {
             uiOptionCollection.resetSelected();
             ArgumentContext argumentContext = new ArgumentContext(workingDirectory, options, args);
             Arg.processLogLevel(argumentContext, uiOptionCollection);
-            populateConfiguration(argumentContext);
-            if (uiOptionCollection.isSelected(Arg.HELP_LICENSES)) {
-                printHelp(argumentContext);
+            if (!uiOptionCollection.beforeConfigure(argumentContext)) {
+                populateConfiguration(argumentContext);
+                uiOptionCollection.afterConfigure(argumentContext);
             }
             return argumentContext;
         } catch (ParseException e) {
@@ -146,7 +182,7 @@ public final class OptionCollectionParser<T extends UIOption<T>> {
         final ReportConfiguration configuration = argumentContext.getConfiguration();
         if (!configuration.hasSource()) {
             for (String s : argumentContext.getArgs()) {
-                Reportable reportable = OptionCollection.getReportable(new File(s), configuration);
+                Reportable reportable = getReportable(new File(s), configuration);
                 if (reportable != null) {
                     configuration.addSource(reportable);
                 }
@@ -158,7 +194,7 @@ public final class OptionCollectionParser<T extends UIOption<T>> {
     /**
      * This class implements the {@code Comparator} interface for comparing options.
      */
-    private static final class OptionComparator implements Comparator<Option>, Serializable {
+    static final class OptionComparator implements Comparator<Option>, Serializable {
         /** The serial version UID.  */
         @Serial
         private static final long serialVersionUID = 5305467873966684014L;

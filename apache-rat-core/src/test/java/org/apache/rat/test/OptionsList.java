@@ -25,6 +25,7 @@ import java.util.Set;
 import org.apache.commons.cli.Option;
 import org.apache.rat.OptionCollection;
 
+@Deprecated
 public final class OptionsList {
     private final static Map<String, Option> OPTIONS_MAP = new HashMap<>();
 

@@ -27,6 +27,7 @@ import java.io.OutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -59,6 +60,8 @@ import org.apache.rat.testhelpers.TextUtils;
 import org.apache.rat.testhelpers.XmlUtils;
 import org.apache.rat.utils.DefaultLog;
 import org.apache.rat.utils.Log;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.provider.ArgumentsProvider;
 import org.w3c.dom.Document;
 
@@ -70,17 +73,32 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
 /**
  * A class to provide the Options and tests to the testOptionsUpdateConfig.
+ * Use
  */
+@Deprecated
 class ReporterOptionsProvider extends AbstractOptionsProvider implements ArgumentsProvider {
     static File sourceDir;
 
+    private static Path tempPath;
     /**
      * A flag to determine if help was called.
      */
     final AtomicBoolean helpCalled = new AtomicBoolean(false);
 
+    @BeforeAll
+    static void setUp() throws IOException {
+        tempPath = Files.createTempDirectory("ReporterTest");
+        Arg.reset();
+    }
+
+    @AfterAll
+    static void cleanup() throws IOException {
+        org.apache.commons.io.FileUtils.deleteDirectory(tempPath.toFile());
+    }
+
+
     public ReporterOptionsProvider() {
-        super("ReporterOptionsProvider", ReporterOptionsTest.testPath.toFile());
+        super("ReporterOptionsProvider", tempPath.toFile());
         processTestFunctionAnnotations();
         testMap.put("addLicense", this::addLicenseTest);
         testMap.remove("add-license");
@@ -109,7 +127,7 @@ class ReporterOptionsProvider extends AbstractOptionsProvider implements Argumen
         ReportConfiguration config = OptionCollection.parseCommands(sourceDir, extractArgs(args), o -> helpCalled.set(true), true);
         assertThat(helpCalled.get()).as("Help was called").isEqualTo(helpExpected);
         if (config != null && !config.hasSource()) {
-            config.addSource(OptionCollection.getReportable(sourceDir, config));
+            config.addSource(OptionCollectionParser.getReportable(sourceDir, config));
         }
         return config;
     }

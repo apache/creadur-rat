@@ -21,8 +21,6 @@ package org.apache.rat;
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.io.Serial;
-import java.io.Serializable;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.Comparator;
@@ -36,9 +34,10 @@ import org.apache.commons.cli.DefaultParser;
 import org.apache.commons.cli.Option;
 import org.apache.commons.cli.Options;
 import org.apache.commons.cli.ParseException;
-import org.apache.rat.api.Document;
 import org.apache.rat.commandline.Arg;
 import org.apache.rat.commandline.ArgumentContext;
+import org.apache.rat.commandline.StyleSheets;
+import org.apache.rat.config.exclusion.StandardCollection;
 import org.apache.rat.document.DocumentName;
 import org.apache.rat.document.DocumentNameMatcher;
 import org.apache.rat.document.FileDocument;
@@ -50,8 +49,6 @@ import org.apache.rat.ui.UIOption;
 import org.apache.rat.ui.UIOptionCollection;
 import org.apache.rat.utils.DefaultLog;
 import org.apache.rat.utils.Log.Level;
-import org.apache.rat.walker.ArchiveWalker;
-import org.apache.rat.walker.DirectoryWalker;
 
 /**
  * The collection of standard options for the CLI as well as utility methods to manage them and methods to create the
@@ -73,7 +70,7 @@ public final class OptionCollection { // NOSONAR
     /**
      * The Option comparator to sort the help.
      */
-    public static final Comparator<Option> OPTION_COMPARATOR = new OptionComparator();
+    public static final Comparator<Option> OPTION_COMPARATOR = new OptionCollectionParser.OptionComparator();
 
     /** The help option. */
     public static final Option HELP = new Option("?", "help", false, "Print help for the RAT command line interface and exit.");
@@ -184,10 +181,10 @@ public final class OptionCollection { // NOSONAR
             Optional<Option> dirOpt = BASE_OPTION_COLLECTION.getSelected(Arg.DIR);
             dirOpt.ifPresent(opt -> {
                     File directoryName = argumentContext.getParsedOptionValue(opt);
-                    configuration.addSource(getReportable(directoryName, configuration));
+                    configuration.addSource(OptionCollectionParser.getReportable(directoryName, configuration));
             });
             for (String s : argumentContext.getArgs()) {
-                Reportable reportable = getReportable(new File(s), configuration);
+                Reportable reportable = OptionCollectionParser.getReportable(new File(s), configuration);
                 if (reportable != null) {
                     configuration.addSource(reportable);
                 }
@@ -216,65 +213,4 @@ public final class OptionCollection { // NOSONAR
         BASE_OPTION_COLLECTION.resetSelected();
         return BASE_OPTION_COLLECTION.getOptions();
     }
-
-    /**
-     * Creates a Reportable object from the directory name and ReportConfiguration
-     * object.
-     *
-     * @param base the directory that contains the files to report on.
-     * @param config the ReportConfiguration.
-     * @return the Reportable instance containing the files.
-     */
-    public static Reportable getReportable(final File base, final ReportConfiguration config) {
-        File absBase = base.getAbsoluteFile();
-        DocumentName documentName = DocumentName.builder(absBase).build();
-        if (!absBase.exists()) {
-            DefaultLog.getInstance().error("Directory '" + documentName + "' does not exist.");
-            return null;
-        }
-        DocumentNameMatcher documentExcluder = config.getDocumentExcluder(documentName);
-
-        Document doc = new FileDocument(documentName, absBase, documentExcluder);
-        if (!documentExcluder.matches(doc.getName())) {
-            DefaultLog.getInstance().error("Directory '" + documentName + "' is in excluded list.");
-            return null;
-        }
-
-        if (absBase.isDirectory()) {
-            return new DirectoryWalker(doc);
-        }
-
-        return new ArchiveWalker(doc);
-    }
-
-    /**
-     * This class implements the {@code Comparator} interface for comparing Options.
-     */
-    private static final class OptionComparator implements Comparator<Option>, Serializable {
-        /** The serial version UID.  */
-        @Serial
-        private static final long serialVersionUID = 5305467873966684014L;
-
-        private String getKey(final Option opt) {
-            String key = opt.getOpt();
-            key = key == null ? opt.getLongOpt() : key;
-            return key;
-        }
-
-        /**
-         * Compares its two arguments for order. Returns a negative integer, zero, or a
-         * positive integer as the first argument is less than, equal to, or greater
-         * than the second.
-         *
-         * @param opt1 The first Option to be compared.
-         * @param opt2 The second Option to be compared.
-         * @return a negative integer, zero, or a positive integer as the first argument
-         * is less than, equal to, or greater than the second.
-         */
-        @Override
-        public int compare(final Option opt1, final Option opt2) {
-            return getKey(opt1).compareToIgnoreCase(getKey(opt2));
-        }
-    }
-
 }

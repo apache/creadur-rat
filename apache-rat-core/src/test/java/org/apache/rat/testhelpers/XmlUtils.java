@@ -123,10 +123,13 @@ public final class XmlUtils {
      * @param xPath the XPath object to compile the statement with.
      * @param xpath the XPath statement to compile.
      * @return the NodeList of nodes that matches the XPath.
-     * @throws XPathExpressionException on error.
      */
-    public static NodeList getNodeList(Object source, XPath xPath, String xpath) throws XPathExpressionException {
-        return (NodeList) xPath.compile(xpath).evaluate(source, XPathConstants.NODESET);
+    public static NodeList getNodeList(Object source, XPath xPath, String xpath)  {
+        try {
+            return (NodeList) xPath.compile(xpath).evaluate(source, XPathConstants.NODESET);
+        } catch (XPathExpressionException e) {
+            throw new AssertionFailedError("Unable to parse xpath: "+xpath, e);
+        }
     }
 
     /**
@@ -135,28 +138,34 @@ public final class XmlUtils {
      * @param xPath the XPath object to compile the statement with.
      * @param xpath the XPath statement to compile.
      * @return {@code true} if the document contains the node identified by the XPath statement, {@code false} otherwise.
-     * @throws XPathExpressionException on error.
      */
-    public static boolean isPresent(Object source, XPath xPath, String xpath) throws XPathExpressionException {
-        Object node = xPath.compile(xpath).evaluate(source, XPathConstants.NODE);
-        return node != null;
+    public static boolean isPresent(Object source, XPath xPath, String xpath)  {
+        try {
+            Object node = xPath.compile(xpath).evaluate(source, XPathConstants.NODE);
+            return node != null;
+        } catch (XPathExpressionException e) {
+            throw new AssertionFailedError("Unable to parse xpath: "+xpath, e);
+        }
     }
 
     /**
      * Gets a List of Nodes from an XPath string.
-     * @param source the context for the XPath statement to be evaluated in. See {@link XPathExpression#evaluate(Object, QName)}.
+     * @param source the context for the XPath statement to be evaluated in.
      * @param xPath the XPath object to compile the statement with.
      * @param xpath the XPath statement to compile.
      * @return the list of nodes that match the XPath.
-     * @throws XPathExpressionException on error.
      */
-    public static List<Node> getNodes(Object source, XPath xPath, String xpath) throws XPathExpressionException {
-        NodeList nodeList = (NodeList) xPath.compile(xpath).evaluate(source, XPathConstants.NODESET);
-        List<Node> result = new ArrayList<>();
-        for (int i = 0; i < nodeList.getLength(); i++) {
-            result.add(nodeList.item(i));
+    public static List<Node> getNodes(Object source, XPath xPath, String xpath) {
+        try {
+            NodeList nodeList = (NodeList) xPath.compile(xpath).evaluate(source, XPathConstants.NODESET);
+            List<Node> result = new ArrayList<>();
+            for (int i = 0; i < nodeList.getLength(); i++) {
+                result.add(nodeList.item(i));
+            }
+            return result;
+        } catch (XPathExpressionException e) {
+            throw new AssertionFailedError("Unable to parse xpath: " + xpath, e);
         }
-        return result;
     }
 
     /**
@@ -165,10 +174,9 @@ public final class XmlUtils {
      * @param xPath the XPath object to compile the statement with.
      * @param xpath the XPath statement to compile.
      * @return the identified Node.
-     * @throws XPathExpressionException on error.
      * @throws AssertionFailedError if more than one node is found.
      */
-    public static Node getNode(Object source, XPath xPath, String xpath) throws XPathExpressionException {
+    public static Node getNode(Object source, XPath xPath, String xpath)  {
         NodeList nodeList = getNodeList(source, xPath, xpath);
         assertEquals(1, nodeList.getLength(), "Could not find exactly one " + xpath);
         return nodeList.item(0);
@@ -250,9 +258,8 @@ public final class XmlUtils {
      * @param xpath the XPath statement to compile.
      * @param attribute attribute to retrieve from the node specified by the XPath statement.
      * @return the string value of the attribute.
-     * @throws XPathExpressionException on error
      */
-    public static String getAttribute(Object source, XPath xPath, String xpath, String attribute) throws XPathExpressionException {
+    public static String getAttribute(Object source, XPath xPath, String xpath, String attribute) {
         Node node = XmlUtils.getNode(source, xPath, xpath);
         NamedNodeMap attr = node.getAttributes();
         node = attr.getNamedItem(attribute);
@@ -274,9 +281,8 @@ public final class XmlUtils {
      * @param xPath the XPath object to compile the statement with.
      * @param xpath the XPath statement to compile.
      * @param attributes a map of attribute names to values.
-     * @throws XPathExpressionException on error.
      */
-    public static void assertAttributes(Object source, XPath xPath, String xpath, Map<String, String> attributes) throws XPathExpressionException {
+    public static void assertAttributes(Object source, XPath xPath, String xpath, Map<String, String> attributes)  {
         Node node = XmlUtils.getNode(source, xPath, xpath);
         NamedNodeMap attr = node.getAttributes();
         for (Map.Entry<String, String> entry : attributes.entrySet()) {
@@ -292,7 +298,7 @@ public final class XmlUtils {
      * @param xPath the XPath object to compile the statement with.
      * @param xpath the XPath statement to compile.
     */
-    public static void assertIsPresent(Object source, XPath xPath, String xpath) throws XPathExpressionException {
+    public static void assertIsPresent(Object source, XPath xPath, String xpath) {
         assertThat(isPresent(source, xPath, xpath)).as("Presence of " + xpath).isTrue();
     }
 
@@ -302,7 +308,7 @@ public final class XmlUtils {
      * @param xPath the XPath object to compile the statement with.
      * @param xpath the XPath statement to compile.
      */
-    public static void assertIsNotPresent(Object source, XPath xPath, String xpath) throws XPathExpressionException {
+    public static void assertIsNotPresent(Object source, XPath xPath, String xpath) {
         assertThat(isPresent(source, xPath, xpath)).as("Non-presence of " + xpath).isFalse();
     }
 
@@ -313,7 +319,7 @@ public final class XmlUtils {
      * @param xPath The XPath object to compile the statement with.
      * @param xpath the XPath statement to compile.
      */
-    public static void assertIsPresent(String identifier, Object source, XPath xPath, String xpath) throws XPathExpressionException {
+    public static void assertIsPresent(String identifier, Object source, XPath xPath, String xpath) {
         assertThat(isPresent(source, xPath, xpath)).as(identifier + ": Presence of " + xpath).isTrue();
     }
 
@@ -324,7 +330,7 @@ public final class XmlUtils {
      * @param xPath The XPath object to compile the statement with.
      * @param xpath the XPath statement to compile.
      */
-    public static void assertIsNotPresent(String identifier, Object source, XPath xPath, String xpath) throws XPathExpressionException {
+    public static void assertIsNotPresent(String identifier, Object source, XPath xPath, String xpath) {
         assertThat(isPresent(source, xPath, xpath)).as(identifier + ": Non-presence of " + xpath).isFalse();
     }
 }

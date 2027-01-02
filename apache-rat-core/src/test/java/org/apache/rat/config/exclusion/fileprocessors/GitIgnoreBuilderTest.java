@@ -38,6 +38,7 @@ import org.apache.rat.config.exclusion.MatcherSet;
 import org.apache.rat.document.DocumentName;
 import org.apache.rat.document.DocumentNameMatcher;
 import org.apache.rat.document.FSInfoTest;
+import org.apache.rat.utils.FileUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.DisabledOnOs;
@@ -439,4 +440,37 @@ public class GitIgnoreBuilderTest extends AbstractIgnoreBuilderTest {
             }
         };
     }
+
+        @Test
+    void test_RAT_362() {
+        File dir = tmpPath.toFile();
+        DocumentName dirName = DocumentName.builder(dir).build();
+//        String[] args = {"--output-style", "xml", "--input-exclude-parsed-scm", "GIT", "--", testDir.getAbsolutePath()};
+//        try {
+//            FileUtils.mkDir(testDir);
+            FileUtils.writeFile(dir, ".gitignore", "/foo.md");
+            FileUtils.writeFile(dir, "foo.md");
+            GitIgnoreBuilder builder = new GitIgnoreBuilder();
+            List<MatcherSet> lst = builder.build(dirName);
+         assertThat(lst).hasSize(1);
+         MatcherSet matcherSet = lst.get(0);
+         assertThat(matcherSet.createMatcher().matches(dirName.resolve("foo.md"))).isFalse();
+            assertThat(matcherSet.createMatcher().matches(dirName.resolve(".gitignore"))).isFalse();
+            assertThat(matcherSet.createMatcher().matches(dirName.resolve("foo.txt"))).isTrue();
+            assertThat(matcherSet.createMatcher().matches(dirName.resolve("bar.md"))).isTrue();
+//            ArgumentContext ctxt = collectionParser.parseCommands(testDir, args);
+//            Reporter reporter = new Reporter(ctxt.getConfiguration());
+//            Reporter.Output output = reporter.execute();
+//            XmlUtils.printDocument(System.out, output.getDocument());
+//            XPath xpath = SecureXPathFactory.newInstance().newXPath();
+//            XmlUtils.assertIsPresent(output.getDocument(), xpath, "/rat-report/resource[@name='/foo.md']");
+//            XmlUtils.assertAttributes(output.getDocument(), xpath, "/rat-report/resource[@name='/foo.md']",
+//                    Map.of("type", "IGNORED"));
+//            assertThat(output.getStatistic().getCounter(ClaimStatistic.Counter.STANDARDS)).isEqualTo(0);
+//            assertThat(output.getStatistic().getCounter(ClaimStatistic.Counter.IGNORED)).isEqualTo(2);
+//        } catch (RatException | XPathExpressionException e) {
+//            fail(e);
+//        }
+    }
+
 }

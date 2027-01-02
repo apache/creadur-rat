@@ -24,6 +24,7 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
+import org.apache.commons.cli.Option;
 import org.apache.commons.cli.Options;
 import org.apache.rat.config.exclusion.StandardCollection;
 import org.apache.rat.ui.ArgumentType;
@@ -70,6 +71,18 @@ public class Help extends AbstractHelp {
     /**
      * Print the usage to the specific PrintWriter.
      * @param opts the defined options.
+     */
+    public void printUsage(final Option[] opts) {
+        Options options = new Options();
+        for (Option opt : opts) {
+            options.addOption(opt);
+        }
+        printUsage(options);
+    }
+
+    /**
+     * Print the usage to the specific PrintWriter.
+     * @param opts The defined options.
      */
     public void printUsage(final Options opts) {
         String syntax = format("java -jar apache-rat/target/apache-rat-%s.jar [options] [DIR|ARCHIVE]", versionInfo.getVersion());
