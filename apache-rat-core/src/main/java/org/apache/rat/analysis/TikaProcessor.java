@@ -19,15 +19,20 @@
 package org.apache.rat.analysis;
 
 import java.io.BufferedInputStream;
+import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.nio.charset.Charset;
 import java.nio.charset.UnsupportedCharsetException;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.Objects;
 
+import org.apache.commons.lang3.tuple.Pair;
 import org.apache.rat.api.Document;
 import org.apache.rat.document.DocumentName;
 import org.apache.rat.document.RatDocumentAnalysisException;
@@ -42,6 +47,7 @@ import org.apache.tika.metadata.Metadata;
 import org.apache.tika.metadata.TikaCoreProperties;
 import org.apache.tika.mime.MediaType;
 import org.apache.tika.parser.ParseContext;
+import org.codehaus.plexus.util.SelectorUtils;
 
 /**
  * A wrapping around the Tika processor.
@@ -58,66 +64,42 @@ public final class TikaProcessor {
     private static final int BYTES_FOR_CHARSET_DETECTION = 256;
 
     /**
-     * Explicit MIME classifications not covered by the text or subtype rules.
-     * Entries may also override subtype rules.
-     * Unrecognized types default to BINARY in process().
+     * MediaType to DocumentType map.  The index of the map is the media type pattern major part from the definition list.
+     * In the value list each {@code Pair} comprises a {@code char[]} created by converting the media subtype, and
+     * the document type for that subtype.
      */
-    private static final Map<String, Document.Type> DOCUMENT_TYPE_MAP;
+    private static final Map<String, List<Pair<char[], Document.Type>>>  TYPE_MAPPING;
 
     static {
-        // Entries are sorted by internal classification to Document.Type in order to improve readability
-        DOCUMENT_TYPE_MAP = new HashMap<>();
-
-        // ARCHIVE
-        // org.apache.tika.parser.pkg.CompressorParser
-        DOCUMENT_TYPE_MAP.put("application/zlib", Document.Type.ARCHIVE);
-        DOCUMENT_TYPE_MAP.put("application/x-compress", Document.Type.ARCHIVE);
-        DOCUMENT_TYPE_MAP.put("application/x-java-pack200", Document.Type.ARCHIVE);
-        DOCUMENT_TYPE_MAP.put("application/x-lzma", Document.Type.ARCHIVE);
-        DOCUMENT_TYPE_MAP.put("application/deflate64", Document.Type.ARCHIVE);
-        DOCUMENT_TYPE_MAP.put("application/x-lz4", Document.Type.ARCHIVE);
-        DOCUMENT_TYPE_MAP.put("application/x-snappy", Document.Type.ARCHIVE);
-        DOCUMENT_TYPE_MAP.put("application/x-brotli", Document.Type.ARCHIVE);
-        DOCUMENT_TYPE_MAP.put("application/gzip", Document.Type.ARCHIVE);
-        DOCUMENT_TYPE_MAP.put("application/x-bzip", Document.Type.ARCHIVE);
-        DOCUMENT_TYPE_MAP.put("application/x-xz", Document.Type.ARCHIVE);
-        // org.apache.tika.parser.pkg.PackageParser
-        DOCUMENT_TYPE_MAP.put("application/x-tar", Document.Type.ARCHIVE);
-        DOCUMENT_TYPE_MAP.put("application/x-gtar", Document.Type.ARCHIVE);
-        DOCUMENT_TYPE_MAP.put("application/java-archive", Document.Type.ARCHIVE);
-        DOCUMENT_TYPE_MAP.put("application/x-tika-java-web-archive", Document.Type.ARCHIVE);
-        DOCUMENT_TYPE_MAP.put("application/x-tika-java-enterprise-archive", Document.Type.ARCHIVE);
-        DOCUMENT_TYPE_MAP.put("application/x-arj", Document.Type.ARCHIVE);
-        DOCUMENT_TYPE_MAP.put("application/x-archive", Document.Type.ARCHIVE);
-        DOCUMENT_TYPE_MAP.put("application/zip", Document.Type.ARCHIVE);
-        DOCUMENT_TYPE_MAP.put("application/x-cpio", Document.Type.ARCHIVE);
-        DOCUMENT_TYPE_MAP.put("application/x-tika-unix-dump", Document.Type.ARCHIVE);
-
-        // BINARY
-        // org.apache.tika.parser.pdf.PDFParser
-        DOCUMENT_TYPE_MAP.put("application/pdf", Document.Type.BINARY);
-
-        // STANDARD
-        // org.apache.tika.parser.xml.DcXMLParser
-        DOCUMENT_TYPE_MAP.put("application/x-asp", Document.Type.STANDARD);
-        DOCUMENT_TYPE_MAP.put("application/xml", Document.Type.STANDARD);
-        DOCUMENT_TYPE_MAP.put("application/xml-dtd", Document.Type.STANDARD);
-        // org.apache.tika.parser.xml.XMLParser
-        DOCUMENT_TYPE_MAP.put("application/x-sh", Document.Type.STANDARD);
-        DOCUMENT_TYPE_MAP.put("application/x-bat", Document.Type.STANDARD);
+        TYPE_MAPPING = new HashMap<>();
+        try (InputStream in = TikaProcessor.class.getClassLoader().getResourceAsStream("org/apache/rat/analysis/documentTypeMap.txt");
+             BufferedReader reader = new BufferedReader(new InputStreamReader(in))) {
+            String line = reader.readLine();
+            while (line != null) {
+                line = line.trim();
+                if (!line.startsWith("#") && !line.isEmpty()) {
+                    String[] parts = line.split("\\s");
+                    String[] mediaTypeParts = parts[0].split("/");
+                    String mediaType = mediaTypeParts[0];
+                    char[] subTypePattern = mediaTypeParts[1].toCharArray();
+                    Document.Type type = Document.Type.valueOf(parts[1]);
+                    TYPE_MAPPING.compute(mediaType,  (k, v) -> {
+                        if (v == null) {
+                            v = new ArrayList<>();
+                        }
+                        v.add(Pair.of(subTypePattern, type));
+                        return v;
+                    });
+                }
+                line = reader.readLine();
+            }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     private TikaProcessor() {
         // do not instantiate
-    }
-
-    /**
-     * Creates a copy of the document type map.
-     * Exposed for testing.
-     * @return a copy of the document type map.
-     */
-    static Map<String, Document.Type> getDocumentTypeMap() {
-        return new HashMap<>(DOCUMENT_TYPE_MAP);
     }
 
     /**
@@ -132,7 +114,7 @@ public final class TikaProcessor {
     /**
      * Process the input document.
      * @param document the Document to process.
-     * @return the mimetype as a string.
+     * @return the mediaType as a string.
      * @throws RatDocumentAnalysisException on error.
      */
     public static String process(final Document document) throws RatDocumentAnalysisException {
@@ -144,7 +126,7 @@ public final class TikaProcessor {
             document.getMetaData().setMediaType(mediaType);
             if (!document.isIgnored()) {
                 document.getMetaData()
-                        .setDocumentType(fromMediaType(mediaType).orElse(Document.Type.BINARY));
+                        .setDocumentType(fromMediaType(mediaType));
             }
             if (Document.Type.STANDARD == document.getMetaData().getDocumentType()) {
                 try {
@@ -198,33 +180,68 @@ public final class TikaProcessor {
     }
 
     /**
+     * We have already matches the major media type so just check the subtype.
+     * @param patterns the list of patterns to check./
+     * @param mediaType the media type.
+     * @return the Document.Type or {@ocde null} if not found.
+     */
+    private static Document.Type processPatterns(final List<Pair<char[], Document.Type>> patterns, final MediaType mediaType) {
+        final char[] mediaSubType = mediaType.getSubtype().toCharArray();
+        if (patterns != null) {
+            for (Pair<char[], Document.Type> pair : patterns) {
+                if (SelectorUtils.match(pair.getLeft(), mediaSubType, false)) {
+                    return pair.getRight();
+                }
+            }
+        }
+        return null;
+    }
+
+    // Visible for testing
+    /**
+     * Determines if the explicit media type is in the map.
+     * @param mediaType the media type to check
+     * @return {@code true} if the media type is explicitly set in the map.
+     */
+    static boolean hasMap(final String mediaType) {
+        String[] parts = mediaType.split("/");
+        List<Pair<char[], Document.Type>> lst = TYPE_MAPPING.get(parts[0]);
+        if (lst != null) {
+            char[] subMediaType = parts[1].toCharArray();
+            for (Pair<char[], Document.Type> pair : lst) {
+                if (Arrays.equals(pair.getLeft(), subMediaType)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // Visible for testing
+    /**
+     * Gets a list of all explicitly mapped media types.
+     * @return The list of explicitly mapped media types.
+     */
+    static List<String> getRegisteredMediaTypes() {
+        List<String> result = new ArrayList<>();
+
+        for (Map.Entry<String, List<Pair<char[], Document.Type>>> entry : TYPE_MAPPING.entrySet()) {
+            if (!entry.getKey().equals("*")) {
+                entry.getValue().stream().map(Pair::getKey)
+                        .map(c -> entry.getKey() + "/" + new String(c))
+                        .forEach(result::add);
+            }
+        }
+        return result;
+    }
+
+    /**
      * Gets the Document.Type based on the MediaType.
      * @param mediaType the media type to check.
      * @return the document type, or an empty Optional if no mapping or rule applies.
      */
-    public static Optional<Document.Type> fromMediaType(final MediaType mediaType) {
-        if ("text".equals(mediaType.getType())) {
-            return Optional.of(Document.Type.STANDARD);
-        }
-
-        // Explicit mappings take precedence over subtype rules.
-        Document.Type mappedType = DOCUMENT_TYPE_MAP.get(mediaType.getBaseType().toString());
-        if (mappedType != null) {
-            return Optional.of(mappedType);
-        }
-
-        String subtype = mediaType.getSubtype();
-        if (subtype.endsWith("+xml")) {
-            return Optional.of(Document.Type.STANDARD);
-        }
-        if (subtype.endsWith("-zip")
-                || subtype.endsWith("-bzip2")
-                || subtype.endsWith("-gzip")
-                || subtype.endsWith("-compressed")
-                || subtype.endsWith("+zip")) {
-            return Optional.of(Document.Type.ARCHIVE);
-        }
-
-        return Optional.empty();
+    public static Document.Type fromMediaType(final MediaType mediaType) {
+        return Objects.requireNonNullElseGet(processPatterns(TYPE_MAPPING.get(mediaType.getType()), mediaType),
+                () -> Objects.requireNonNullElse(processPatterns(TYPE_MAPPING.get("*"), mediaType), Document.Type.BINARY));
     }
 }

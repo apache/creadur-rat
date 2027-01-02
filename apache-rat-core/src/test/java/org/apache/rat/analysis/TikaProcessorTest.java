@@ -48,8 +48,8 @@ import java.nio.charset.Charset;
 import java.nio.charset.MalformedInputException;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.SortedSet;
@@ -164,7 +164,7 @@ public class TikaProcessorTest {
         "application/x-rat-test+zip, ARCHIVE"
     })
     void testFromMediaType(String mimeType, Document.Type expected) {
-        assertThat(TikaProcessor.fromMediaType(MediaType.parse(mimeType))).contains(expected);
+        assertThat(TikaProcessor.fromMediaType(MediaType.parse(mimeType))).isEqualTo(expected);
     }
 
     @ParameterizedTest
@@ -185,8 +185,8 @@ public class TikaProcessorTest {
         "application/x-fictionbook+xml, STANDARD"
     })
     void testSubtypeClassificationWithoutMapEntry(String mimeType, Document.Type expected) {
-        assertThat(TikaProcessor.getDocumentTypeMap()).doesNotContainKey(mimeType);
-        assertThat(TikaProcessor.fromMediaType(MediaType.parse(mimeType))).contains(expected);
+        assertThat(TikaProcessor.hasMap(mimeType)).isFalse();
+        assertThat(TikaProcessor.fromMediaType(MediaType.parse(mimeType))).isEqualTo(expected);
     }
 
     @ParameterizedTest
@@ -201,7 +201,7 @@ public class TikaProcessorTest {
         "application/x-rat-test+zip-extra"
     })
     void testUnmappedMediaType(String mimeType) {
-        assertThat(TikaProcessor.fromMediaType(MediaType.parse(mimeType))).isEmpty();
+        assertThat(TikaProcessor.fromMediaType(MediaType.parse(mimeType))).isEqualTo(Document.Type.BINARY);
     }
 
     @ParameterizedTest(name = "{0}: {1} is STANDARD and its license header is scanned (RAT-582)")
@@ -249,29 +249,30 @@ public class TikaProcessorTest {
     @Test
     void testTikaFiles() throws RatDocumentAnalysisException {
         File dir = new File("src/test/resources/tikaFiles");
-        Map<String, Document.Type> unseenMime = TikaProcessor.getDocumentTypeMap();
-        Set<String> fallbackMimeTypes = new TreeSet<>();
+        Set<String> knownMediaTypes = new TreeSet<>(TikaProcessor.getRegisteredMediaTypes());
+        List<String> unseenMediaTypes = TikaProcessor.getRegisteredMediaTypes();
+        Set<String> detectedMediaTypes = new TreeSet<>();
         ClaimStatistic statistic = new ClaimStatistic();
         for (Document.Type docType : Document.Type.values()) {
             File typeDir = new File(dir, docType.name().toLowerCase(Locale.ROOT));
             if (typeDir.isDirectory()) {
                 for (File file : Objects.requireNonNull(typeDir.listFiles())) {
                     Document doc = mkDocument(file);
-                    String mimeType = TikaProcessor.process(doc);
+                    String mediaType = TikaProcessor.process(doc);
                     statistic.incCounter(doc.getMetaData().getDocumentType(), 1);
                     assertEquals(docType, doc.getMetaData().getDocumentType(), () -> "Wrong type for " + file.toString());
-                    unseenMime.remove(mimeType);
-                    if (!TikaProcessor.fromMediaType(doc.getMetaData().getMediaType()).isPresent()) {
-                        fallbackMimeTypes.add(mimeType);
+                    unseenMediaTypes.remove(mediaType);
+                    if (!knownMediaTypes.contains(doc.getMetaData().getMediaType().toString())) {
+                        detectedMediaTypes.add(mediaType);
                     }
                 }
             }
         }
-        System.out.println("** Untested mime types: " + unseenMime.keySet().size() +
-                " of " + TikaProcessor.getDocumentTypeMap().size() + " **");
-        unseenMime.keySet().forEach(System.out::println);
-        System.out.println("** MIME types using the BINARY fallback **");
-        fallbackMimeTypes.forEach(System.out::println);
+        System.out.println("** Untested media types: " + unseenMediaTypes.size() +
+                " of " + TikaProcessor.getRegisteredMediaTypes().size() + " **");
+        unseenMediaTypes.forEach(System.out::println);
+        System.out.println("** Media types using the BINARY fallback **");
+        detectedMediaTypes.forEach(System.out::println);
         for (Document.Type type : Document.Type.values()) {
             System.out.format("Tested %s %s files%n", statistic.getCounter(type), type);
         }

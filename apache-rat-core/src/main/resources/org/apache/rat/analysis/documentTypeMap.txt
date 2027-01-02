@@ -1,0 +1,53 @@
+## SPDX-License-Identifier: Apache-2.0
+# This file is a mapping of MediaType to Document.Type.
+# Any file starting with a "#" is a comment, blank lines are ignored.
+#
+# each non-comment line starts with a MediaType pattern in the form "majorType/subType" and is follows by the
+# name of the Document.Type.  The Docoument.Type name is always specified in UPPERCASE.
+#
+# The majorType of the MediaTypes in this list may be an '*'.  This will match any majorType.
+#
+# The subtype of the MediaType in this list may contain '*' to match multiple characters or '?' to match single characters.
+#
+# Matching of MediaTypes is performed as follows:
+# The list of all subTypes for the majorType specified in this file is checked against the MediaType.  This check is performed
+#      in the order the subtypes were listed in this file.
+# If no match is found, the majorType "*" is checked.  This check is also performed in the order specified in this file.
+# If no match is found in the majorType "*", the BINARY Document.Type is returned.
+#
+
+text/* STANDARD
+
+application/deflate64 ARCHIVE
+application/gzip ARCHIVE
+application/java-archive ARCHIVE
+application/pdf BINARY
+application/x-archive ARCHIVE
+application/x-arj ARCHIVE
+application/x-asp STANDARD
+application/x-bat STANDARD
+application/x-brotli ARCHIVE
+application/x-bzip ARCHIVE
+application/x-compress ARCHIVE
+application/x-cpio ARCHIVE
+application/x-gtar ARCHIVE
+application/x-java-pack200 ARCHIVE
+application/x-lz4 ARCHIVE
+application/x-lzma ARCHIVE
+application/xml-dtd STANDARD
+application/xml STANDARD
+application/x-sh STANDARD
+application/x-snappy ARCHIVE
+application/x-tar ARCHIVE
+application/x-tika-java-enterprise-archive ARCHIVE
+application/x-tika-java-web-archive ARCHIVE
+application/x-tika-unix-dump ARCHIVE
+application/x-xz ARCHIVE
+application/zip ARCHIVE
+application/zlib ARCHIVE
+*/*-zip ARCHIVE
+*/*-bzip2 ARCHIVE
+*/*-gzip ARCHIVE
+*/*-compressed ARCHIVE
+*/*+zip ARCHIVE
+*/*+xml STANDARD
