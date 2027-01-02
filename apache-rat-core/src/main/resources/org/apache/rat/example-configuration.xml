@@ -697,9 +697,11 @@ Definition files and XSD files">
 	<matchers>
 		<matcher class="org.apache.rat.configuration.builders.AllBuilder" />
 		<matcher class="org.apache.rat.configuration.builders.AnyBuilder" />
+		<matcher class="org.apache.rat.configuration.builders.CopiedFromBuilder" />
 		<matcher class="org.apache.rat.configuration.builders.CopyrightBuilder" />
 		<matcher class="org.apache.rat.configuration.builders.MatcherRefBuilder" />
 		<matcher class="org.apache.rat.configuration.builders.NotBuilder" />
+		<matcher class="org.apache.rat.configuration.builders.OtherCopyrightBuilder" />
 		<matcher class="org.apache.rat.configuration.builders.RegexBuilder" />
 		<matcher class="org.apache.rat.configuration.builders.SpdxBuilder" />
 		<matcher class="org.apache.rat.configuration.builders.TextBuilder" />

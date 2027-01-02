@@ -111,7 +111,8 @@ public class RatToolTest {
     @Test
     void matchers() {
         List<String> matchers = underTest.matchers().stream().map(Matcher::getName).toList();
-        assertThat(matchers).containsExactlyInAnyOrder("all", "any", "copyright", "matcherRef", "not", "regex", "spdx", "text");
+        assertThat(matchers).containsExactlyInAnyOrder("all", "any", "copiedFrom", "copyright", "matcherRef", "not",
+                "otherCopyright", "regex", "spdx", "text");
     }
 
     @Test
