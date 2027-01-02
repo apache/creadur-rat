@@ -130,6 +130,49 @@ How to define licenses in Apache RAT
  </rat-config>
 +------------------------------------------+
 
+* Finding third-party code
+
+ A file can have an approved license header and still contain code from somewhere else. Two matchers look for signs of this
+ in comments. The "copiedFrom" matcher finds comments such as "ported from" followed by a source, and the "otherCopyright"
+ matcher finds copyright lines. Both take an "ignore" property, a regular expression for the sources or owners that are
+ expected. The default configuration does not use them.
+
+ The configuration below adds them to the defaults for files with an Apache License 2.0 header. What they find is a hint
+ for a person to check, for example against the LICENSE file. The family is approved, so that it does not make the build fail.
+
++------------------------------------------+
+ <rat-config>
+    <families>
+        <family id="CHECK" name="Possible third-party code" />
+    </families>
+    <licenses>
+        <license family="CHECK" id="COPIED" name="Comment says the code was copied">
+            <all>
+                <any>
+                    <text>http://www.apache.org/licenses/LICENSE-2.0</text>
+                    <text>https://www.apache.org/licenses/LICENSE-2.0</text>
+                    <spdx name="Apache-2.0" />
+                </any>
+                <copiedFrom ignore="apache[ ./]" />
+            </all>
+        </license>
+        <license family="CHECK" id="OWNER" name="Copyright line of another owner">
+            <all>
+                <any>
+                    <text>http://www.apache.org/licenses/LICENSE-2.0</text>
+                    <text>https://www.apache.org/licenses/LICENSE-2.0</text>
+                    <spdx name="Apache-2.0" />
+                </any>
+                <otherCopyright ignore="Apache Software Foundation" />
+            </all>
+        </license>
+    </licenses>
+    <approved>
+        <family license_ref="CHECK" />
+    </approved>
+ </rat-config>
++------------------------------------------+
+
 * Reading multiple configuration files.
 
  Multiple configuration files can be read by using the <<<--config>>> argument. Later definitions override earlier definitions.
