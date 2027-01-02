@@ -103,6 +103,7 @@
 		</license>
 
 		<license family="EUPL" id="EUPL-1.0" name="European Union Public Licence 1.0">
+			<note>Found on Apache.org Category X list</note>
 			<any id="EUPL-1.0-notice">
 				<text>Licensed under the EUPL, Version 1.0</text>
 				<text>Licensed under the EUPL, V.1.0</text>
@@ -115,6 +116,7 @@
 		</license>
 
 		<license family="EUPL" id="EUPL-1.1" name="European Union Public Licence 1.1">
+			<note>Found on Apache.org Category X list</note>
 			<any id="EUPL-1.1-notice">
 				<text>Licensed under the EUPL, Version 1.1</text>
 				<text>Licensed under the EUPL, V.1.1</text>
@@ -127,6 +129,7 @@
 		</license>
 
 		<license family="EUPL" id="EUPL-1.2" name="European Union Public Licence 1.2">
+			<note>Found on Apache.org Category X list</note>
 			<any>
 				<text>Licensed under the EUPL, Version 1.2</text>
 				<text>Licensed under the EUPL, V.1.2</text>
