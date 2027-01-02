@@ -24,6 +24,8 @@ import java.net.URISyntaxException;
 import java.net.URL;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
@@ -32,11 +34,16 @@ import org.apache.rat.config.exclusion.StandardCollection;
 import org.apache.rat.configuration.Format;
 import org.apache.rat.configuration.LicenseReader;
 import org.apache.rat.configuration.MatcherReader;
+import org.apache.rat.configuration.XMLConfig;
+import org.apache.rat.configuration.XMLConfigurationReader;
 import org.apache.rat.license.ILicense;
 import org.apache.rat.license.ILicenseFamily;
 import org.apache.rat.license.LicenseSetFactory;
 import org.apache.rat.license.LicenseSetFactory.LicenseFilter;
 import org.apache.rat.utils.DefaultLog;
+import org.apache.rat.utils.StandardXmlFactory;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
 
 import static java.lang.String.format;
 
@@ -118,6 +125,8 @@ public final class Defaults {
 
         SortedSet<String> approvedLicenseCategories = new TreeSet<>();
 
+        Map<URI, SortedSet<ILicenseFamily>> families = readFamilies(uris);
+
         for (URI uri : uris) {
             Format fmt = Format.from(uri);
             MatcherReader mReader = fmt.matcherReader();
@@ -129,6 +138,9 @@ public final class Defaults {
             LicenseReader lReader = fmt.licenseReader();
             if (lReader != null) {
                 lReader.addLicenses(uri);
+                if (lReader instanceof XMLConfigurationReader xmlReader) {
+                    xmlReader.add(familiesFromOtherFiles(uri, families));
+                }
                 licenses.addAll(lReader.readLicenses());
                 lReader.approvedLicenseId().stream().map(ILicenseFamily::makeCategory).forEach(approvedLicenseCategories::add);
             }
@@ -137,6 +149,47 @@ public final class Defaults {
         LicenseSetFactory result = new LicenseSetFactory(licenses);
         approvedLicenseCategories.forEach(result::approveLicenseCategory);
         return result;
+    }
+
+    /**
+     * Reads the license families of each configuration file.
+     * @param uris the URIs to read.
+     * @return the families by file, in the order of the URIs.
+     */
+    private static Map<URI, SortedSet<ILicenseFamily>> readFamilies(final Collection<URI> uris) {
+        Map<URI, SortedSet<ILicenseFamily>> result = new LinkedHashMap<>();
+        for (URI uri : uris) {
+            LicenseReader reader = Format.from(uri).licenseReader();
+            if (reader != null) {
+                reader.addLicenses(uri);
+                result.put(uri, reader.readFamilies());
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Creates a configuration with the license families that a file does not define itself. Only families are shared
+     * between files: the matchers of one file must not replace those of another.
+     * @param uri the file.
+     * @param families the families by file.
+     * @return the configuration with the families from the other files.
+     */
+    private static Document familiesFromOtherFiles(final URI uri, final Map<URI, SortedSet<ILicenseFamily>> families) {
+        SortedSet<ILicenseFamily> others = new TreeSet<>();
+        families.values().forEach(others::addAll);
+        others.removeAll(families.get(uri));
+
+        Document document = StandardXmlFactory.documentBuilder().newDocument();
+        Element root = document.createElement(XMLConfig.FAMILIES);
+        document.appendChild(root);
+        for (ILicenseFamily family : others) {
+            Element element = document.createElement(XMLConfig.FAMILY);
+            element.setAttribute(XMLConfig.ATT_ID, family.getFamilyCategory());
+            element.setAttribute(XMLConfig.ATT_NAME, family.getFamilyName());
+            root.appendChild(element);
+        }
+        return document;
     }
 
     /**
